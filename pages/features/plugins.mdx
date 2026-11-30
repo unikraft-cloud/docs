@@ -129,9 +129,8 @@ The platform loads the image, mounts it at `/uk/plugins/<plugin_name>`, and runs
 
 ### Assigning ports
 
-The controller assigns each plugin's socket a port from a configurable range.
-It walks the range from the start and gives each plugin the next free port, skipping any port that the guest already uses.
-Operators set the range with the node-level `--vmm-plugin-port-start` (default `20000`) and `--vmm-plugin-port-end` (default `29999`) flags.
+The platform assigns each plugin's socket a port inside the instance, by default from the range 20000 to 29999.
+It gives each plugin the next free port, and skips any port that the guest already uses.
 
 ## Adding plugins when you create an instance
 
