@@ -595,6 +595,7 @@ const config: ZudokuConfig = {
       icon: "tag",
       items: [
         "/releases/index",
+        "/releases/r16-praxidike",
         "/releases/r15-isonoe",
         "/releases/r14-harpalyke",
         "/releases/r13-adrastea",
