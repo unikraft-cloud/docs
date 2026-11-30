@@ -325,6 +325,8 @@ Instances can run with an NVIDIA GPU attached.
 Depending on the host, that GPU is either a whole physical GPU or a vGPU.
 A vGPU is a virtual GPU that the host carves out of a physical GPU, so more than one instance shares the physical GPU.
 A vGPU reports the same model as the physical GPU it comes from, and your workload uses it like any other GPU.
+On newer GPUs, the host provides the vGPU through SR-IOV.
+Such a vGPU needs the virtio-iommu driver in the kernel of the image, and without it the instance doesn't start.
 
 Pass `--gpus` when you create the instance, together with the `full` instance type that GPUs require:
 
