@@ -738,6 +738,17 @@ const config: ZudokuConfig = {
       .prose > .h-16 {
         height: 1rem;
       }
+
+      .prose code.inline {
+        border-radius: 6px;
+        border-color: #e5e7eb;
+        background: #f3f4f6;
+      }
+
+      .dark .prose code.inline {
+        border-color: #ffffff1a;
+        background: #ffffff0d;
+      }
     `,
     fonts: {
       sans: {
