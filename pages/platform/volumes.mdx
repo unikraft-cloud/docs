@@ -426,6 +426,13 @@ You can't delete a source volume while it has active clones.
 You can't clone a volume template.
 :::
 
+## Free space
+
+The volume status reports the free space of a volume in `free_mb`, also when no instance mounts the volume.
+The value is the last one that a guest reported.
+Before a guest reports a value, the platform takes it from the space that the volume uses on the node, if it can.
+A clone of a block volume reports the free space of its source.
+
 ## Filesystems
 
 By default, volumes are block devices with `ext4` filesystem.
