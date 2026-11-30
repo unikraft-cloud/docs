@@ -38,6 +38,18 @@ const readFrontmatter = (text) => {
   return match ? parse(match[1]) : undefined;
 };
 
+/* Matches `resolveRelease` in `src/remarkAvailability.ts`, which already
+   fails the build on a release number with no page. */
+const describeRelease = async (number) => {
+  const dir = path.join(PAGES_DIR, "releases");
+  const file = (await readdir(dir)).find((name) => new RegExp(`^r${number}-[a-z]+\\.mdx?$`).test(name));
+  const slug = file.replace(/\.mdx?$/, "");
+  const name = slug.replace(/^r\d+-/, "");
+  const date = readFrontmatter(await readFile(path.join(dir, file), "utf8"))?.date;
+  const label = `Release ${number}: ${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+  return `Introduced in [${label}](${SITE_URL}/releases/${slug})${date ? ` (${date})` : ""}.`;
+};
+
 const joinNames = (names) =>
   names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
@@ -62,7 +74,7 @@ const describeMarks = (marks, labels, { on, soon, off, decorate = (key, label) =
   return parts.join(" ");
 };
 
-const describe = (availability, pageUrl) => {
+const describe = async (availability, pageUrl) => {
   const paragraphs = [];
 
   if (availability.hosting) {
@@ -90,6 +102,8 @@ const describe = (availability, pageUrl) => {
       }),
     );
   }
+
+  if (availability.since !== undefined) paragraphs.push(await describeRelease(availability.since));
 
   const notes = (availability.notes ?? []).map((note) => {
     const target = note.target ? `${TARGETS[note.target] ?? note.target}: ` : "";
@@ -121,7 +135,7 @@ const main = async () => {
     if (!availability) continue;
 
     const route = `/${path.relative(PAGES_DIR, file).replace(/\.mdx?$/, "")}`;
-    const block = describe(availability, SITE_URL + route);
+    const block = await describe(availability, SITE_URL + route);
 
     const mdPath = path.join(DIST_DIR, `${route}.md`);
     const md = await readFile(mdPath, "utf8").catch(() => undefined);
