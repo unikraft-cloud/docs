@@ -84,8 +84,7 @@ A few limitations apply:
   It has no job control either, so `ctrl-z`, `bg`, and `fg` don't work.
 - `copy`, `read`, and `write` carry one regular file at a time, and don't carry file permissions across.
 - `exec` forwards standard input only when you redirect it from a file or a pipe.
-- The shell isn't available on Windows yet.
-  Run it from [WSL](https://learn.microsoft.com/en-us/windows/wsl/install) instead.
+- On Windows, the shell is the same POSIX-style shell as on Linux and macOS, not PowerShell.
 
 ## How it works
 
