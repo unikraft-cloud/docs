@@ -179,6 +179,33 @@ client.WaitInstanceByUUID(ctx, uuid, req)
 client.WaitInstances(ctx, req, platform.WaitInstancesOpts{})
 ```
 
+#### Follow the logs
+
+The `platform/logs` package reads the logs of an instance as an `io.Reader`.
+`Reader` takes the instance, the number of lines from the end, or `nil` for all logs, and whether to follow new logs:
+
+```go
+import "unikraft.com/cloud/sdk/platform/logs"
+
+name := "my-instance"
+tail := 100
+r, err := logs.InstanceLogs(ctx, client).Reader(platform.NameOrUUID{Name: &name}, &tail, true)
+if err != nil {
+    panic(err)
+}
+
+// Stop following after one minute
+time.AfterFunc(time.Minute, r.StopFollowing)
+
+io.Copy(os.Stdout, r)
+```
+
+While the reader follows, it asks for new logs every 500 milliseconds.
+`StopFollowing` makes the reader return the remaining logs, and then `io.EOF`.
+You can call it from another goroutine.
+If you delete the instance, a following reader also returns `io.EOF`.
+To stop at once, cancel the context.
+
 ### Instance templates
 
 ```go
