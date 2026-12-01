@@ -839,7 +839,8 @@ It invokes the CNI plugins of your cluster and passes the resulting interfaces a
 The platform then creates the instance with [custom network interfaces](/features/custom-network-configuration) rather than with interfaces from its own address pool.
 Instances join the same networks as native Pods and follow the same address management as the rest of the cluster.
 
-A companion component, `remote-cni`, exposes the plugins over gRPC for clusters where Kraftlet runs apart from the machine that hosts the instances.
+Kraftlet calls the plugins through `remote-cni`, a companion component that exposes them over gRPC.
+Set its address with `KRAFTLET_CNI_SERVICE` through `kraftlet.env`.
 
 An instance's `network_interfaces` only accept IPv4 addresses.
 Therefore, the Kraftlet hands the rest of a plugin result—IPv6 addresses, in practice—to the guest through the [`unikraft.com/cni` annotation](/features/annotations#guest-network-configuration-with-cni), and the guest configures them on its own interfaces.
@@ -864,6 +865,15 @@ spec:
 ```
 
 `dnsPolicy` itself has no effect, and a Pod without CNI keeps the platform's resolver.
+
+Kraftlet also sets the gateway and the nameserver of the instance.
+The gateway is the first IPv4 gateway of the CNI result.
+The nameserver is the first IPv4 nameserver of the DNS above, because that instance field takes IPv4 only.
+The guest still gets every nameserver, IPv6 included, through the `unikraft.com/cni` annotation, and writes them to `/etc/resolv.conf` in place of that nameserver.
+
+Kraftlet creates no Unikraft Cloud service for a CNI Pod, because the CNI routes and exposes the instance.
+Reach the Pod through its Pod IP or a Kubernetes Service.
+If Kraftlet runs without a `remote-cni` endpoint, it fails a CNI Pod with a `CreateInstanceFailed` event.
 
 ## Annotations
 
