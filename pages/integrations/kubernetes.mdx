@@ -644,6 +644,7 @@ With `Never`, the first failure stops the Pod from starting.
 Kraftlet reads the Secrets listed under `spec.imagePullSecrets` and passes the matching credentials to the platform with the image.
 It accepts both the `kubernetes.io/dockerconfigjson` and the `kubernetes.io/dockercfg` Secret types, and matches an entry to the image by registry host.
 An image without a registry host, such as `<my-org>/nginx:latest`, and an image on `docker.io` both match the `index.docker.io` entry.
+The same applies to `image` volumes, which also take their `pullPolicy`, so they can come from a private registry too.
 
 ### Pod status
 
