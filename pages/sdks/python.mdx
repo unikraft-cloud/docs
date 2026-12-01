@@ -225,6 +225,41 @@ for quota in await ukc.users.quotas():
     print(quota.metro, quota.used, quota.hard)
 ```
 
+## Remote builds
+
+:::caution[**Limited Access**]
+Remote builds are only available in dedicated, BYOC, or on-prem Unikraft Cloud installations.
+To explore such a deal, send an email to [support@unikraft.com](mailto:support@unikraft.com).
+:::
+
+`ukc.builds` creates and follows builds on the remote build service.
+The service is global, so `builds` hangs off `ukc` only, and not off a metro scope.
+A build runs on a builder in your account, and pushes the image with your token:
+
+```python
+from unikraft_cloud import git_source, image_output, kraftfile_from
+
+src = git_source("https://github.com/<my-org>/app.git", "main")
+build = await ukc.builds.create(
+    kraftfile=kraftfile_from(src),
+    contexts={"context": src},
+    output=[image_output("index.unikraft.io/<my-org>/app:latest")],
+)
+async for line in build.plain_logs():
+    print(line, end="")
+build = await build.refresh()
+```
+
+A source is a git repository (`git_source`) or a tarball (`url_source`) that the builder fetches.
+The Python SDK can't send local files.
+Without a `kraftfile`, the build uses the `Dockerfile` of the context, on the `base-compat:latest` runtime, for `x86_64`.
+
+`logs()` follows the progress as events, from the start.
+If the connection drops, it asks for the progress again, and skips the events that it already returned.
+`plain_logs()` follows the progress as text, and asks only once.
+`get`, `list`, `cancel`, and `delete` manage existing builds.
+To use another build service, pass `build_url` to `UnikraftCloud`, or set `UKC_BUILD_SERVER`.
+
 ## Errors
 
 Every failure is an `UnikraftCloudError`, so one `except` catches the lot.
