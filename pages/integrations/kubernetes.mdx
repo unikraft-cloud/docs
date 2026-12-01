@@ -355,11 +355,13 @@ The command runs inside the instance, and `kubectl` prints its output and return
 Kraftlet passes the arguments straight to the plugin without a shell, so the program must exist in the image.
 To use pipes or globs, call a shell the image ships, for example `kubectl exec nginx-exec -- sh -c 'ls /etc | wc -l'`.
 
+With `-t`, as in `kubectl exec -it nginx-exec -- sh`, the command runs on a pseudo-terminal.
+Full-screen programs and line editing work, and the terminal follows the size of your window.
+This needs version 1.2.0 or later of the sandbox plugin.
+
 A few details differ from a regular kubelet:
 
-* Commands run without a real terminal.
-  `kubectl exec -it` still forwards your input, but full-screen programs and line editing don't work.
-* Kraftlet collects output by polling the plugin, so each line shows up after a short delay.
+* Without `-t`, Kraftlet collects output by polling the plugin, so each line shows up after a short delay.
   Set `KRAFTLET_EXEC_POLL_INTERVAL` through `kraftlet.env` to change that delay from its `250ms` default.
 * An instance created before you enabled exec has no plugin.
   Recreate its Pod to add one.
