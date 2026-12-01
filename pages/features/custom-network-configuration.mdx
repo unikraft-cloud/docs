@@ -6,12 +6,7 @@ availability:
   plan: enterprise
   status: ga
   since: 11
-  interfaces: { api: true, cli: soon, sdk: false }
-  notes:
-    - target: cli
-      text: Dedicated CLI subcommands are coming soon. Until then, use the API, for example with the unikraft api command.
-      link: /cli/unikraft/api
-      linkText: unikraft api
+  interfaces: { api: true, cli: true, sdk: true }
 ---
 
 By default, Unikraft Cloud gives every instance a single network interface, allocated from the platform's address and TAP device pool.
@@ -87,6 +82,23 @@ An instance whose interfaces are all custom gets neither, so supply both fields 
 
 Like other object names, an interface `name` is **global to your account**, not local to the instance.
 This lets you reference one instance's interface from another.
+
+### With the CLI
+
+Pass `--network` to `unikraft instance create`, `unikraft instance run`, or `unikraft run`, once for each interface and in the same order:
+
+```bash
+unikraft instance create --metro fra \
+  --name my-instance \
+  --image <my-org>/nginx:latest \
+  --network name=my-instance-private \
+  --network name=my-instance-public,ip=192.168.0.1/30,tap-name=vpc0,autoconfig=true
+```
+
+`--network` takes `name`, `ip`, `mac`, `tap-name`, and `autoconfig`, and `relay.name`, `relay.uuid`, and `relay.dns` for a [relay](/features/network-shield).
+It can't set `gateway` or `nameserver`, so use the API for these.
+With `--replicas`, a `--network` can't set `name`, `tap-name`, `ip`, or `mac`, because each replica needs its own.
+`unikraft instance get` shows the interfaces of an instance.
 
 ### Custom MAC addresses
 

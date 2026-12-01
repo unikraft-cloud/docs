@@ -79,6 +79,21 @@ You should see output like:
 [3m  not-after[23m:   in 12 months
 ```
 
+## Replacing a certificate
+
+To rotate an uploaded certificate before it expires, replace its chain and private key:
+
+```bash
+unikraft certificates edit mydomain-cert \
+  --chain </path/to/new-chain.pem> \
+  --pkey </path/to/new-private.key>
+```
+
+Give both `--chain` and `--pkey`.
+The new certificate must have the same common name.
+You can only replace certificates that you uploaded, not those that Unikraft Cloud issues.
+The CLI sends a [`PUT /certificates`](/api/platform/v1/certificates) request.
+
 ## Attaching certificates to services
 
 You attach the certificate to a service group implicitly.
