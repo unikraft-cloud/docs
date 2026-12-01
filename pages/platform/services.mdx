@@ -159,6 +159,18 @@ In the end, if you want to remove a service, use:
 unikraft services delete my-service
 ```
 
+The platform doesn't delete a service group that still has instances.
+`--drain` stops the instances of the group, deletes them, and then deletes the group.
+Each instance first gets the time of `--drain-timeout`, 30 seconds by default, to finish its connections.
+`--wait-empty` waits until the group has no instances, and then deletes it:
+
+```bash
+unikraft services delete my-service --drain
+unikraft services delete my-service --wait-empty --timeout 10m
+```
+
+Neither option works with `--all`, `--filter`, or a service group with [autoscale](/features/autoscale).
+
 ## Handlers
 
 Handlers define how the service will handle incoming connections and forward traffic from the Internet to your app.

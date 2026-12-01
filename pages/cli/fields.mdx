@@ -177,6 +177,18 @@ fra   httpserver-rust175-tokio [94mstandby[0m <my-org>/httpserver-rust175-toki
 fra   nginx-fj704              [92mrunning[0m <my-org>/nginx                            256MiB 1     falling-sky-k20dl7a7.fra.unikraft.app      1 hour ago
 ```
 
+## Limiting
+
+Use `--limit` on a `list` subcommand to show at most that many resources, after filtering and sorting.
+For example, to show the five newest instances:
+
+```bash
+unikraft instances list --sort=-timestamps.created --limit=5
+```
+
+`--limit=0` shows all resources.
+The CLI still fetches all resources, and then drops the rest.
+
 ## Filtering
 
 Use `--filter` with a field path and an operator to show only the resources that match.
