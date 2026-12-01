@@ -727,6 +727,33 @@ Keep these in mind when running your workloads:
 Kraftlet reclaims failed Pods by default.
 Set `kraftlet.enableFailedPodReclaim=false` to leave them in place instead.
 
+### Live migration
+
+Kraftlet can move the instances of a Pod to the Pod that replaces it, instead of creating new instances.
+The platform [migrates](/features/live-migration) the running instances, so they keep their memory.
+Turn it on with `kraftlet.enableInstanceMigration=true` on every Kraftlet node, from chart version 0.13.0.
+The token of Kraftlet needs the `migration` permission.
+
+Kraftlet hands off the instances of a Pod in these cases:
+
+* The Pod fails with `QuotaExceeded`, as [Pod rescheduling](#pod-rescheduling) describes.
+* The Eviction API evicts the Pod, for example during `kubectl drain`.
+* You send a `POST` request to `/migrate/<namespace>/<pod>` on the kubelet API of Kraftlet, which then deletes the Pod.
+  Kraftlet serves this endpoint only when it authenticates requests to its kubelet API, which the chart sets up by default.
+
+The ReplicaSet of the Pod creates a replacement, which takes over the instances.
+If no replacement takes them over within five minutes, Kraftlet deletes them.
+The instances keep their names, and Kraftlet records the source on the replacement in the `cloud.unikraft.v1.instances/migrated-from-node` and `cloud.unikraft.v1.instances/migrated-from-pod` annotations.
+The events `KraftletHandoffMigrated` and `KraftletHandoffFailed` report the result.
+If the migration fails, the replacement creates new instances.
+
+A Pod hands off its instances only if it meets these conditions:
+
+* A ReplicaSet owns the Pod, for example through a Deployment.
+* The Pod has no init containers, no [network shield](#egress-filtering-with-a-network-shield), and no [CNI](#custom-networking-with-cni).
+* The Pod mounts no volumes other than `image` volumes.
+  Set `automountServiceAccountToken: false`, because the default service account token is a projected volume.
+
 ### Resource lifecycle
 
 Kraftlet adds the `cloud.unikraft.v1/resources` finalizer to every Pod it accepts, so a delete only completes once Kraftlet removes the Unikraft Cloud resources.
@@ -890,6 +917,7 @@ Kraftlet writes a few annotations back onto the Pod as it reports status:
 |---|---|
 | `cloud.unikraft.v1.instances/plugins.<plugin>.url` | Address of a running plugin, prefixed with the container name for multi-container Pods and for the network shield. |
 | `cloud.unikraft.v1.instances/fqdns` | JSON object mapping each container to the private and service FQDN of its instance. |
+| `cloud.unikraft.v1.instances/migrated-from-node`, `cloud.unikraft.v1.instances/migrated-from-pod` | Node and Pod that the instances of the Pod came from through [live migration](#live-migration). |
 
 The FQDN annotation stays off until you install the chart with `--set kraftlet.enableInstanceFqdnAnnotations=true`.
 
@@ -912,6 +940,7 @@ The values below cover the settings most deployments touch.
 | `kraftlet.enablePvcWatcher` | `false` | Manage the lifecycle of `ukc-volume` claims. |
 | `kraftlet.enableInstanceFqdnAnnotations` | `false` | Annotate Pods with the FQDNs of their instances. |
 | `kraftlet.enableFailedPodReclaim` | `true` | Delete a Pod that fails because the live memory quota is full, so its controller replaces it. |
+| `kraftlet.enableInstanceMigration` | `false` | Move the instances of a replaced Pod to its replacement with [live migration](#live-migration). |
 | `kraftlet.podStatusUpdateInterval` | `15s` | How often Kraftlet refreshes Pod status from the platform, alongside the event stream. |
 | `kraftlet.podSyncWorkers` | `1` | Number of Pod reconcile workers. |
 | `kraftlet.logLevel` and `kraftlet.logType` | `info` and `json` | Log verbosity and format. |
