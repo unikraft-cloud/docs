@@ -19,6 +19,7 @@ A plugin runs inside the instance next to your main app, loads from its own imag
 Unikraft Cloud built plugins to provide a native sandbox experience.
 In the sandbox case, a plugin runs a small HTTP server that accepts commands to run inside the instance, exposes filesystem services, and more.
 The same mechanism fits any helper you want to reach over a per-instance, authenticated endpoint.
+A plugin can also publish [services](#plugin-services) on a domain of its own.
 
 ## Official plugins
 
@@ -108,22 +109,29 @@ This design has a few notable properties:
   Either method settles the request before the plugin sees it, which sets plugins apart from running an HTTP server as a regular [service](/platform/services).
 - **A direct line to one instance.** You talk to a single instance, so no [load balancing](/features/load-balancing) or [autoscale](/features/autoscale) sits in the path, and the instance needs no [service group](/platform/services).
 - **Works with scale-to-zero.** When [scale-to-zero](/features/scale-to-zero) has put the instance to sleep, the platform wakes it to serve the request and keeps it up for the duration, the same way a normal request does.
+- **Works while draining.** A plugin request also reaches an instance in the `draining` state, and doesn't stop the drain.
 
 ## The plugin image
 
 A plugin ships as a standard ROM image with an executable named `init` in its root.
 The platform loads the image, mounts it at `/uk/plugins/<plugin_name>`, and runs `init` when the plugin starts.
 
-`init` receives two things from the platform:
+`init` receives these from the platform:
 
 - **Configuration on standard input.** Whatever you pass in the plugin's `config` field arrives on `init`'s `STDIN` as JSON. A plain value such as `"config": "my-string"` counts as valid JSON, the same as `"config": 232` or `"config": { ... }`.
-- **A socket file descriptor.** The platform passes `init` an `--api_fd <n>` argument that holds the file descriptor the plugin accepts connections on. The plugin serves API traffic on that socket.
+- **A socket file descriptor.**
+  The platform passes `init` an `--api_fd <n>` argument that holds the file descriptor the plugin accepts connections on.
+  The plugin serves API traffic on that socket.
+  The socket uses vsock if the plugin image declares vsock support and the instance supports it.
+  Otherwise, it uses TCP.
+- **Service ports.**
+  If the plugin publishes [services](#plugin-services), the platform also passes `--services <protocol>:<port>,...`, for example `--services tcp:8080`.
+  The plugin opens a listener on each port.
 
 ### Assigning ports
 
-The controller assigns each plugin's socket a port from a configurable range.
-It walks the range from the start and gives each plugin the next free port, skipping any port that the guest already uses.
-Operators set the range with the node-level `--vmm-plugin-port-start` (default `20000`) and `--vmm-plugin-port-end` (default `29999`) flags.
+The platform assigns each plugin's socket a port inside the instance, by default from the range 20000 to 29999.
+It gives each plugin the next free port, and skips any port that the guest already uses.
 
 ## Adding plugins when you create an instance
 
@@ -149,6 +157,7 @@ The `--plugin` column shows which of them the CLI flag can set:
 | `image` | Yes | Reference string only | The plugin's ROM image, given as an image reference string such as `user/myplugin:latest`, or as an image object with a `url` and optional `headers` and `pull_policy`, the same as elsewhere in the API. The [deprecated `rom` field](#the-deprecated-rom-field) still works in its place. |
 | `config` | No | Yes | Arbitrary JSON that the platform passes to the plugin's `init` on `STDIN`. Any JSON value works, including a string, a number, or an object. |
 | `authorization` | No | No | How the platform authorizes requests to this plugin, as described under [authorization](#authorization). |
+| `services` | No | No | The services that the plugin publishes, as described under [plugin services](#plugin-services). |
 
 You can attach up to 8 plugins to an instance.
 
@@ -234,6 +243,56 @@ Two consequences follow from `bearer` consulting no user account:
 - Changing the token takes the same [PATCH path](#changing-plugins-on-an-existing-instance) as other plugin changes, so it lands the next time the instance stops.
   Send it with `unikraft api`, because the CLI flags can't set `authorization`.
 
+## Plugin services
+
+A plugin can also publish up to 4 services.
+Clients connect to these services on a subdomain of the metro's API domain:
+
+```
+https://<plugin_name>-<uuid>.api.<metro>.unikraft.cloud
+```
+
+The platform sends each connection to the `destination_port` of the service inside the instance.
+Set the services in the `services` array of the plugin entry.
+Send the request with [`unikraft api`](/cli/unikraft/api), because the `--plugin` flag can't set `services`:
+
+```bash
+unikraft api /v1/instances --metro fra \
+  '{
+    "name": "my-instance",
+    "image": "official/alpine:latest",
+    "plugins": [
+      {
+        "name": "my-plugin",
+        "image": "user/myplugin:latest",
+        "services": [
+          { "port": 443, "destination_port": 8080, "handlers": ["tls", "http"] }
+        ]
+      }
+    ]
+  }'
+```
+
+A client then connects to the service at `https://my-plugin-<uuid>.api.fra.unikraft.cloud`.
+
+Each service takes these fields:
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `port` | Yes | The public port on the plugin's domain. |
+| `destination_port` | Yes | The port inside the instance that the plugin listens on. |
+| `handlers` | Yes | The [handlers](/platform/services#handlers) of the port, with the same port rules as other services but without `redirect`. |
+
+:::caution
+The platform doesn't authenticate connections to plugin services.
+The plugin must authenticate its clients.
+:::
+
+A connection to a plugin service wakes an instance in standby, the same as for other services.
+An instance in the `draining` state takes no new connections to plugin services.
+The instance status in the API shows the services of each plugin in its `services` array.
+`unikraft instance get` doesn't show them, so read them with `unikraft api /v1/instances/<uuid> --metro fra`.
+
 ## Plugin names
 
 A plugin name has a maximum length of 63 characters and contains only these characters:
@@ -243,6 +302,9 @@ A plugin name has a maximum length of 63 characters and contains only these char
 - Hyphen (`-`) and underscore (`_`)
 
 A plugin can't share its name with a [ROM](/features/roms#rom-names-and-mount-points) of the same instance.
+
+The name of a plugin that publishes [services](#plugin-services) is part of a domain.
+It has a maximum length of 26 characters, and contains only lowercase letters, digits, and hyphens.
 
 ## Changing plugins on an existing instance
 
@@ -273,9 +335,10 @@ A restart and a scale-to-zero both count as a stop.
 Until then, the instance keeps its current plugins, and a removed plugin still answers requests.
 
 :::caution
-The `--plugin` flag doesn't carry `authorization`, so `unikraft instance edit --plugin` turns every `bearer` plugin on the instance back into a `userdb` plugin.
+The `--plugin` flag doesn't carry `authorization` or `services`.
+Thus, `unikraft instance edit --plugin` turns every `bearer` plugin on the instance back into a `userdb` plugin, and removes all plugin services.
 `--add` leaves the existing plugins as they are.
-To replace the list and keep a `bearer` plugin, send the `set` request with [`unikraft api`](/cli/unikraft/api).
+To replace the list and keep these settings, send the `set` request with [`unikraft api`](/cli/unikraft/api).
 :::
 
 ## Reloading across the instance lifecycle
@@ -298,12 +361,15 @@ Plugins fit other patterns too. A few ideas:
 - **Health and inspection probes** that read state from inside the instance on demand.
 - **Sidecar utilities** such as a metrics collector, a log tailer, or a configuration reloader.
 - **Per-instance tooling** that you attach to one instance without a change to its base image.
+- **Web interfaces** for tools inside the instance, such as a debug console, on a [plugin service](#plugin-services).
 
 ## Limitations
 
 - You can attach at most 8 plugins to an instance.
 - A plugin name has a maximum length of 63 characters and uses only letters, digits, `-`, and `_`.
 - A `bearer` token has a maximum length of 256 characters.
+- A plugin can publish at most 4 services, and only over TCP.
+- The name of a plugin that publishes services has a maximum length of 26 characters and uses only lowercase letters, digits, and `-`.
 
 ## Learn more
 
