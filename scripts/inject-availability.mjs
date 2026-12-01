@@ -45,9 +45,8 @@ const describeRelease = async (number) => {
   const file = (await readdir(dir)).find((name) => new RegExp(`^r${number}-[a-z]+\\.mdx?$`).test(name));
   const slug = file.replace(/\.mdx?$/, "");
   const name = slug.replace(/^r\d+-/, "");
-  const date = readFrontmatter(await readFile(path.join(dir, file), "utf8"))?.date;
   const label = `Release ${number}: ${name.charAt(0).toUpperCase()}${name.slice(1)}`;
-  return `Introduced in [${label}](${SITE_URL}/releases/${slug})${date ? ` (${date})` : ""}.`;
+  return `Introduced in [${label}](${SITE_URL}/releases/${slug}).`;
 };
 
 const joinNames = (names) =>

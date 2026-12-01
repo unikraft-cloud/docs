@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import path from "node:path";
 import type { Root, RootContent } from "mdast";
 import { parse } from "yaml";
@@ -14,15 +14,10 @@ export const resolveRelease = (number: number) => {
   );
   if (!file) throw new Error(`availability: no release page for since: ${number}`);
   const slug = file.replace(/\.mdx?$/, "");
-  const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(
-    readFileSync(path.join(RELEASES_DIR, file), "utf8"),
-  );
-  const date = frontmatter ? parse(frontmatter[1]!)?.date : undefined;
   const name = slug.replace(/^r\d+-/, "");
   return {
     number,
     name: name.charAt(0).toUpperCase() + name.slice(1),
-    date: date ? String(date) : undefined,
     href: `/releases/${slug}`,
   };
 };

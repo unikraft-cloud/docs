@@ -14,7 +14,7 @@ export type Mark = boolean | "soon" | "differs";
 
 /* The remark plugin turns the release number in the frontmatter into this
    object, so the component needs no access to the release pages. */
-export type Release = { number: number; name: string; date?: string; href: string };
+export type Release = { number: number; name: string; href: string };
 
 export type AvailabilitySpec = {
   hosting?: { cloud?: Mark; dedicated?: Mark; byoc?: Mark; "on-prem"?: Mark };
@@ -200,9 +200,6 @@ export const Availability = ({ spec }: { spec: string | AvailabilitySpec }) => {
               <Link to={data.since.href} className="hover:underline underline-offset-2">
                 Release {data.since.number}: {data.since.name}
               </Link>
-              {data.since.date && (
-                <span className="text-muted-foreground">({data.since.date})</span>
-              )}
             </span>
           </div>
         )}
