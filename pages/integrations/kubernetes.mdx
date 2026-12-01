@@ -715,7 +715,7 @@ It also maps quota exhaustion and platform health onto node conditions:
 | Condition | Kraftlet sets it when |
 |---|---|
 | `Ready` | The platform answers its health check |
-| `MemoryPressure` | The workloads use up the live memory quota |
+| `MemoryPressure` | The workloads use up the live memory quota, or the free live memory can't fit an instance that the platform refused to start |
 | `DiskPressure` | The volumes use up the storage quota |
 | `PIDPressure` | The instances use up the live instance quota |
 | `UnikraftPlatformHealthy` | The platform health endpoint reports a healthy state |
@@ -727,9 +727,11 @@ An unreachable platform turns `Ready` to false, so the scheduler stops placing n
 Idle instances go to `standby` and hold no live memory, which lets a node carry far more Pods than its live memory quota can run at once.
 Resuming one can fail once the quota is full, and the platform then leaves the instance in a stopped or scaled-to-zero state rather than starting it.
 
-Kraftlet reports such a Pod as `Failed` with the reason `QuotaExceeded`, and then deletes the Pod so the controller that owns it schedules a replacement.
-The node reports `MemoryPressure` as soon as its next quota refresh finds the live memory quota exhausted.
-That condition becomes a `node.kubernetes.io/memory-pressure:NoSchedule` taint, which your Pods don't tolerate, so the replacement stays off that node until live memory frees up.
+Kraftlet then reports `MemoryPressure` on the node until the free live memory fits the instance.
+That condition becomes a `node.kubernetes.io/memory-pressure:NoSchedule` taint, which your Pods don't tolerate.
+Kraftlet waits up to five seconds for the taint, then reports the Pod as `Failed` with the reason `QuotaExceeded`, and deletes the Pod so the controller that owns it schedules a replacement.
+The taint keeps the replacement off that node.
+Kraftlet clears the condition as soon as an instance on the node stops or scales to zero, and frees enough live memory.
 On a cluster that [autoscales with Karpenter](/integrations/karpenter), the replacement lands on another node, or on a node the autoscaler creates for it.
 
 Keep these in mind when running your workloads:
@@ -778,6 +780,9 @@ When you delete a Kubernetes object, Kraftlet deletes the corresponding Unikraft
 |---|---|
 | Pod or Deployment replica | Instances for its containers and init containers, the service once no instance uses it, the volumes for its `emptyDir` and `hostPath` mounts, and any certificate the service held |
 | PersistentVolumeClaim with the `ukc-volume` class | The volume behind the claim |
+
+When you delete a Pod, Kraftlet gives its instances up to the `terminationGracePeriodSeconds` of the Pod to stop.
+The chart value `kraftlet.maxTerminationGracePeriod`, `60s` by default, limits this time.
 
 Kraftlet also cleans up a Pod that finishes on its own.
 Once every container reaches a successful stop and the Pod phase becomes `Succeeded`, Kraftlet deletes its instances and volumes.
@@ -966,6 +971,7 @@ The values below cover the settings most deployments touch.
 | `kraftlet.enableInstanceFqdnAnnotations` | `false` | Annotate Pods with the FQDNs of their instances. |
 | `kraftlet.enableFailedPodReclaim` | `true` | Delete a Pod that fails because the live memory quota is full, so its controller replaces it. |
 | `kraftlet.enableInstanceMigration` | `false` | Move the instances of a replaced Pod to its replacement with [live migration](#live-migration). |
+| `kraftlet.maxTerminationGracePeriod` | `60s` | Longest time that the instances of a deleted Pod get to stop. |
 | `kraftlet.podStatusUpdateInterval` | `15s` | How often Kraftlet refreshes Pod status from the platform, alongside the event stream. |
 | `kraftlet.podSyncWorkers` | `1` | Number of Pod reconcile workers. |
 | `kraftlet.logLevel` and `kraftlet.logType` | `info` and `json` | Log verbosity and format. |
