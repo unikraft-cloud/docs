@@ -146,6 +146,7 @@ unikraft instance create \
 ```
 
 The flag takes `name`, `image`, and an optional `config`, which must be valid JSON.
+It also takes the [`pull-policy` and `headers.<key>`](/platform/images#pull-policy-and-fetch-headers) options of the image.
 The CLI sends these in the `plugins` field of a [`POST /instances`](/api/platform/v1/instances#create-instance) request.
 
 In the API, each entry in the `plugins` array accepts these fields.
@@ -154,7 +155,7 @@ The `--plugin` column shows which of them the CLI flag can set:
 | Field | Required | `--plugin` | Description |
 |-------|----------|------------|-------------|
 | `name` | Yes | Yes | The plugin name. It becomes the `<plugin_name>` segment in the plugin endpoint. See [Plugin names](#plugin-names) for the allowed format. |
-| `image` | Yes | Reference string only | The plugin's ROM image, given as an image reference string such as `user/myplugin:latest`, or as an image object with a `url` and optional `headers` and `pull_policy`, the same as elsewhere in the API. The [deprecated `rom` field](#the-deprecated-rom-field) still works in its place. |
+| `image` | Yes | Yes | The plugin's ROM image, given as an image reference string such as `user/myplugin:latest`, or as an [image object](/platform/images#pull-policy-and-fetch-headers) with a `url` and optional `headers` and `pull_policy`; the [deprecated `rom` field](#the-deprecated-rom-field) still works in its place. |
 | `config` | No | Yes | Arbitrary JSON that the platform passes to the plugin's `init` on `STDIN`. Any JSON value works, including a string, a number, or an object. |
 | `authorization` | No | No | How the platform authorizes requests to this plugin, as described under [authorization](#authorization). |
 | `services` | No | No | The services that the plugin publishes, as described under [plugin services](#plugin-services). |

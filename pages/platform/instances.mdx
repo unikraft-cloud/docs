@@ -639,6 +639,14 @@ unikraft api /v1/instances/templates -X PATCH --metro fra \
   ]'
 ```
 
+The CLI sends the same request for the image of the template:
+
+```bash
+unikraft instance template edit web-base --image <my-org>/web:v2
+```
+
+To set a [pull policy or fetch headers](/platform/images#pull-policy-and-fetch-headers) for the new image, add `--pull-policy` or `--image-header`.
+
 These properties only take the `set` operation.
 The patches for one template in a request make up a single update, and if one of them fails, none of them applies.
 
