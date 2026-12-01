@@ -639,6 +639,18 @@ Kraftlet starts it, waits for it to stop, and treats a non-zero exit code as a f
 A Pod with the `Always` or `OnFailure` restart policy makes Kraftlet retry a failed init instance with an exponential backoff that grows from one second to five minutes.
 With `Never`, the first failure stops the Pod from starting.
 
+### Startup probes
+
+Kraftlet runs the `httpGet` and `tcpSocket` startup probes of a container when you set `KRAFTLET_ENABLE_STARTUP_PROBES=true` through `kraftlet.env`.
+It connects to the address of the instance, so that address must be reachable from Kraftlet, for example with [CNI](#custom-networking-with-cni) or when Kraftlet runs on the machine of the instances.
+A probe can name only the address of its own Pod in `host`.
+
+A container isn't ready until its startup probe succeeds.
+`initialDelaySeconds`, `periodSeconds`, `timeoutSeconds`, and `failureThreshold` work as on a kubelet.
+After `failureThreshold` failures in a row, Kraftlet restarts the instance and counts the restart in the `restartCount` of the container.
+With `restartPolicy: Never`, it stops the instance instead, and the Pod fails.
+Kraftlet ignores `exec` and `grpc` startup probes.
+
 ### Private registries
 
 Kraftlet reads the Secrets listed under `spec.imagePullSecrets` and passes the matching credentials to the platform with the image.
@@ -975,7 +987,8 @@ A Kraftlet node is a virtual kubelet in front of a remote platform, so a few kub
   Use [`kubectl exec`](#running-commands-with-kubectl-exec) to run commands inside it instead.
 * `kubectl top pod` returns nothing, since Kraftlet serves no stats summary.
   Read [instance metrics](/platform/instances#instance-metrics) instead.
-* Liveness, readiness, and startup probes never run.
+* Liveness and readiness probes never run.
+  Startup probes are off by default and support only `httpGet` and `tcpSocket`, see [Startup probes](#startup-probes).
   Kraftlet reports readiness from the instance state.
 * Kraftlet applies no in-place updates to a Pod specification.
   Recreate the Pod to change the instance behind it.
