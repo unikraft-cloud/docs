@@ -192,6 +192,12 @@ Currently the platform-defined values are:
 |-------|--------------|----------|
 | `0`   | `UNKNOWN`    | No platform-specific stop code is available. |
 | `1`   | `NOMEDIUM`   | The instance couldn't start because the image or another required medium wasn't available, for example because an image pull failed. |
+| `2`   | `BRANCH`     | [Branching](/features/branching) the instance failed. |
+| `3`   | `QUOTA`      | The platform refused the start because it would exceed a [quota](/platform/quotas). |
+| `4`   | `NO_GPU`     | The platform refused the start because no GPU was free. |
+| `5`   | `NO_MEM_VSCALING` | The platform refused the start because the image can't scale its memory, see [vertical scaling](/features/vertical-scaling). |
+| `6`   | `NO_CPU_VSCALING` | The platform refused the start because the image can't scale its vCPUs, see [vertical scaling](/features/vertical-scaling). |
+| `7`   | `RESUME_FAILED` | The VMM stopped before the guest resumed from its snapshot, and the next start resumes from the same snapshot. |
 
 When the guest kernel reports a stop code, it uses the following encoding:
 

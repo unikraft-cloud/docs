@@ -30,6 +30,8 @@ unikraft metros list
 :::note
 You can have many domains for the same service.
 Unikraft Cloud also supports [wildcard domains](/platform/certificates).
+Over TLS, a wildcard domain such as `*.example.com` matches one label, as its certificate does: `a.example.com`, but not `a.b.example.com`.
+Over plain HTTP on port 80, it also matches names up to five labels deep.
 :::
 
 {/* vale off */}
