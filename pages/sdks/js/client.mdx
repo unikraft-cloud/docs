@@ -30,10 +30,13 @@ const ukc = new UnikraftCloud({
 | `metros`          | `"all"`           | The metros that operations cover: `"all"`, one metro code, or a list of codes.                              |
 | `baseUrl`         |                   | The platform API address. It overrides `metro`.                                                             |
 | `controlPlaneUrl` |                   | The control plane API address.                                                                              |
-| `fetch`           | The global `fetch` | A custom `fetch` implementation.                                                                           |
+| `fetch`           |                   | A custom `fetch` implementation, see [Runtime](#runtime).                                                   |
 | `headers`         |                   | Extra headers that the client sends with every request.                                                     |
 | `userAgent`       | `@unikraft/cloud` | The `User-Agent` header.                                                                                    |
 | `proxyFromEnv`    | `true`            | Read the proxy environment variables on Node.js.                                                            |
+| `dnsCache`        | `true`            | Keep the DNS answer of each API host for 5 minutes on Node.js.                                              |
+| `http2`           | `false`           | Offer HTTP/2 to the API host on Node.js.                                                                    |
+| `maxConnections`  | No limit          | The maximum number of connections to one API host on Node.js.                                               |
 
 `metros` sets the scope of reads and bulk operations.
 `metro` sets the target of operations that need exactly one metro, such as `create`.
@@ -71,14 +74,31 @@ const ukc = new UnikraftCloud({
 
 ## Runtime
 
-The SDK needs Node.js 22.12 or later, and it ships as ECMAScript modules (ESM) only.
+The SDK needs Node.js 22.19 or later, and it ships as ECMAScript modules (ESM) only.
 From that version, Node.js can `require()` an ESM package, so CommonJS code can load it too.
 
-The client uses the global `fetch`, which Node.js supplies.
-To use another runtime, or to control the transport, pass your own:
+On Node.js, the client sends its requests through its own HTTP client, which uses `undici`.
+It caches DNS answers and reuses connections.
+In other runtimes, the client uses the global `fetch`.
+
+To control the transport, pass your own `fetch`:
 
 ```ts
 const ukc = new UnikraftCloud({ token, fetch: myFetch });
+```
+
+A custom `fetch` turns off `dnsCache`, `http2`, `maxConnections`, and the proxy support.
+The SDK's HTTP client doesn't use the global `fetch` of Node.js.
+To use it, for example in a test that mocks it, pass `fetch: (url, init) => globalThis.fetch(url, init)`.
+
+### Many requests at once
+
+When the API host answers HTTP/2, set `http2: true` and a `maxConnections` limit, for example `8`.
+A burst of requests then shares a few connections, instead of one TLS handshake for each request.
+Over HTTP/1.1, `maxConnections` limits the number of requests that run at the same time.
+
+```ts
+const ukc = new UnikraftCloud({ token, http2: true, maxConnections: 8 });
 ```
 
 ## Proxy support
@@ -87,16 +107,14 @@ On Node.js, the client reads the standard proxy environment variables.
 This lets you route its traffic through a proxy such as [mitmproxy](https://mitmproxy.org), Charles, or Proxyman without a code change.
 
 ```sh
-npm install undici
 export HTTPS_PROXY=http://127.0.0.1:8080
 export NODE_EXTRA_CA_CERTS=~/.mitmproxy/mitmproxy-ca-cert.pem
 node your-script.js
 ```
 
 The client recognises `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, and `NO_PROXY`, in either letter case.
-The global `fetch` of Node.js ignores these variables, so the SDK applies them through the `EnvHttpProxyAgent` of `undici`.
-`undici` is an optional peer dependency, and the SDK imports it only when you set a proxy variable.
-If `undici` isn't installed, the SDK sends the requests without a proxy, and it logs one warning.
+The SDK applies them through the `EnvHttpProxyAgent` of `undici`.
+If `undici` doesn't load, the SDK sends the requests without a proxy, and it logs one warning.
 
 To turn this off for one client, set `proxyFromEnv: false`.
 Browsers and Deno ignore these variables.
