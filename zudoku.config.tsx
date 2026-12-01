@@ -121,6 +121,7 @@ const config: ZudokuConfig = {
           items: [
             "/features/scale-to-zero",
             "/features/load-balancing",
+            "/features/rollouts",
             "/features/snapshots",
             "/features/autoscale",
             "/features/vertical-scaling",

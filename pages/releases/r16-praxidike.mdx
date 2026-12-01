@@ -177,6 +177,8 @@ By default it's a rolling update of the service: start a new instance, drain and
 Options choose a full recreate, the batch size, and how long new instances must stay healthy.
 If a rollout fails, the old instances start again and the new ones go away.
 
+See [rollouts](/features/rollouts).
+
 **Requirements and limitations:** Needs `--autostart`, and doesn't work with autoscaled service groups.
 
 **Why it matters:** Deploying a new version no longer means scripting the create, stop, and delete steps yourself, and getting the order wrong drops traffic.
