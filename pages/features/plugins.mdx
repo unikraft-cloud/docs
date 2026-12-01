@@ -64,6 +64,22 @@ If the instance has no sandbox plugin, the commands offer to attach one and rest
 The offer only appears in an interactive terminal.
 Elsewhere, the error says how to attach the plugin.
 
+#### Terminal
+
+From a terminal, `unikraft instance exec` runs the command on a pseudo-terminal on the instance.
+Full-screen and interactive programs such as `vim`, `top`, `less`, or a password prompt then work.
+The CLI puts your terminal in raw mode, and passes on its size when it changes.
+`-T` (`--no-tty`) runs the command on pipes instead, and `-t` (`--tty`) fails when standard input or output isn't a terminal.
+
+```bash
+unikraft instance exec my-instance -- top
+```
+
+In `unikraft instance shell`, a command gets the pseudo-terminal when it reads from and writes to the terminal, so not in a pipe or with a redirection.
+`ctrl-c` then goes to that command, as in a local shell.
+`unikraft instance shell -c` runs its commands on pipes.
+The instance terminal of the dashboard also runs commands on a pseudo-terminal.
+
 #### Shell builtins
 
 Inside `unikraft instance shell`, a line that starts with `:` runs in the CLI instead of on the instance, so you can manage the instance you're in without leaving it:
@@ -80,10 +96,9 @@ A few limitations apply:
 
 - The instance must run on the [`base-compat` runtime](/platform/images#dockerfile-kraftfile-and-runtime).
   Use an image that ships the standard Linux utilities, such as `official/alpine:latest` or `official/debian-slim:latest`, so that more commands work in the sandbox.
-- The shell is experimental and has no pseudo-terminal, so full-screen and interactive programs such as `vim`, `top`, `less`, or a password prompt don't work.
-  It has no job control either, so `ctrl-z`, `bg`, and `fg` don't work.
+- The shell is experimental and has no job control, so `ctrl-z`, `bg`, and `fg` don't work.
 - `copy`, `read`, and `write` carry one regular file at a time, and don't carry file permissions across.
-- `exec` forwards standard input only when you redirect it from a file or a pipe.
+- Without a pseudo-terminal, `exec` forwards standard input only when you redirect it from a file or a pipe.
 - On Windows, the shell is the same POSIX-style shell as on Linux and macOS, not PowerShell.
 
 ## How it works
