@@ -368,7 +368,7 @@ const config: ZudokuConfig = {
           label: "Concepts",
           icon: "lightbulb",
           collapsed: false,
-          items: ["/cli/registries", "/cli/fields", "/cli/remote-builds"],
+          items: ["/cli/registries", "/cli/fields", "/cli/remote-builds", "/cli/mcp"],
         },
         {
           type: "category",
