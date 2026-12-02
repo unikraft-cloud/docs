@@ -355,11 +355,13 @@ The command runs inside the instance, and `kubectl` prints its output and return
 Kraftlet passes the arguments straight to the plugin without a shell, so the program must exist in the image.
 To use pipes or globs, call a shell the image ships, for example `kubectl exec nginx-exec -- sh -c 'ls /etc | wc -l'`.
 
+With `-t`, as in `kubectl exec -it nginx-exec -- sh`, the command runs on a pseudo-terminal.
+Full-screen programs and line editing work, and the terminal follows the size of your window.
+This needs version 1.2.0 or later of the sandbox plugin.
+
 A few details differ from a regular kubelet:
 
-* Commands run without a real terminal.
-  `kubectl exec -it` still forwards your input, but full-screen programs and line editing don't work.
-* Kraftlet collects output by polling the plugin, so each line shows up after a short delay.
+* Without `-t`, Kraftlet collects output by polling the plugin, so each line shows up after a short delay.
   Set `KRAFTLET_EXEC_POLL_INTERVAL` through `kraftlet.env` to change that delay from its `250ms` default.
 * An instance created before you enabled exec has no plugin.
   Recreate its Pod to add one.
@@ -637,11 +639,24 @@ Kraftlet starts it, waits for it to stop, and treats a non-zero exit code as a f
 A Pod with the `Always` or `OnFailure` restart policy makes Kraftlet retry a failed init instance with an exponential backoff that grows from one second to five minutes.
 With `Never`, the first failure stops the Pod from starting.
 
+### Startup probes
+
+Kraftlet runs the `httpGet` and `tcpSocket` startup probes of a container when you set `KRAFTLET_ENABLE_STARTUP_PROBES=true` through `kraftlet.env`.
+It connects to the address of the instance, so that address must be reachable from Kraftlet, for example with [CNI](#custom-networking-with-cni) or when Kraftlet runs on the machine of the instances.
+A probe can name only the address of its own Pod in `host`.
+
+A container isn't ready until its startup probe succeeds.
+`initialDelaySeconds`, `periodSeconds`, `timeoutSeconds`, and `failureThreshold` work as on a kubelet.
+After `failureThreshold` failures in a row, Kraftlet restarts the instance and counts the restart in the `restartCount` of the container.
+With `restartPolicy: Never`, it stops the instance instead, and the Pod fails.
+Kraftlet ignores `exec` and `grpc` startup probes.
+
 ### Private registries
 
 Kraftlet reads the Secrets listed under `spec.imagePullSecrets` and passes the matching credentials to the platform with the image.
 It accepts both the `kubernetes.io/dockerconfigjson` and the `kubernetes.io/dockercfg` Secret types, and matches an entry to the image by registry host.
 An image without a registry host, such as `<my-org>/nginx:latest`, and an image on `docker.io` both match the `index.docker.io` entry.
+The same applies to `image` volumes, which also take their `pullPolicy`, so they can come from a private registry too.
 
 ### Pod status
 
@@ -700,7 +715,7 @@ It also maps quota exhaustion and platform health onto node conditions:
 | Condition | Kraftlet sets it when |
 |---|---|
 | `Ready` | The platform answers its health check |
-| `MemoryPressure` | The workloads use up the live memory quota |
+| `MemoryPressure` | The workloads use up the live memory quota, or the free live memory can't fit an instance that the platform refused to start |
 | `DiskPressure` | The volumes use up the storage quota |
 | `PIDPressure` | The instances use up the live instance quota |
 | `UnikraftPlatformHealthy` | The platform health endpoint reports a healthy state |
@@ -712,9 +727,11 @@ An unreachable platform turns `Ready` to false, so the scheduler stops placing n
 Idle instances go to `standby` and hold no live memory, which lets a node carry far more Pods than its live memory quota can run at once.
 Resuming one can fail once the quota is full, and the platform then leaves the instance in a stopped or scaled-to-zero state rather than starting it.
 
-Kraftlet reports such a Pod as `Failed` with the reason `QuotaExceeded`, and then deletes the Pod so the controller that owns it schedules a replacement.
-The node reports `MemoryPressure` as soon as its next quota refresh finds the live memory quota exhausted.
-That condition becomes a `node.kubernetes.io/memory-pressure:NoSchedule` taint, which your Pods don't tolerate, so the replacement stays off that node until live memory frees up.
+Kraftlet then reports `MemoryPressure` on the node until the free live memory fits the instance.
+That condition becomes a `node.kubernetes.io/memory-pressure:NoSchedule` taint, which your Pods don't tolerate.
+Kraftlet waits up to five seconds for the taint, then reports the Pod as `Failed` with the reason `QuotaExceeded`, and deletes the Pod so the controller that owns it schedules a replacement.
+The taint keeps the replacement off that node.
+Kraftlet clears the condition as soon as an instance on the node stops or scales to zero, and frees enough live memory.
 On a cluster that [autoscales with Karpenter](/integrations/karpenter), the replacement lands on another node, or on a node the autoscaler creates for it.
 
 Keep these in mind when running your workloads:
@@ -727,6 +744,33 @@ Keep these in mind when running your workloads:
 Kraftlet reclaims failed Pods by default.
 Set `kraftlet.enableFailedPodReclaim=false` to leave them in place instead.
 
+### Live migration
+
+Kraftlet can move the instances of a Pod to the Pod that replaces it, instead of creating new instances.
+The platform [migrates](/features/live-migration) the running instances, so they keep their memory.
+Turn it on with `kraftlet.enableInstanceMigration=true` on every Kraftlet node, from chart version 0.13.0.
+The token of Kraftlet needs the `migration` permission.
+
+Kraftlet hands off the instances of a Pod in these cases:
+
+* The Pod fails with `QuotaExceeded`, as [Pod rescheduling](#pod-rescheduling) describes.
+* The Eviction API evicts the Pod, for example during `kubectl drain`.
+* You send a `POST` request to `/migrate/<namespace>/<pod>` on the kubelet API of Kraftlet, which then deletes the Pod.
+  Kraftlet serves this endpoint only when it authenticates requests to its kubelet API, which the chart sets up by default.
+
+The ReplicaSet of the Pod creates a replacement, which takes over the instances.
+If no replacement takes them over within five minutes, Kraftlet deletes them.
+The instances keep their names, and Kraftlet records the source on the replacement in the `cloud.unikraft.v1.instances/migrated-from-node` and `cloud.unikraft.v1.instances/migrated-from-pod` annotations.
+The events `KraftletHandoffMigrated` and `KraftletHandoffFailed` report the result.
+If the migration fails, the replacement creates new instances.
+
+A Pod hands off its instances only if it meets these conditions:
+
+* A ReplicaSet owns the Pod, for example through a Deployment.
+* The Pod has no init containers, no [network shield](#egress-filtering-with-a-network-shield), and no [CNI](#custom-networking-with-cni).
+* The Pod mounts no volumes other than `image` volumes.
+  Set `automountServiceAccountToken: false`, because the default service account token is a projected volume.
+
 ### Resource lifecycle
 
 Kraftlet adds the `cloud.unikraft.v1/resources` finalizer to every Pod it accepts, so a delete only completes once Kraftlet removes the Unikraft Cloud resources.
@@ -736,6 +780,9 @@ When you delete a Kubernetes object, Kraftlet deletes the corresponding Unikraft
 |---|---|
 | Pod or Deployment replica | Instances for its containers and init containers, the service once no instance uses it, the volumes for its `emptyDir` and `hostPath` mounts, and any certificate the service held |
 | PersistentVolumeClaim with the `ukc-volume` class | The volume behind the claim |
+
+When you delete a Pod, Kraftlet gives its instances up to the `terminationGracePeriodSeconds` of the Pod to stop.
+The chart value `kraftlet.maxTerminationGracePeriod`, `60s` by default, limits this time.
 
 Kraftlet also cleans up a Pod that finishes on its own.
 Once every container reaches a successful stop and the Pod phase becomes `Succeeded`, Kraftlet deletes its instances and volumes.
@@ -809,7 +856,8 @@ It invokes the CNI plugins of your cluster and passes the resulting interfaces a
 The platform then creates the instance with [custom network interfaces](/features/custom-network-configuration) rather than with interfaces from its own address pool.
 Instances join the same networks as native Pods and follow the same address management as the rest of the cluster.
 
-A companion component, `remote-cni`, exposes the plugins over gRPC for clusters where Kraftlet runs apart from the machine that hosts the instances.
+Kraftlet calls the plugins through `remote-cni`, a companion component that exposes them over gRPC.
+Set its address with `KRAFTLET_CNI_SERVICE` through `kraftlet.env`.
 
 An instance's `network_interfaces` only accept IPv4 addresses.
 Therefore, the Kraftlet hands the rest of a plugin result—IPv6 addresses, in practice—to the guest through the [`unikraft.com/cni` annotation](/features/annotations#guest-network-configuration-with-cni), and the guest configures them on its own interfaces.
@@ -834,6 +882,15 @@ spec:
 ```
 
 `dnsPolicy` itself has no effect, and a Pod without CNI keeps the platform's resolver.
+
+Kraftlet also sets the gateway and the nameserver of the instance.
+The gateway is the first IPv4 gateway of the CNI result.
+The nameserver is the first IPv4 nameserver of the DNS above, because that instance field takes IPv4 only.
+The guest still gets every nameserver, IPv6 included, through the `unikraft.com/cni` annotation, and writes them to `/etc/resolv.conf` in place of that nameserver.
+
+Kraftlet creates no Unikraft Cloud service for a CNI Pod, because the CNI routes and exposes the instance.
+Reach the Pod through its Pod IP or a Kubernetes Service.
+If Kraftlet runs without a `remote-cni` endpoint, it fails a CNI Pod with a `CreateInstanceFailed` event.
 
 ## Annotations
 
@@ -890,6 +947,7 @@ Kraftlet writes a few annotations back onto the Pod as it reports status:
 |---|---|
 | `cloud.unikraft.v1.instances/plugins.<plugin>.url` | Address of a running plugin, prefixed with the container name for multi-container Pods and for the network shield. |
 | `cloud.unikraft.v1.instances/fqdns` | JSON object mapping each container to the private and service FQDN of its instance. |
+| `cloud.unikraft.v1.instances/migrated-from-node`, `cloud.unikraft.v1.instances/migrated-from-pod` | Node and Pod that the instances of the Pod came from through [live migration](#live-migration). |
 
 The FQDN annotation stays off until you install the chart with `--set kraftlet.enableInstanceFqdnAnnotations=true`.
 
@@ -912,6 +970,8 @@ The values below cover the settings most deployments touch.
 | `kraftlet.enablePvcWatcher` | `false` | Manage the lifecycle of `ukc-volume` claims. |
 | `kraftlet.enableInstanceFqdnAnnotations` | `false` | Annotate Pods with the FQDNs of their instances. |
 | `kraftlet.enableFailedPodReclaim` | `true` | Delete a Pod that fails because the live memory quota is full, so its controller replaces it. |
+| `kraftlet.enableInstanceMigration` | `false` | Move the instances of a replaced Pod to its replacement with [live migration](#live-migration). |
+| `kraftlet.maxTerminationGracePeriod` | `60s` | Longest time that the instances of a deleted Pod get to stop. |
 | `kraftlet.podStatusUpdateInterval` | `15s` | How often Kraftlet refreshes Pod status from the platform, alongside the event stream. |
 | `kraftlet.podSyncWorkers` | `1` | Number of Pod reconcile workers. |
 | `kraftlet.logLevel` and `kraftlet.logType` | `info` and `json` | Log verbosity and format. |
@@ -933,7 +993,8 @@ A Kraftlet node is a virtual kubelet in front of a remote platform, so a few kub
   Use [`kubectl exec`](#running-commands-with-kubectl-exec) to run commands inside it instead.
 * `kubectl top pod` returns nothing, since Kraftlet serves no stats summary.
   Read [instance metrics](/platform/instances#instance-metrics) instead.
-* Liveness, readiness, and startup probes never run.
+* Liveness and readiness probes never run.
+  Startup probes are off by default and support only `httpGet` and `tcpSocket`, see [Startup probes](#startup-probes).
   Kraftlet reports readiness from the instance state.
 * Kraftlet applies no in-place updates to a Pod specification.
   Recreate the Pod to change the instance behind it.

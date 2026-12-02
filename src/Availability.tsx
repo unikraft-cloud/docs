@@ -5,17 +5,23 @@ import {
   CircleCheckIcon,
   CircleXIcon,
   ClockIcon,
+  TagIcon,
 } from "zudoku/icons";
 
 /* A hosting or interface entry is available, not available, coming soon, or
    available with a difference that the notes explain. */
 export type Mark = boolean | "soon" | "differs";
 
+/* The remark plugin turns the release number in the frontmatter into this
+   object, so the component needs no access to the release pages. */
+export type Release = { number: number; name: string; href: string };
+
 export type AvailabilitySpec = {
   hosting?: { cloud?: Mark; dedicated?: Mark; byoc?: Mark; "on-prem"?: Mark };
   plan?: "all" | "enterprise";
   status?: "ga" | "preview" | "coming-soon";
   interfaces?: { api?: Mark; cli?: Mark; sdk?: Mark };
+  since?: Release;
   notes?: { target?: string; text: string; link?: string; linkText?: string }[];
 };
 
@@ -185,6 +191,17 @@ export const Availability = ({ spec }: { spec: string | AvailabilitySpec }) => {
         )}
         {data.interfaces && (
           <MarkRow label="Interfaces" marks={data.interfaces} labels={INTERFACE_LABELS} />
+        )}
+        {data.since && (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <RowLabel>Introduced in</RowLabel>
+            <span className="inline-flex items-center gap-1.5 text-sm text-foreground">
+              <TagIcon size={16} className="text-muted-foreground" aria-hidden />
+              <Link to={data.since.href} className="hover:underline underline-offset-2">
+                Release {data.since.number}: {data.since.name}
+              </Link>
+            </span>
+          </div>
         )}
       </div>
 

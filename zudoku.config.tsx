@@ -121,6 +121,7 @@ const config: ZudokuConfig = {
           items: [
             "/features/scale-to-zero",
             "/features/load-balancing",
+            "/features/rollouts",
             "/features/snapshots",
             "/features/autoscale",
             "/features/vertical-scaling",
@@ -367,7 +368,7 @@ const config: ZudokuConfig = {
           label: "Concepts",
           icon: "lightbulb",
           collapsed: false,
-          items: ["/cli/registries", "/cli/fields", "/cli/remote-builds"],
+          items: ["/cli/registries", "/cli/fields", "/cli/remote-builds", "/cli/mcp"],
         },
         {
           type: "category",
@@ -595,6 +596,7 @@ const config: ZudokuConfig = {
       icon: "tag",
       items: [
         "/releases/index",
+        "/releases/r16-praxidike",
         "/releases/r15-isonoe",
         "/releases/r14-harpalyke",
         "/releases/r13-adrastea",
@@ -737,6 +739,17 @@ const config: ZudokuConfig = {
 
       .prose > .h-16 {
         height: 1rem;
+      }
+
+      .prose code.inline {
+        border-radius: 6px;
+        border-color: #e5e7eb;
+        background: #f3f4f6;
+      }
+
+      .dark .prose code.inline {
+        border-color: #ffffff1a;
+        background: #ffffff0d;
       }
     `,
     fonts: {

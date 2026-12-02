@@ -31,18 +31,21 @@ The first argument accepts the fields that [`POST /instances`](/api/platform/v1)
 It also accepts two fields for the plugin.
 These are the fields with a sandbox default:
 
-| Field        | Default                  | Description                                                                               |
-| ------------ | ------------------------ | ----------------------------------------------------------------------------------------- |
-| `image`      | `debian-slim:latest`     | The instance image. `UKC_SANDBOX_IMAGE` replaces the default.                             |
-| `memory_mb`  | `2048`                   | The memory of the instance.                                                               |
-| `autokill`   | `300000`                 | The time in milliseconds that the platform keeps a stopped instance before it deletes it. |
-| `rom`        | `plugins/sandbox:latest` | The plugin ROM. Shorthand for one entry in `plugins`.                                     |
-| `pluginName` | `sandbox`                | The plugin name, which is also its path segment.                                          |
+| Field         | Default                  | Description                                                                               |
+| ------------- | ------------------------ | ----------------------------------------------------------------------------------------- |
+| `image`       | `debian-slim:latest`     | The instance image. `UKC_SANDBOX_IMAGE` replaces the default.                             |
+| `memory_mb`   | `2048`                   | The memory of the instance.                                                               |
+| `autokill`    | `300000`                 | The time in milliseconds that the platform keeps a stopped instance before it deletes it. |
+| `pluginImage` | `plugins/sandbox:latest` | The plugin image, as shorthand for one entry in `plugins`.                                |
+| `pluginName`  | `sandbox`                | The plugin name, which is also its path segment.                                          |
 
 An image for a sandbox must carry a shell and a main process that stays alive.
 The SDK sets `autostart` and `timeout_s` for you, because a plugin can't answer in a stopped instance.
 It excludes `wait_timeout_ms` and `replicas`, because a `Sandbox` addresses exactly one instance.
 If you pass one of these four fields, `create` throws an [error](/sdks/js/errors) of kind `"config"`.
+
+`rom` is the former name of `pluginImage`.
+The SDK still accepts `rom`, but it throws an error if you pass both.
 
 ## How the call behaves
 
@@ -88,22 +91,22 @@ await using sandbox = await Sandbox.create({ template: { name: "my-template" } }
 ```
 
 For a snapshot, the SDK applies no default image, memory, or plugin entry.
-Leave `rom` out, and pass `pluginName` only when the source attached the plugin under another name.
+Leave `pluginImage` out, and pass `pluginName` only when the source attached the plugin under another name.
 See [on-demand templates](/features/on-demand-templates), [branching](/features/branching), and [checkpoints](/features/checkpoints).
 
 ## Your own plugin
 
 A sandbox can run a plugin that you built with the [plugin SDK](/sdks/plugin), as long as it speaks the sandbox API.
-Name its ROM in `rom`:
+Name its image in `pluginImage`:
 
 ```ts
 const sandbox = await Sandbox.create({
   image: "my-org/sandbox-base:latest",
-  rom: "my-org/my-plugin:latest",
+  pluginImage: "my-org/my-plugin:latest",
 });
 ```
 
-To give the plugin a `config`, attach it in `plugins` yourself, and omit `rom`.
+To give the plugin a `config`, attach it in `plugins` yourself, and omit `pluginImage`.
 
 ## Reference
 

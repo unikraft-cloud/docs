@@ -371,6 +371,9 @@ The API requires a `name` on each ROM entry, while the `unikraft` CLI derives on
 See [ROM names and mount points](#rom-names-and-mount-points) for the rules that both fields follow.
 :::
 
+A ROM image also takes a [pull policy and fetch headers](/platform/images#pull-policy-and-fetch-headers).
+On `--rom`, add `pull-policy=<policy>` or `headers.<key>=<value>` next to `image=`.
+
 Check that the instances are up:
 
 ```bash

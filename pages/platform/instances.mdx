@@ -192,6 +192,12 @@ Currently the platform-defined values are:
 |-------|--------------|----------|
 | `0`   | `UNKNOWN`    | No platform-specific stop code is available. |
 | `1`   | `NOMEDIUM`   | The instance couldn't start because the image or another required medium wasn't available, for example because an image pull failed. |
+| `2`   | `BRANCH`     | [Branching](/features/branching) the instance failed. |
+| `3`   | `QUOTA`      | The platform refused the start because it would exceed a [quota](/platform/quotas). |
+| `4`   | `NO_GPU`     | The platform refused the start because no GPU was free. |
+| `5`   | `NO_MEM_VSCALING` | The platform refused the start because the image can't scale its memory, see [vertical scaling](/features/vertical-scaling). |
+| `6`   | `NO_CPU_VSCALING` | The platform refused the start because the image can't scale its vCPUs, see [vertical scaling](/features/vertical-scaling). |
+| `7`   | `RESUME_FAILED` | The VMM stopped before the guest resumed from its snapshot, and the next start resumes from the same snapshot. |
 
 When the guest kernel reports a stop code, it uses the following encoding:
 
@@ -286,6 +292,8 @@ Every instance runs as one of two virtual machine types, which you pick with `--
 Full VMs running on QEMU are required for [GPU support](#gpus).
 They don't support [branching](/features/branching), [checkpointing](/features/checkpoints), or [vertical scaling](/features/vertical-scaling) yet, and work only with block-based volumes rather than [virtiofs](/platform/volumes#filesystems).
 A create request therefore can't combine `--type=full` with `--branch` or `--checkpoint`.
+A `full` instance needs an image with a kernel of its own built for full VMs.
+[Kernel-less images](/platform/images#platform-kernel) run as `micro` only.
 
 ### Replicas
 
@@ -325,6 +333,8 @@ Instances can run with an NVIDIA GPU attached.
 Depending on the host, that GPU is either a whole physical GPU or a vGPU.
 A vGPU is a virtual GPU that the host carves out of a physical GPU, so more than one instance shares the physical GPU.
 A vGPU reports the same model as the physical GPU it comes from, and your workload uses it like any other GPU.
+On newer GPUs, the host provides the vGPU through SR-IOV.
+Such a vGPU needs the virtio-iommu driver in the kernel of the image, and without it the instance doesn't start.
 
 Pass `--gpus` when you create the instance, together with the `full` instance type that GPUs require:
 
@@ -630,6 +640,14 @@ unikraft api /v1/instances/templates -X PATCH --metro fra \
     { "name": "web-base", "prop": "image", "op": "set", "value": "<my-org>/web:v2" }
   ]'
 ```
+
+The CLI sends the same request for the image of the template:
+
+```bash
+unikraft instance template edit web-base --image <my-org>/web:v2
+```
+
+To set a [pull policy or fetch headers](/platform/images#pull-policy-and-fetch-headers) for the new image, add `--pull-policy` or `--image-header`.
 
 These properties only take the `set` operation.
 The patches for one template in a request make up a single update, and if one of them fails, none of them applies.

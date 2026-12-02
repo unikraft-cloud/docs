@@ -2,7 +2,7 @@
 title: Audit events
 navigation_icon: scroll-text
 description: |
-  Follow instance state changes live and see who or what caused each one.
+  Follow changes to your instances and other objects live, and see who or what caused each one.
 availability:
   hosting: { cloud: soon, dedicated: true, byoc: true, on-prem: true }
   plan: enterprise
@@ -21,8 +21,8 @@ availability:
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "zudoku/ui/Tabs"
 
-**Audit events** tell you who or what changed an instance.
-Every `vm.state_change` and `vm.start_failed` event carries an `attribution` that names its source, such as an API request, the guest, or scale-to-zero, and the user behind an API request.
+**Audit events** tell you what changed on your instances, volumes, service groups, and certificates, and who or what changed it.
+Every event carries an `attribution` that names its source, such as an API request, the guest, or scale-to-zero, and the user behind an API request.
 You can subscribe to these events as a live stream.
 
 Use the stream to:
@@ -30,6 +30,7 @@ Use the stream to:
 - Keep an audit trail of who changed what.
 - Alert on specific causes, such as an instance that ran out of quota.
 - Follow instance changes as they happen, without polling the API.
+- Keep an inventory of your objects and domains up to date.
 
 ## Subscribing to the stream
 
@@ -52,7 +53,7 @@ The [`unikraft api`](/cli/unikraft/api) command currently waits for the response
 :::
 
 Any valid API token can subscribe.
-The stream only delivers events for instances that your account owns, and that still holds after you delete the instance.
+The stream only delivers events for objects that your account owns, and that still holds after you delete the object.
 
 The stream starts empty and only carries events that happen after you connect.
 When nothing happens for 30 seconds, the platform sends a `: heartbeat` comment line to keep the connection alive.
@@ -65,11 +66,12 @@ Each takes a comma-separated list:
 
 | Parameter | Matches an event when |
 |---|---|
-| `events` | its type is one of the listed types: `vm.state_change`, `vm.start_failed` |
-| `uuid` | it's about one of the listed instances |
+| `events` | its type is one of the listed [event types](#event-types) |
+| `uuid` | it's about one of the listed objects |
 | `tags` | its instance carries **all** the listed [tags](/platform/tagging) |
 
 An event has to match every parameter you set.
+[Lifecycle](#lifecycle-events) and [domain](#domain-events) events carry no tags, so a `tags` filter excludes them.
 A parameter you leave out, or leave empty, matches everything.
 If you repeat a parameter, the last one wins.
 
@@ -93,6 +95,18 @@ And to follow two specific instances:
 curl -N \
   -H "Authorization: Bearer $UKC_TOKEN" \
   "https://api.fra.unikraft.cloud/v1/audit?uuid=186ac04c-6ede-46eb-b559-7d6a97792e6b,303575f0-2b1e-4c9d-9d0e-7a1f4e2c8b55"
+```
+
+</CodeTabs>
+
+And to follow the instances that you create and delete, and the domains that your service groups get:
+
+<CodeTabs syncKey="cli">
+
+```bash title="curl"
+curl -N \
+  -H "Authorization: Bearer $UKC_TOKEN" \
+  "https://api.fra.unikraft.cloud/v1/audit?events=vm.created,vm.deleted,domain.allocated"
 ```
 
 </CodeTabs>
@@ -145,10 +159,10 @@ Here is the full document of an API request that stopped an instance:
 |---|---|
 | `type` | Event type, the same as the `event:` line |
 | `timestamp` | Time of the change in UTC, [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) with nine fraction digits |
-| `object.type` | Kind of object: `i` for an instance |
-| `object.uuid` | UUID of the instance |
-| `object.owner` | UUID of the user that owns the instance |
-| `object.tags` | Tags of the instance at the time of the event |
+| `object.type` | Kind of object: `i` for an instance, `v` for a volume, `s` for a service group, `c` for a certificate |
+| `object.uuid` | UUID of the object |
+| `object.owner` | UUID of the user that owns the object |
+| `object.tags` | Tags of the instance at the time of the event, only in `vm.state_change` and `vm.start_failed` |
 | `attribution` | Who or what caused the change, see [attribution](#attribution) |
 | `data` | Event-specific payload, see [event types](#event-types) |
 
@@ -230,7 +244,80 @@ It holds the same information as the [stop reason](/platform/instances#stop-reas
 | `branch-failed` | [Branching](/features/branching) the instance failed |
 | `no-mem-vscaling` | The instance has a memory range for [vertical scaling](/features/vertical-scaling), but its image doesn't support memory vertical scaling |
 | `no-cpu-vscaling` | The instance has a vCPU range for [vertical scaling](/features/vertical-scaling), but its image doesn't support vCPU vertical scaling |
+| `resume-failed` | The VMM stopped before the guest resumed from its snapshot, and the next start resumes from the same snapshot |
 {/* vale on */}
+
+### Lifecycle events
+
+Lifecycle events tell you when an object appears, disappears, or changes its type:
+
+{/* vale off */}
+| Event | Sent when |
+|---|---|
+| `vm.created`, `vol.created`, `srvgrp.created`, `cert.created` | An object is created |
+| `vm.deleted`, `vol.deleted`, `srvgrp.deleted`, `cert.deleted` | An object is deleted |
+| `vm.released` | The platform stops keeping a deleted instance |
+| `vm.unnamed` | An instance gives its name to another object, and stays |
+| `vm.converted`, `vol.converted` | An object changes its type, for example an instance to a template |
+| `vm.migrated`, `vol.migrated`, `srvgrp.migrated` | A [migration](/features/live-migration) of the object to this node completes |
+{/* vale on */}
+
+```json
+{
+  "type": "vm.converted",
+  "timestamp": "2026-11-30T15:13:49.105008052Z",
+  "object": { "type": "i", "uuid": "8cc2d735-ba9b-4a2c-8bf7-8f910fb0c6c6", "owner": "242e0044-7918-462b-b4c7-d3edf94517a4" },
+  "attribution": { "operation": "3ad12703-40ac-4c46-bd2a-25f529c407d4", "trigger": "requested", "origin": "api", "user": "242e0044-7918-462b-b4c7-d3edf94517a4" },
+  "data": { "revision": 145, "name": "web-base", "object_type": "template" }
+}
+```
+
+| Field | Description |
+|---|---|
+| `revision` | [Revision](#revisions) of the change |
+| `name` | Name of the object if it has one, or for `vm.unnamed` the name that the instance gave up |
+| `object_type` | What the object is after the change: `instance`, `template`, or `checkpoint` for an instance, and `volume` or `template` for a volume |
+| `retained` | `true` in `vm.deleted` when the platform keeps the deleted instance until a later `vm.released` |
+| `incoming` | `true` for the copy of the object that a [migration](/features/live-migration) creates on the destination |
+| `migrated_out` | `true` for the source copy of an object after its migration completes |
+
+Each lifecycle event states what the object is after the change, not what changed.
+Deleting an instance also deletes the service group that the instance owns, and sends both events with the same `operation`.
+
+### Domain events
+
+The platform sends `domain.allocated` when a service group gets a domain, and `domain.released` when it gives the domain up.
+A domain belongs to a group from the time that its DNS record exists until the platform removes the record.
+`object` is the service group.
+
+```json
+{
+  "type": "domain.allocated",
+  "timestamp": "2026-11-30T15:13:31.727891740Z",
+  "object": { "type": "s", "uuid": "d306d428-080d-4d6f-b15c-60515c37b3d5", "owner": "242e0044-7918-462b-b4c7-d3edf94517a4" },
+  "attribution": { "operation": "6cd69df7-e1ef-48a5-b59d-99ba4b729417", "trigger": "requested", "origin": "api", "user": "242e0044-7918-462b-b4c7-d3edf94517a4" },
+  "data": { "revision": 33, "fqdn": "my-app.fra.unikraft.app" }
+}
+```
+
+| Field | Description |
+|---|---|
+| `revision` | [Revision](#revisions) of the change |
+| `fqdn` | The domain, without the trailing dot |
+| `certificate` | UUID of the [certificate](/platform/certificates) of a custom domain |
+| `internal` | `true` for an internal domain |
+| `migrated_out` | `true` when the source copy of a migrated service group gives up the domain |
+
+When a domain moves from one service group to another, the platform releases it before it allocates it again.
+
+### Revisions
+
+Each kind of object counts its changes in a revision: instances, volumes, service groups, certificates, and domains each have their own.
+Every lifecycle or domain event takes the next revision of its kind.
+The stream delivers the events of one kind in the order of their revisions, so a subscriber that applies them in that order sees the changes in the order that they happened.
+
+The revisions have gaps, because changes that you don't receive, for example those of other accounts, also take a revision.
+The revisions start again at 1 when the platform restarts.
 
 ## Attribution
 
@@ -349,8 +436,8 @@ The same state change before and after release 14:
   Beyond that, a new subscription fails until another one closes.
 - The stream doesn't replay older events.
 - Through the public API endpoint, the stream needs the proxy configuration of release 14.
-- The only audit events are `vm.state_change` and `vm.start_failed`, alongside the [`gap`](#missed-events) control event.
-  Creating or deleting an instance has no event of its own, and you can't subscribe to [`vm.annotate`](/features/annotations#annotation-events).
+- You can't subscribe to [`vm.annotate`](/features/annotations#annotation-events).
+- Lifecycle and domain events carry no tags, so a `tags` filter excludes them.
 - A restart through the CLI shows up as a stop operation followed by a start operation, not as one `restart` operation.
 - [Autokill](/features/autokill) after a set count of requests shows up with the origin `proxy`.
 

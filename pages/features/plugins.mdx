@@ -5,6 +5,7 @@ availability:
   hosting: { cloud: true, dedicated: true, byoc: true, on-prem: true }
   plan: enterprise
   status: ga
+  since: 11
   interfaces: { api: true, cli: true, sdk: true }
   notes:
     - text: Plugins are part of enterprise plans. Contact support to enable them for your account.
@@ -18,6 +19,7 @@ A plugin runs inside the instance next to your main app, loads from its own imag
 Unikraft Cloud built plugins to provide a native sandbox experience.
 In the sandbox case, a plugin runs a small HTTP server that accepts commands to run inside the instance, exposes filesystem services, and more.
 The same mechanism fits any helper you want to reach over a per-instance, authenticated endpoint.
+A plugin can also publish [services](#plugin-services) on a domain of its own.
 
 ## Official plugins
 
@@ -37,6 +39,13 @@ unikraft instance run \
   --volume :/data:size=1GiB \
   --plugin 'name=sandbox,image=plugins/sandbox:latest,config={"persist_path":"/data"}'
 ```
+
+The plugin takes these keys in `config`, all optional:
+
+| Key | Default | Description |
+|-----|---------|-------------|
+| `persist_path` | None | Directory where the plugin keeps commands and their output, so that they survive a restart |
+| `inherit_env` | `false` | `true` starts each command from the [environment of the instance](#environment) |
 
 An instance with the sandbox plugin loaded accepts five `unikraft` commands:
 
@@ -62,6 +71,63 @@ If the instance has no sandbox plugin, the commands offer to attach one and rest
 The offer only appears in an interactive terminal.
 Elsewhere, the error says how to attach the plugin.
 
+#### Terminal
+
+From a terminal, `unikraft instance exec` runs the command on a pseudo-terminal on the instance.
+Full-screen and interactive programs such as `vim`, `top`, `less`, or a password prompt then work.
+The CLI puts your terminal in raw mode, and passes on its size when it changes.
+`-T` (`--no-tty`) runs the command on pipes instead, and `-t` (`--tty`) fails when standard input or output isn't a terminal.
+
+```bash
+unikraft instance exec my-instance -- top
+```
+
+In `unikraft instance shell`, a command gets the pseudo-terminal when it reads from and writes to the terminal, so not in a pipe or with a redirection.
+`ctrl-c` then goes to that command, as in a local shell.
+`unikraft instance shell -c` runs its commands on pipes.
+The instance terminal of the dashboard also runs commands on a pseudo-terminal.
+
+#### Environment
+
+By default, a command sees only the environment that the request gives it.
+With `unikraft instance exec`, that's the `--env` values and nothing else:
+
+```bash
+unikraft instance exec my-instance --env DEBUG=true -- env
+```
+
+The plugin still finds a program such as `env` through its own `PATH`.
+The command doesn't get that `PATH`, so a program that it starts by name may fail.
+Pass a `PATH` with `--env` in that case.
+
+Set `inherit_env` to `true` in the plugin `config` to start each command from the environment of the instance.
+That environment has the `ENV` values of the image, the values set on the instance, and a default `PATH`.
+The request's values then add to it, and replace a variable of the same name:
+
+```bash
+unikraft instance run \
+  --metro fra \
+  --image official/alpine:latest \
+  --plugin 'name=sandbox,image=plugins/sandbox:latest,config={"inherit_env":true}'
+```
+
+`unikraft instance shell` reads the environment of the instance when it connects, whatever the value of `inherit_env`.
+Its `--env` values add to that environment.
+
+#### Long-running commands
+
+The plugin API bounds every wait.
+A request that waits for a command returns after at most 55 seconds, with status `408` if the command still runs.
+The API gateway ends a request that stays silent for about a minute, so the bound keeps a long command from failing there.
+A client that waits over HTTP asks again after each `408`.
+
+The CLI and the [Go SDK](/sdks/go#sandboxes) don't wait over HTTP.
+They follow each command over a single WebSocket, at `/commands/<command>/ws` on the plugin endpoint.
+The connection carries the output as the command writes it, the standard input, terminal resizes, and the exit status.
+The plugin keeps an idle connection alive, so a command that writes nothing for a long time stays connected.
+
+The [JavaScript SDK](/sdks/js/sandboxes/commands) waits over HTTP and repeats the request.
+
 #### Shell builtins
 
 Inside `unikraft instance shell`, a line that starts with `:` runs in the CLI instead of on the instance, so you can manage the instance you're in without leaving it:
@@ -78,12 +144,98 @@ A few limitations apply:
 
 - The instance must run on the [`base-compat` runtime](/platform/images#dockerfile-kraftfile-and-runtime).
   Use an image that ships the standard Linux utilities, such as `official/alpine:latest` or `official/debian-slim:latest`, so that more commands work in the sandbox.
-- The shell is experimental and has no pseudo-terminal, so full-screen and interactive programs such as `vim`, `top`, `less`, or a password prompt don't work.
-  It has no job control either, so `ctrl-z`, `bg`, and `fg` don't work.
+- The shell is experimental and has no job control, so `ctrl-z`, `bg`, and `fg` don't work.
 - `copy`, `read`, and `write` carry one regular file at a time, and don't carry file permissions across.
-- `exec` forwards standard input only when you redirect it from a file or a pipe.
-- The shell isn't available on Windows yet.
-  Run it from [WSL](https://learn.microsoft.com/en-us/windows/wsl/install) instead.
+- Without a pseudo-terminal, `exec` forwards standard input only when you redirect it from a file or a pipe.
+- On Windows, the shell is the same POSIX-style shell as on Linux and macOS, not PowerShell.
+
+### noVNC plugin
+
+The noVNC plugin adds a virtual desktop to an instance.
+You use the desktop in a browser through [noVNC](https://novnc.com), and a program drives it through the plugin endpoint.
+The plugin brings its own root filesystem for the desktop, so the image of the instance needs no desktop software.
+
+| Image | Content |
+|-------|---------|
+| `plugins/novnc:latest` | A desktop with a terminal, approximately 210 MiB. |
+| `plugins/novnc:firefox-latest` | A desktop with a terminal and Firefox ESR, approximately 510 MiB. Give the instance at least 2 GiB of memory. |
+
+The plugin serves the desktop on the destination port of its first [plugin service](#plugin-services):
+
+```bash
+unikraft api /v1/instances --metro fra \
+  '{
+    "name": "my-desktop",
+    "image": "official/alpine:latest",
+    "memory_mb": 2048,
+    "scale_to_zero": { "policy": "on", "stateful": true, "cooldown_time_ms": 5000 },
+    "plugins": [
+      {
+        "name": "novnc",
+        "image": "plugins/novnc:firefox-latest",
+        "config": { "password": "<a long random password>", "width": 1280, "height": 800 },
+        "services": [
+          { "port": 443, "destination_port": 6080, "handlers": ["tls", "http"] }
+        ]
+      }
+    ]
+  }'
+```
+
+Open `https://novnc-<uuid>.api.fra.unikraft.cloud/` in a browser, and log in with the user `novnc` and the `password` of the configuration.
+With stateful [scale-to-zero](/features/scale-to-zero), the instance sleeps while nobody uses the desktop, and wakes with its windows still open.
+
+:::caution
+Always set a `password`.
+Without one, anyone who knows the address can control the desktop.
+:::
+
+The plugin takes these keys in `config`, all optional:
+
+| Key | Default | Description |
+|-----|---------|-------------|
+| `password` | None | Password of the desktop, without which the desktop has no authentication |
+| `user` | `novnc` | User name for HTTP basic authentication, without a `:` |
+| `width`, `height` | `1024`, `768` | Initial size of the screen, at most 2560 × 1600 |
+| `host_view` | `false` | `true` shows the files and mounts of the instance in the desktop, and runs the desktop programs as `root` |
+| `launchers` | None | Panel buttons, each with a `name`, an `exec` command, and an optional `icon` |
+| `autostart` | None | Shell commands that the desktop starts when it's ready |
+
+The desktop accepts the password in these ways:
+
+| Method | Use |
+|--------|-----|
+| HTTP basic authentication with `user` and `password` | The login dialog of the browser, or a program, for example `curl -u 'novnc:<password>'` |
+| The `token` query parameter | A link that opens the desktop without a login dialog, a WebSocket to `/websockify`, or a frame on a page of another site |
+| A session cookie | A browser after it opens a link with `token`, until the desktop restarts |
+
+For example, this link opens the desktop:
+
+```text
+https://novnc-<uuid>.api.fra.unikraft.cloud/?token=<URL-encoded password>&autoconnect=true
+```
+
+In a browser, the plugin then sets a session cookie, and removes the token from the address.
+The first address still contains the password, so the browser history and the logs of a proxy can keep it.
+Treat a link with `token` like the password.
+
+A page of another site can show the desktop in a frame only with the token in the address of the frame, for example `vnc.html?token=<URL-encoded password>&autoconnect=true`.
+Thus, that page contains the password.
+
+A program drives the desktop through the plugin endpoint, `/v1/instances/<uuid>/plugins/novnc`.
+Positions are in pixels from the top-left corner of the screen:
+
+| Request | Body | Description |
+|---------|------|-------------|
+| `GET /screen` | None | Returns the `width` and `height` of the screen. |
+| `PUT /screen` | `{"width": 1280, "height": 800}` | Resizes the screen, and keeps the windows open. |
+| `POST /pointer/move` | `{"x": 512, "y": 384}` | Moves the pointer. |
+| `POST /pointer/click` | `{"x": 512, "y": 384, "button": "left", "count": 2}` | Clicks: `x` and `y` are optional, `button` is `left`, `middle`, or `right`, and `count` is 1 to 10. |
+
+```bash
+unikraft api /v1/instances/<uuid>/plugins/novnc/screen -X PUT --metro fra \
+  '{"width": 1280, "height": 800}'
+```
 
 ## How it works
 
@@ -107,22 +259,29 @@ This design has a few notable properties:
   Either method settles the request before the plugin sees it, which sets plugins apart from running an HTTP server as a regular [service](/platform/services).
 - **A direct line to one instance.** You talk to a single instance, so no [load balancing](/features/load-balancing) or [autoscale](/features/autoscale) sits in the path, and the instance needs no [service group](/platform/services).
 - **Works with scale-to-zero.** When [scale-to-zero](/features/scale-to-zero) has put the instance to sleep, the platform wakes it to serve the request and keeps it up for the duration, the same way a normal request does.
+- **Works while draining.** A plugin request also reaches an instance in the `draining` state, and doesn't stop the drain.
 
 ## The plugin image
 
 A plugin ships as a standard ROM image with an executable named `init` in its root.
 The platform loads the image, mounts it at `/uk/plugins/<plugin_name>`, and runs `init` when the plugin starts.
 
-`init` receives two things from the platform:
+`init` receives these from the platform:
 
 - **Configuration on standard input.** Whatever you pass in the plugin's `config` field arrives on `init`'s `STDIN` as JSON. A plain value such as `"config": "my-string"` counts as valid JSON, the same as `"config": 232` or `"config": { ... }`.
-- **A socket file descriptor.** The platform passes `init` an `--api_fd <n>` argument that holds the file descriptor the plugin accepts connections on. The plugin serves API traffic on that socket.
+- **A socket file descriptor.**
+  The platform passes `init` an `--api_fd <n>` argument that holds the file descriptor the plugin accepts connections on.
+  The plugin serves API traffic on that socket.
+  The socket uses vsock if the plugin image declares vsock support and the instance supports it.
+  Otherwise, it uses TCP.
+- **Service ports.**
+  If the plugin publishes [services](#plugin-services), the platform also passes `--services <protocol>:<port>,...`, for example `--services tcp:8080`.
+  The plugin opens a listener on each port.
 
 ### Assigning ports
 
-The controller assigns each plugin's socket a port from a configurable range.
-It walks the range from the start and gives each plugin the next free port, skipping any port that the guest already uses.
-Operators set the range with the node-level `--vmm-plugin-port-start` (default `20000`) and `--vmm-plugin-port-end` (default `29999`) flags.
+The platform assigns each plugin's socket a port inside the instance, by default from the range 20000 to 29999.
+It gives each plugin the next free port, and skips any port that the guest already uses.
 
 ## Adding plugins when you create an instance
 
@@ -137,6 +296,7 @@ unikraft instance create \
 ```
 
 The flag takes `name`, `image`, and an optional `config`, which must be valid JSON.
+It also takes the [`pull-policy` and `headers.<key>`](/platform/images#pull-policy-and-fetch-headers) options of the image.
 The CLI sends these in the `plugins` field of a [`POST /instances`](/api/platform/v1/instances#create-instance) request.
 
 In the API, each entry in the `plugins` array accepts these fields.
@@ -145,9 +305,10 @@ The `--plugin` column shows which of them the CLI flag can set:
 | Field | Required | `--plugin` | Description |
 |-------|----------|------------|-------------|
 | `name` | Yes | Yes | The plugin name. It becomes the `<plugin_name>` segment in the plugin endpoint. See [Plugin names](#plugin-names) for the allowed format. |
-| `image` | Yes | Reference string only | The plugin's ROM image, given as an image reference string such as `user/myplugin:latest`, or as an image object with a `url` and optional `headers` and `pull_policy`, the same as elsewhere in the API. The [deprecated `rom` field](#the-deprecated-rom-field) still works in its place. |
+| `image` | Yes | Yes | The plugin's ROM image, given as an image reference string such as `user/myplugin:latest`, or as an [image object](/platform/images#pull-policy-and-fetch-headers) with a `url` and optional `headers` and `pull_policy`; the [deprecated `rom` field](#the-deprecated-rom-field) still works in its place. |
 | `config` | No | Yes | Arbitrary JSON that the platform passes to the plugin's `init` on `STDIN`. Any JSON value works, including a string, a number, or an object. |
 | `authorization` | No | No | How the platform authorizes requests to this plugin, as described under [authorization](#authorization). |
+| `services` | No | No | The services that the plugin publishes, as described under [plugin services](#plugin-services). |
 
 You can attach up to 8 plugins to an instance.
 
@@ -233,6 +394,56 @@ Two consequences follow from `bearer` consulting no user account:
 - Changing the token takes the same [PATCH path](#changing-plugins-on-an-existing-instance) as other plugin changes, so it lands the next time the instance stops.
   Send it with `unikraft api`, because the CLI flags can't set `authorization`.
 
+## Plugin services
+
+A plugin can also publish up to 4 services.
+Clients connect to these services on a subdomain of the metro's API domain:
+
+```
+https://<plugin_name>-<uuid>.api.<metro>.unikraft.cloud
+```
+
+The platform sends each connection to the `destination_port` of the service inside the instance.
+Set the services in the `services` array of the plugin entry.
+Send the request with [`unikraft api`](/cli/unikraft/api), because the `--plugin` flag can't set `services`:
+
+```bash
+unikraft api /v1/instances --metro fra \
+  '{
+    "name": "my-instance",
+    "image": "official/alpine:latest",
+    "plugins": [
+      {
+        "name": "my-plugin",
+        "image": "user/myplugin:latest",
+        "services": [
+          { "port": 443, "destination_port": 8080, "handlers": ["tls", "http"] }
+        ]
+      }
+    ]
+  }'
+```
+
+A client then connects to the service at `https://my-plugin-<uuid>.api.fra.unikraft.cloud`.
+
+Each service takes these fields:
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `port` | Yes | The public port on the plugin's domain. |
+| `destination_port` | Yes | The port inside the instance that the plugin listens on. |
+| `handlers` | Yes | The [handlers](/platform/services#handlers) of the port, with the same port rules as other services but without `redirect`. |
+
+:::caution
+The platform doesn't authenticate connections to plugin services.
+The plugin must authenticate its clients.
+:::
+
+A connection to a plugin service wakes an instance in standby, the same as for other services.
+An instance in the `draining` state takes no new connections to plugin services.
+The instance status in the API shows the services of each plugin in its `services` array.
+`unikraft instance get` doesn't show them, so read them with `unikraft api /v1/instances/<uuid> --metro fra`.
+
 ## Plugin names
 
 A plugin name has a maximum length of 63 characters and contains only these characters:
@@ -242,6 +453,9 @@ A plugin name has a maximum length of 63 characters and contains only these char
 - Hyphen (`-`) and underscore (`_`)
 
 A plugin can't share its name with a [ROM](/features/roms#rom-names-and-mount-points) of the same instance.
+
+The name of a plugin that publishes [services](#plugin-services) is part of a domain.
+It has a maximum length of 26 characters, and contains only lowercase letters, digits, and hyphens.
 
 ## Changing plugins on an existing instance
 
@@ -272,9 +486,10 @@ A restart and a scale-to-zero both count as a stop.
 Until then, the instance keeps its current plugins, and a removed plugin still answers requests.
 
 :::caution
-The `--plugin` flag doesn't carry `authorization`, so `unikraft instance edit --plugin` turns every `bearer` plugin on the instance back into a `userdb` plugin.
+The `--plugin` flag doesn't carry `authorization` or `services`.
+Thus, `unikraft instance edit --plugin` turns every `bearer` plugin on the instance back into a `userdb` plugin, and removes all plugin services.
 `--add` leaves the existing plugins as they are.
-To replace the list and keep a `bearer` plugin, send the `set` request with [`unikraft api`](/cli/unikraft/api).
+To replace the list and keep these settings, send the `set` request with [`unikraft api`](/cli/unikraft/api).
 :::
 
 ## Reloading across the instance lifecycle
@@ -297,12 +512,15 @@ Plugins fit other patterns too. A few ideas:
 - **Health and inspection probes** that read state from inside the instance on demand.
 - **Sidecar utilities** such as a metrics collector, a log tailer, or a configuration reloader.
 - **Per-instance tooling** that you attach to one instance without a change to its base image.
+- **Web interfaces** for tools inside the instance, such as a debug console, on a [plugin service](#plugin-services).
 
 ## Limitations
 
 - You can attach at most 8 plugins to an instance.
 - A plugin name has a maximum length of 63 characters and uses only letters, digits, `-`, and `_`.
 - A `bearer` token has a maximum length of 256 characters.
+- A plugin can publish at most 4 services, and only over TCP.
+- The name of a plugin that publishes services has a maximum length of 26 characters and uses only lowercase letters, digits, and `-`.
 
 ## Learn more
 

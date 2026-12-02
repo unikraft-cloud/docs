@@ -179,6 +179,33 @@ client.WaitInstanceByUUID(ctx, uuid, req)
 client.WaitInstances(ctx, req, platform.WaitInstancesOpts{})
 ```
 
+#### Follow the logs
+
+The `platform/logs` package reads the logs of an instance as an `io.Reader`.
+`Reader` takes the instance, the number of lines from the end, or `nil` for all logs, and whether to follow new logs:
+
+```go
+import "unikraft.com/cloud/sdk/platform/logs"
+
+name := "my-instance"
+tail := 100
+r, err := logs.InstanceLogs(ctx, client).Reader(platform.NameOrUUID{Name: &name}, &tail, true)
+if err != nil {
+    panic(err)
+}
+
+// Stop following after one minute
+time.AfterFunc(time.Minute, r.StopFollowing)
+
+io.Copy(os.Stdout, r)
+```
+
+While the reader follows, it asks for new logs every 500 milliseconds.
+`StopFollowing` makes the reader return the remaining logs, and then `io.EOF`.
+You can call it from another goroutine.
+If you delete the instance, a following reader also returns `io.EOF`.
+To stop at once, cancel the context.
+
 ### Instance templates
 
 ```go
@@ -418,6 +445,104 @@ for event := range events {
 // Check node health
 client.Healthz(ctx)
 ```
+
+## Sandboxes
+
+The `plugins/sandbox` module runs commands in an instance that has the [sandbox plugin](/features/plugins#sandbox-plugin) loaded.
+It's a separate module:
+
+```bash
+go get unikraft.com/cloud/sdk/plugins/sandbox
+```
+
+A `Target` names the instance and the plugin.
+`Command` returns a `Cmd` that works like the one of `os/exec`:
+
+```go
+import (
+    plugin "unikraft.com/cloud/plugins/sandbox"
+    "unikraft.com/cloud/sdk/platform"
+    "unikraft.com/cloud/sdk/plugins/sandbox"
+)
+
+target := sandbox.Target{
+    // NewClient reads the token and the metro from UKC_TOKEN and UKC_METRO
+    Client:   plugin.NewClient(),
+    Instance: platform.Instance{Uuid: uuid},
+    Plugin:   "sandbox",
+}
+
+cmd := target.Command(ctx, "ls", "-la", "/var/log")
+cmd.Dir = "/"
+cmd.Env = map[string]string{"DEBUG": "true"}
+cmd.Stdout = os.Stdout
+cmd.Stderr = os.Stderr
+
+if err := cmd.Run(); err != nil {
+    var exit *sandbox.ExitError
+    if errors.As(err, &exit) {
+        fmt.Println("exit status:", exit.Code)
+    }
+}
+```
+
+`Command` runs the program without a shell.
+`CommandLine` takes one string for the shell of the instance, so pipes and redirections work.
+Set `Stdin` to feed the standard input of the command, and `Terminal` to run it on a pseudo-terminal.
+
+The SDK follows each command over a single WebSocket.
+`Stdout` and `Stderr` receive the output while the command runs, and a long command doesn't reach the timeout of the API gateway.
+With a sandbox plugin image that is too old to stream commands, `Start` fails and asks you to update the image.
+When you cancel the context, the SDK interrupts the command, and kills it after `WaitDelay`.
+
+`Target` also has `Upload`, `Download`, `WriteFile`, `ReadFile`, and `Mkdir` for the files of the instance.
+
+## Remote builds
+
+:::caution[**Limited Access**]
+Remote builds are only available in dedicated, BYOC, or on-prem Unikraft Cloud installations.
+To explore such a deal, send an email to [support@unikraft.com](mailto:support@unikraft.com).
+:::
+
+The `build` module is the client of the remote build service.
+It's a separate module, because it depends on BuildKit:
+
+```bash
+go get unikraft.com/cloud/sdk/build
+```
+
+A build runs on a builder in your account, and pushes the image with your token:
+
+```go
+import "unikraft.com/cloud/sdk/build"
+
+c, err := build.New(build.DefaultServer, build.WithToken(token))
+if err != nil {
+    panic(err)
+}
+
+src := build.Git("https://github.com/<my-org>/app.git", "main")
+b, err := c.CreateBuild(ctx, build.CreateBuildRequest{
+    Kraftfile: build.KraftfileFrom(src),
+    Contexts:  build.BuildContexts{Context: src},
+    Output:    []build.BuildOutput{build.Image("index.unikraft.io/<my-org>/app:latest")},
+})
+if err != nil {
+    panic(err)
+}
+
+// Follow the progress. A failed build returns a *build.Error.
+logs := c.PlainLogs(ctx, b.ID)
+defer logs.Close()
+if _, err := io.Copy(os.Stderr, logs); err != nil {
+    panic(err)
+}
+```
+
+A source is a git repository (`build.Git`) or a tarball (`build.URL`).
+To build from local files, as `unikraft build --remote` does, name the sources with `build.SessionSource`, and attach a BuildKit session to the waiting build with `Attach`.
+
+The client also manages your builders, with `CreateBuilder`, `ListBuilders`, `GetBuilder`, `GetBuilderUsage`, `PruneBuilder`, and `DeleteBuilder`.
 
 ## Source
 

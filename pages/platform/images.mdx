@@ -141,6 +141,10 @@ A `Kraftfile` without a `runtime`, or a `Dockerfile` on its own, builds such a k
 A kernel-less image runs only in metros that have a platform kernel installed.
 Images that do ship a kernel keep working exactly as before.
 
+The platform kernel runs `micro` instances only.
+A kernel-less image can't run as a `full` instance, which [GPU instances](/platform/instances#gpus) require.
+To run as `full`, the image needs a kernel of its own built for full VMs.
+
 This decouples the guest kernel from your app.
 A kernel update, including a security fix, becomes available to workloads that cold-boot after the operator rolls out the new kernel package.
 You no longer rebuild and re-push every image to pick one up.
@@ -409,6 +413,43 @@ If you omit the digest, the CLI automatically pulls the newest version of your i
 :::
 
 You now have a new instance created from the existing image.
+
+## Pull policy and fetch headers
+
+An image can carry a pull policy, and HTTP headers that the platform sends when it fetches the image.
+In the API, give the image as an object instead of a reference string:
+
+```json
+"image": {
+  "url": "<my-org>/my-app:latest",
+  "pull_policy": "always",
+  "headers": { "Authorization": "Bearer <token>" }
+}
+```
+
+| Field | Description |
+|-------|-------------|
+| `url` | The image reference. |
+| `pull_policy` | When to pull the image relative to the node's cache: `always`, `if_not_present`, or `never`. |
+| `headers` | Up to 16 HTTP headers that the platform sends when it fetches the image. |
+
+The image of an instance, a [ROM](/features/roms), and a [plugin](/features/plugins) all accept this object.
+The CLI sets the same fields with these options:
+
+| Where | Pull policy | Headers |
+|-------|-------------|---------|
+| `unikraft instance create`, `instance edit`, and `instance template edit` | `--pull-policy <policy>` | `--image-header <key>=<value>`, once for each header |
+| The `--rom` and `--plugin` flags | `pull-policy=<policy>` | `headers.<key>=<value>`, once for each header |
+
+```bash
+unikraft instance edit my-instance \
+  --image <my-org>/my-app:v2 \
+  --pull-policy always
+```
+
+A pull policy and headers need an image in the same command.
+Each image change replaces the pull policy and the headers, so give both again.
+For a header value that contains a comma, write `headers={"<key>":"a,b"}`.
 
 ## Learn more
 

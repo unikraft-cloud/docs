@@ -261,6 +261,18 @@ Every plugin accepts these four flags, whatever its own configuration declares:
 
 The platform spells `--api_fd` with an underscore, and every other flag uses a hyphen.
 
+### The services flag
+
+If the plugin publishes [services](/features/plugins#plugin-services), the platform also passes `--services <protocol>:<port>,...`.
+The SDK has no global flag for it, and refuses unknown flags at startup.
+Declare the flag in `Config`, and open a listener on each port:
+
+```go
+type Config struct {
+  Services string `json:"-" name:"services" help:"Published services as <protocol>:<port>,..."`
+}
+```
+
 ## Lifecycle
 
 `Main` runs this sequence:

@@ -1,0 +1,265 @@
+---
+title: "Release 16: Praxidike"
+description: Unikraft Cloud Release 16 (Praxidike) release notes.
+date: "2026-12-02"
+---
+**Released:** 2026-12-02
+
+:::note
+Read the [Release 16: Praxidike announcement](https://unikraft.com/blog/praxidike-16-release) on the Unikraft blog.
+:::
+
+---
+
+Release 16 lets several instances share one of the newer NVIDIA GPUs, and gives any instance a desktop through a new plugin.
+The dashboard shows the family tree of every instance, with its forks and checkpoints, and the CLI serves Unikraft Cloud to AI assistants over the Model Context Protocol (MCP).
+Builds can run remotely instead of on your machine, the CLI can roll out a new version of a service, and Kraftlet can live-migrate pods.
+
+---
+
+## Highlights
+
+### Shared GPUs on newer NVIDIA cards
+
+NVIDIA GPUs of the Ada generation and later can now split into vGPUs, so several instances share one physical GPU.
+These GPUs create their vGPUs as SR-IOV virtual functions, which the platform didn't support until now.
+The NVIDIA L4, L40S, and H200 NVL work out of the box.
+
+See [GPUs](/platform/instances#gpus).
+
+**Breaking changes:** None.
+vGPUs on older GPUs and whole passthrough GPUs work as before.
+
+**Requirements and limitations:** Full VMs only.
+The guest kernel needs support for these vGPUs, which the default guest kernel of this release includes.
+Requires an NVIDIA vGPU host driver that supports them, and the QEMU package of this release.
+
+**Why it matters:** GPUs are the most expensive part of a node, and many inference workloads don't fill one.
+Operators can now share the current generation of NVIDIA GPUs between instances, as they already could with older GPUs.
+
+**Enterprise only.**
+
+### Desktops for any instance
+
+A new noVNC plugin adds a virtual desktop to an instance.
+People use it from a browser, and programs drive it through an API: they read and resize the screen, and move and click the pointer.
+
+The plugin brings its own root filesystem, so it works with any base image.
+With stateful scale-to-zero, the desktop sleeps when nobody uses it, and wakes up with its windows still open.
+
+See [plugins](/features/plugins).
+
+**Breaking changes:** None.
+
+**Requirements and limitations:** Always set a password, because anyone with the address can otherwise control the desktop.
+The images with Firefox need at least 2 GiB of memory.
+The plain image is around 210 MiB and has a terminal, but no browser.
+
+**Why it matters:** Agents that use a computer need a screen to look at, and a single plugin now gives them one.
+
+### Forks, timeline, and vertical scaling in the dashboard
+
+Every instance now has a **Fork** button, which copies the instance, running or stopped, together with its configuration and disk.
+
+A new **Timeline** tab on the instance page shows the whole family tree of the instance, newest first: its ancestors, checkpoints, and forks.
+Each entry shows its live state, and you can open or fork it from there.
+
+The **New instance** form also gains a **Vertical scaling** switch, which sets a range for memory and vCPUs.
+The instance page shows that range, and where the instance sits in it right now.
+
+**Breaking changes:** None.
+
+**Requirements and limitations:** The timeline needs Release 15 on the metro, and forks work without it.
+An instance cloned from a template, or from an instance that no longer exists, starts a new family tree.
+The timeline shows at most 200 instances.
+Vertical scaling needs vertical scaling on the metro, which is enterprise only, and the dashboard doesn't yet show when an instance grew or shrank.
+
+**Why it matters:** Once you fork and checkpoint a lot, it's hard to keep track of what came from where, and what's safe to delete.
+Vertical scaling saves you from paying for headroom you rarely use, or running out of memory at the worst moment.
+
+### MCP server in the CLI
+
+`unikraft mcp` serves Unikraft Cloud over MCP.
+AI assistants such as Claude Code, Claude Desktop, or Cursor manage instances, volumes, services, and sandboxes through typed tools, instead of running CLI commands and parsing their output.
+The assistant can also read the Unikraft Cloud docs, and fetches a page only when it needs it.
+
+A read-only mode exposes only the tools that can't change anything.
+You can also limit the tools to the resource types you need, which saves the assistant context on every turn.
+
+A hosted MCP server at `mcp.unikraft.com` is coming soon.
+
+**Breaking changes:** None.
+
+**Requirements and limitations:** The server acts with the credentials of your CLI profile.
+It only accepts local connections, unless you allow remote ones.
+Every remote client then acts as you, so only allow them behind a proxy that authenticates them.
+
+**Why it matters:** Agents already drive the CLI, which works until a table changes shape.
+Typed tools cost the agent less, and are much harder to get wrong.
+
+---
+
+## Platform
+
+### Plugin services
+
+A plugin can now publish up to 4 services of its own, next to the app of the instance, for example a web interface for debugging.
+Clients reach them on a subdomain of the API domain, and a connection wakes an instance in standby, as for any other service.
+The desktop plugin uses this.
+
+See [plugins](/features/plugins).
+
+**Requirements and limitations:** TCP only.
+The platform doesn't authenticate connections to plugin services, so the plugin must do it.
+Requires a guest kernel of this release.
+
+### Lifecycle and domain events
+
+The event stream and log sinks now report when instances, volumes, service groups, and certificates appear, change, migrate, or go away.
+They also report when a service group gets or releases a domain.
+Each event carries a revision, so subscribers can apply events in the right order.
+
+See [audit events](/platform/audit-events).
+
+**Why it matters:** Inventory and monitoring systems can follow every object on a node from the event stream, without polling the API.
+
+**Enterprise only.**
+
+### Other platform changes
+
+- Instance networking can run in its own network namespace, separate from the host's network stack. (Enterprise only)
+- Prometheus metrics now carry the instance name, and the owner's name for root users. (Enterprise only)
+- The controller picks up changes to users, tokens, permissions, and quotas on reload, without a restart. (Enterprise only)
+- A deleted instance that the platform retains now releases its images when it stops.
+- Volumes report their free space also when no instance mounts them.
+- The platform now queues environment variable updates for instances in standby, instead of refusing them.
+- If a resume from a snapshot fails, the platform keeps the snapshot, and the next start resumes from it.
+- Small instances with memory vertical scaling no longer lose too much memory to the balloon.
+- Firecracker instances with an odd memory size now boot, and an initrd of 3024 to 3072 MB no longer crashes them.
+- After a migration, the platform detects all listening ports of a Firecracker guest.
+- The image status shows the autokill time of pinned images.
+- QEMU writes its log next to the instance, as Firecracker does.
+- This release updates the guest kernel to Linux 6.12.118, QEMU to 11.1.3, and lego to 4.35.2.
+
+---
+
+## Tooling
+
+### CLI
+
+#### Real terminals for `exec` and `shell`
+
+`unikraft instance exec` and `unikraft instance shell` now run commands on a real terminal, so `vim`, `top`, `less`, and password prompts work.
+The terminal follows the size of your window.
+The instance terminal in the dashboard does the same.
+
+**Requirements and limitations:** Piped input and `shell -c` still run without a terminal.
+
+#### Remote builds
+
+`unikraft build --remote` runs the build on the Unikraft build service instead of your machine, so you no longer need Docker or BuildKit locally.
+Secrets, SSH access, and registry logins reach the remote build the same way as a local one.
+Each organization gets builders with their own cache, and `unikraft builder` manages them.
+
+The dashboard has a new **Builds** page, which builds from a public git repository or a tarball, into an image or straight into a volume.
+
+See [remote builds](/cli/remote-builds).
+
+**Why it matters:** Docker on a laptop is a nuisance, and in CI or inside an agent's sandbox it's worse.
+In the dashboard, a git URL is now enough to get from source to a running instance.
+
+**Enterprise only.**
+
+#### Rollouts
+
+`unikraft instance create --rollout` replaces a set of running instances with new ones.
+By default it's a rolling update of the service: start a new instance, drain and stop an old one, and repeat.
+Options choose a full recreate, the batch size, and how long new instances must stay healthy.
+If a rollout fails, the old instances start again and the new ones go away.
+
+See [rollouts](/features/rollouts).
+
+**Requirements and limitations:** Needs `--autostart`, and doesn't work with autoscaled service groups.
+
+**Why it matters:** Deploying a new version no longer means scripting the create, stop, and delete steps yourself, and getting the order wrong drops traffic.
+
+#### Other CLI changes
+
+- `unikraft instance shell` now works on Windows. (Enterprise only)
+- Instances show their network interfaces, and `--network` sets them on create, including relays.
+- `service delete` can stop and drain the instances of a service group first, or wait until they're gone.
+- `certificate edit` replaces the chain and key of an uploaded certificate, to rotate it before it expires.
+- Every list command takes `--limit`.
+- Metro names in `unikraft metro ls` link to the dashboard.
+- Each CLI release is also a container image, `ghcr.io/unikraft-cloud/cli`.
+
+### Dashboard
+
+- You can now create volumes, attach them to instances, detach them, and delete them.
+- A new **Certificates** page lists every certificate of your organization, and shows why issuing one failed.
+
+### Agent
+
+- The `ukp-license` package is now `ukp-enroll`, and an update moves nodes across by themselves. (Enterprise only)
+
+---
+
+## Integrations
+
+### Live migration for Kraftlet pods
+
+Kraftlet can now live-migrate the instances of a pod to another node.
+When a pod fails for quota or gets evicted, its running instances move to the pod that replaces it, instead of starting from scratch.
+Your own logic can also start a migration through the Kraftlet API.
+
+See [Kubernetes](/integrations/kubernetes).
+
+**Requirements and limitations:** Off by default.
+Needs a platform with [live migration](/features/live-migration).
+
+**Why it matters:** Rescheduling a pod used to lose everything in memory.
+Now the workload keeps running somewhere else.
+
+**Enterprise only.**
+
+### Other integration changes
+
+- `kubectl exec -it` now gives you a real terminal, and also works where Kraftlet can't use the API proxy.
+- The network shield runs as a sidecar in the pod it protects, and filters inbound traffic as well as outbound.
+- Image volumes use the pod's image pull secrets, so they can come from private registries.
+- CNI pods get the gateway and nameservers from the CNI result, which completes support for the AWS VPC CNI.
+- Pods support HTTP and TCP startup probes.
+- When a node runs out of memory, Kraftlet reports memory pressure, so Kubernetes places the replacement pod elsewhere.
+- Deleting a pod respects its termination grace period, up to a configurable maximum.
+
+All Kraftlet changes are enterprise only.
+
+---
+
+## SDKs and plugins
+
+- **Sandbox plugin:** commands can start from the sandbox's own environment, including its `PATH`.
+  Long waits no longer hit the gateway timeout, and the Go SDK follows commands over a single WebSocket.
+- **JavaScript SDK:** short commands run in one request instead of four, and creating many sandboxes at once is faster, with the p95 time to interactive down from about 1.5 to 0.6 seconds.
+- **Go SDK:** log readers can stop following, and a deleted instance ends the logs cleanly.
+- **Go and Python SDKs:** new build clients drive remote builds from your own tools. (Enterprise only)
+
+---
+
+## Breaking changes
+
+- The metrics API of the controller now listens on a local UNIX socket instead of a local TCP port, and local scrapers must switch to it.
+  The public metrics endpoint doesn't change, but returns errors until the proxy restarts after the update. (Enterprise only)
+- The host agent no longer exports the deprecated `node_ntp_*` metrics, so use `node_timex_*` instead. (Enterprise only)
+- Over TLS, a wildcard domain now matches only one label, as its certificate does.
+  Plain HTTP doesn't change.
+- Kraftlet: the `relay-container` annotation replaces `relay-template`.
+  CNI pods no longer get a Unikraft Cloud service, so reach them through the pod IP or a Kubernetes Service.
+  `cni-enabled` now fails without `--cni-service`, where Kraftlet used to ignore it.
+  Deleting a pod can now take up to its grace period. (Enterprise only)
+- JavaScript SDK: the sandbox plugin's `rom` option becomes `pluginImage`, and the SDK now needs Node 22.19 or later.
+- Go SDK: the log `Reader` returns a `*FollowReader`, which is still an `io.Reader`.
+
+---
+
+[Back to all releases](/releases)

@@ -22,6 +22,13 @@ console.log(result.exitcode); // 0
 console.log(result.stdout);
 ```
 
+A command that exits within 55 seconds takes one request.
+A longer command continues with [`wait`](#start-a-long-running-command), and then reads the exit code and the output.
+The command gets no standard input, so a read gets end of file at once.
+To feed input to a command, use `start` and `stdin`.
+
+With an older sandbox plugin, `exec` takes several requests for each command, and the standard input of the command stays open.
+
 ## Set the working directory and the environment
 
 Each command takes its own `cwd` and `env`:
@@ -66,6 +73,9 @@ console.log(logs.stdout);
 await server.delete();
 ```
 
+`wait` sends requests of at most 55 seconds each, because the gateway ends longer requests.
+It repeats them until the command exits, or until `timeoutSeconds` runs out.
+
 ## Stop a command
 
 `signal` sends a signal by name or by number:
@@ -99,5 +109,5 @@ console.log(new TextDecoder().decode(tail));
 
 ## Reference
 
-Every method on `Command` is exactly one request, so you can see what a step costs.
+Every method on `Command`, except `wait`, is exactly one request, so you can see what a step costs.
 See [`Command`](https://github.com/unikraft-cloud/js-sdk/blob/HEAD/src/resources/sandboxes/command.ts) and [`ExecOptions`](https://github.com/unikraft-cloud/js-sdk/blob/HEAD/src/resources/sandboxes/types.ts) in the source for the complete list.
