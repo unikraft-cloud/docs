@@ -40,6 +40,13 @@ unikraft instance run \
   --plugin 'name=sandbox,image=plugins/sandbox:latest,config={"persist_path":"/data"}'
 ```
 
+The plugin takes these keys in `config`, all optional:
+
+| Key | Default | Description |
+|-----|---------|-------------|
+| `persist_path` | None | Directory where the plugin keeps commands and their output, so that they survive a restart |
+| `inherit_env` | `false` | `true` starts each command from the [environment of the instance](#environment) |
+
 An instance with the sandbox plugin loaded accepts five `unikraft` commands:
 
 | Command | Description |
@@ -79,6 +86,47 @@ In `unikraft instance shell`, a command gets the pseudo-terminal when it reads f
 `ctrl-c` then goes to that command, as in a local shell.
 `unikraft instance shell -c` runs its commands on pipes.
 The instance terminal of the dashboard also runs commands on a pseudo-terminal.
+
+#### Environment
+
+By default, a command sees only the environment that the request gives it.
+With `unikraft instance exec`, that's the `--env` values and nothing else:
+
+```bash
+unikraft instance exec my-instance --env DEBUG=true -- env
+```
+
+The plugin still finds a program such as `env` through its own `PATH`.
+The command doesn't get that `PATH`, so a program that it starts by name may fail.
+Pass a `PATH` with `--env` in that case.
+
+Set `inherit_env` to `true` in the plugin `config` to start each command from the environment of the instance.
+That environment has the `ENV` values of the image, the values set on the instance, and a default `PATH`.
+The request's values then add to it, and replace a variable of the same name:
+
+```bash
+unikraft instance run \
+  --metro fra \
+  --image official/alpine:latest \
+  --plugin 'name=sandbox,image=plugins/sandbox:latest,config={"inherit_env":true}'
+```
+
+`unikraft instance shell` reads the environment of the instance when it connects, whatever the value of `inherit_env`.
+Its `--env` values add to that environment.
+
+#### Long-running commands
+
+The plugin API bounds every wait.
+A request that waits for a command returns after at most 55 seconds, with status `408` if the command still runs.
+The API gateway ends a request that stays silent for about a minute, so the bound keeps a long command from failing there.
+A client that waits over HTTP asks again after each `408`.
+
+The CLI and the [Go SDK](/sdks/go#sandboxes) don't wait over HTTP.
+They follow each command over a single WebSocket, at `/commands/<command>/ws` on the plugin endpoint.
+The connection carries the output as the command writes it, the standard input, terminal resizes, and the exit status.
+The plugin keeps an idle connection alive, so a command that writes nothing for a long time stays connected.
+
+The [JavaScript SDK](/sdks/js/sandboxes/commands) waits over HTTP and repeats the request.
 
 #### Shell builtins
 
