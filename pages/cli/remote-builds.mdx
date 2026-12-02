@@ -130,8 +130,8 @@ The builder counts toward the quotas of your account.
 The platform deletes the `default` builder and its cache after 7 days without a build.
 A builder with another name stays until you delete it.
 
-The next build creates the `default` builder again with the default sizes.
-The same happens after you delete the instance of the builder.
+When the `default` builder is missing, the next build creates it again with the default sizes.
+This is the case after the 7 days, and after you delete the instance of the builder.
 To restore your sizes, run `unikraft builder create --metro <metro>` with your size flags before that build, and give the build the same `--metro`.
 If the build already ran, delete the builder with `unikraft builder delete default --metro <metro>` first.
 With another remote build server, also give both builder commands `--remote <url>`.
@@ -156,7 +156,8 @@ unikraft build . --remote --output <my-org>/<image-name>:latest
 
 `unikraft build` can't select a builder with another name yet.
 
-The cache holds the base images, the intermediate stages, and the layers of each build, and keeps the data of earlier builds until you prune it.
+The cache holds the base images, the intermediate stages, and the layers of each build.
+The builder removes old data by itself, and keeps the build cache to about half of the cache volume.
 A build needs more cache than the size of its final image, a multi-stage build most of all.
 `unikraft builder du` shows how much of the cache is in use.
 When the cache is too small, the build fails with `the cache of the builder is full`.
@@ -257,7 +258,7 @@ The pushed image stays.
 | `--insecure does not apply to a remote build`           | Remove `--insecure`.                                                   |
 | `output ...: no tag`                                    | Add a tag to `--output`, such as `:latest`.                            |
 | `the cache of the builder is full ...`                  | See [builders](#builders): prune the builder, or give it a larger cache. |
-| `starting builder ...`                                  | Delete the builder with `unikraft builder delete default --metro <metro>`, and `--remote <url>` with another remote build server. Then run the build again with the same `--metro`, which creates the builder again with the default sizes and an empty cache. |
+| `starting builder ...`                                  | Delete the builder and run the build again, see [builders](#builders). |
 | `there is no builder ...`                               | Create the builder with `unikraft builder create <name>`.              |
 | `kraftfile: ... is not supported yet`                   | Remove the part that [Kraftfile limits](#kraftfile-limits) names.      |
 
