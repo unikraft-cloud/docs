@@ -446,6 +446,57 @@ for event := range events {
 client.Healthz(ctx)
 ```
 
+## Sandboxes
+
+The `plugins/sandbox` module runs commands in an instance that has the [sandbox plugin](/features/plugins#sandbox-plugin) loaded.
+It's a separate module:
+
+```bash
+go get unikraft.com/cloud/sdk/plugins/sandbox
+```
+
+A `Target` names the instance and the plugin.
+`Command` returns a `Cmd` that works like the one of `os/exec`:
+
+```go
+import (
+    plugin "unikraft.com/cloud/plugins/sandbox"
+    "unikraft.com/cloud/sdk/platform"
+    "unikraft.com/cloud/sdk/plugins/sandbox"
+)
+
+target := sandbox.Target{
+    // NewClient reads the token and the metro from UKC_TOKEN and UKC_METRO
+    Client:   plugin.NewClient(),
+    Instance: platform.Instance{Uuid: uuid},
+    Plugin:   "sandbox",
+}
+
+cmd := target.Command(ctx, "ls", "-la", "/var/log")
+cmd.Dir = "/"
+cmd.Env = map[string]string{"DEBUG": "true"}
+cmd.Stdout = os.Stdout
+cmd.Stderr = os.Stderr
+
+if err := cmd.Run(); err != nil {
+    var exit *sandbox.ExitError
+    if errors.As(err, &exit) {
+        fmt.Println("exit status:", exit.Code)
+    }
+}
+```
+
+`Command` runs the program without a shell.
+`CommandLine` takes one string for the shell of the instance, so pipes and redirections work.
+Set `Stdin` to feed the standard input of the command, and `Terminal` to run it on a pseudo-terminal.
+
+The SDK follows each command over a single WebSocket.
+`Stdout` and `Stderr` receive the output while the command runs, and a long command doesn't reach the timeout of the API gateway.
+With a sandbox plugin image that is too old to stream commands, `Start` fails and asks you to update the image.
+When you cancel the context, the SDK interrupts the command, and kills it after `WaitDelay`.
+
+`Target` also has `Upload`, `Download`, `WriteFile`, `ReadFile`, and `Mkdir` for the files of the instance.
+
 ## Source
 
 The SDK source and full API reference are available at [github.com/unikraft-cloud/go-sdk](https://github.com/unikraft-cloud/go-sdk) and [pkg.go.dev/unikraft.com/cloud/sdk](https://pkg.go.dev/unikraft.com/cloud/sdk).
