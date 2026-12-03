@@ -444,6 +444,15 @@ An instance in the `draining` state takes no new connections to plugin services.
 The instance status in the API shows the services of each plugin in its `services` array.
 `unikraft instance get` doesn't show them, so read them with `unikraft api /v1/instances/<uuid> --metro fra`.
 
+{/* vale off */}
+:::warning
+[Internal communication](/platform/networking#internal-communication) is always enabled on the hosted platform, and operators can enable it on BYOC or on-prem installations.
+Where it's enabled, instances of the same user reach each other directly at the network level, which includes each other's plugin ports.
+That path doesn't pass through the platform, so nothing checks a plugin authorization token on it: any instance can drive the plugin API of every other instance of the same user.
+Treat one account as one trust domain where internal communication is enabled and plugins are running, such as on the hosted platform.
+:::
+{/* vale on */}
+
 ## Plugin names
 
 A plugin name has a maximum length of 63 characters and contains only these characters:
