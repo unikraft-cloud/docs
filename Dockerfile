@@ -45,6 +45,9 @@ COPY . .
 # Grab the latest OpenAPI spec based on the desired channel.
 ARG CHANNEL=staging
 ADD https://raw.githubusercontent.com/unikraft-cloud/openapi/refs/heads/prod-${CHANNEL}/platform.yaml apis/platform.yaml
+ADD https://raw.githubusercontent.com/unikraft-cloud/openapi/refs/heads/prod-${CHANNEL}/plugins/sandbox.yaml apis/plugins/sandbox.yaml
+ADD https://raw.githubusercontent.com/unikraft-cloud/openapi/refs/heads/prod-${CHANNEL}/plugins/novnc.yaml apis/plugins/novnc.yaml
+ADD https://raw.githubusercontent.com/unikraft-cloud/openapi/refs/heads/prod-${CHANNEL}/plugins/netshield.yaml apis/plugins/netshield.yaml
 
 # Kraftfile v0.7 schema docs (from unikraft-cloud/x)
 ADD https://raw.githubusercontent.com/unikraft-cloud/x/refs/heads/prod-${CHANNEL}/kraftfile/schema.md pages/kraftfile/v0.7.md

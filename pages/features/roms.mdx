@@ -525,7 +525,7 @@ Since inline ROM data is base64-encoded in the JSON request body, the 8 MB reque
 ## ROM names and mount points
 
 The guest derives each ROM's device node, `/dev/ukp_rom_<name>`, from the ROM's `name`.
-A ROM name has a maximum length of 63 characters and contains only these characters, the same as a [plugin name](/features/plugins#plugin-names):
+A ROM name has a maximum length of 63 characters and contains only these characters, the same as a [plugin name](/plugins#plugin-names):
 
 - Lowercase and uppercase letters (`a`–`z`, `A`–`Z`)
 - Digits (`0`–`9`)
@@ -534,11 +534,11 @@ A ROM name has a maximum length of 63 characters and contains only these charact
 When a `--rom` flag carries no `name=`, the `unikraft` CLI builds the name from `at`.
 It drops the leading `/`, turns every other `/` into `-`, and removes every character other than a letter, a digit, or `-`, so `at=/rom/base` gives the name `rom-base`.
 
-A ROM can't share its name with a [plugin](/features/plugins) of the same instance, and that includes a name the CLI derives from `at`.
-For example, a ROM at `/sandbox` gets the name `sandbox`, which collides with the [sandbox plugin](/features/plugins#sandbox-plugin).
+A ROM can't share its name with a [plugin](/plugins) of the same instance, and that includes a name the CLI derives from `at`.
+For example, a ROM at `/sandbox` gets the name `sandbox`, which collides with the [sandbox plugin](/plugins/sandbox).
 
 The `at` field takes an absolute path without `.` or `..` components and without colons (`:`).
-The platform reserves `/uk` and every path below it for its own use in the guest, where it mounts [plugins](/features/plugins#how-it-works), so a ROM can't mount there.
+The platform reserves `/uk` and every path below it for its own use in the guest, where it mounts [plugins](/plugins#how-it-works), so a ROM can't mount there.
 The same rule applies to the mount points of [volumes](/platform/volumes).
 Two ROMs of the same instance also can't mount at the same path.
 

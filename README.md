@@ -34,22 +34,28 @@ For live editing, first bootstrap the generated CLI, API, and Kraftfile referenc
 docker build --target build -t ukc-docs-bootstrap .
 
 cid=$(docker create ukc-docs-bootstrap)
-mkdir -p apis pages/cli pages/kraftfile
+mkdir -p apis/plugins pages/cli pages/kraftfile
 docker cp "$cid":/docs/apis/platform.yaml ./apis/platform.yaml
+docker cp "$cid":/docs/apis/plugins/. ./apis/plugins/
 docker cp "$cid":/docs/pages/cli/unikraft ./pages/cli/unikraft
 docker cp "$cid":/docs/pages/cli/unikraft.mdx ./pages/cli/unikraft.mdx
 docker cp "$cid":/docs/pages/kraftfile/v0.7.md ./pages/kraftfile/v0.7.md
 docker rm "$cid"
 ```
 
-That bootstrap image pulls the OpenAPI specification from the [unikraft-cloud/openapi](https://github.com/unikraft-cloud/openapi) repository and materializes the API reference consumed by Zudoku at startup.
-If you only need to refresh the API reference, you can fetch that file directly without rebuilding the whole bootstrap image:
+That bootstrap image pulls the OpenAPI specifications of the platform and of the official plugins from the [unikraft-cloud/openapi](https://github.com/unikraft-cloud/openapi) repository and materializes the API references consumed by Zudoku at startup.
+If you only need to refresh the API references, you can fetch these files directly without rebuilding the whole bootstrap image:
 
 ```bash
-mkdir -p apis
+mkdir -p apis/plugins
 curl -fsSL \
   https://raw.githubusercontent.com/unikraft-cloud/openapi/refs/heads/prod-staging/platform.yaml \
   -o apis/platform.yaml
+for plugin in sandbox novnc netshield; do
+  curl -fsSL \
+    "https://raw.githubusercontent.com/unikraft-cloud/openapi/refs/heads/prod-staging/plugins/$plugin.yaml" \
+    -o "apis/plugins/$plugin.yaml"
+done
 ```
 
 Then run the docs site in a bind-mounted Node container:
@@ -73,7 +79,7 @@ docker run --rm -it \
 Open `http://localhost:3131/docs` in your browser.
 Changes under this directory are bind-mounted into the container, and `CHOKIDAR_USEPOLLING=true` enables hot reload reliably from Docker.
 
-The bootstrap step is needed because this repository does not check in the generated `/apis/platform.yaml`, `/cli/unikraft`, and `/kraftfile/v0.7` source files that Zudoku expects at startup.
+The bootstrap step is needed because this repository does not check in the generated `/apis/platform.yaml`, `/apis/plugins`, `/cli/unikraft`, and `/kraftfile/v0.7` source files that Zudoku expects at startup.
 The first run takes longer because Docker builds the bootstrap image, downloads the base Node image, and `pnpm` installs dependencies into the `ukc-docs-node-modules` volume.
 To reset that container-only dependency cache, remove the volume:
 

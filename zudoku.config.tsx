@@ -1,5 +1,5 @@
 import type { ZudokuConfig } from "zudoku";
-import { BlocksIcon, BookMarkedIcon } from "zudoku/icons";
+import { BlocksIcon, BookMarkedIcon, UnplugIcon } from "zudoku/icons";
 import {
   CheckpointTimeline,
   FeatureRow,
@@ -134,7 +134,6 @@ const config: ZudokuConfig = {
             "/features/managed-volumes",
             "/features/checkpoints",
             "/features/live-migration",
-            "/features/plugins",
             "/features/custom-network-configuration",
             "/features/network-shield",
             "/features/annotations",
@@ -161,6 +160,19 @@ const config: ZudokuConfig = {
             "/platform/tagging",
             "/platform/delete-locks",
             "/platform/troubleshooting",
+          ],
+        },
+        {
+          type: "category",
+          label: "Plugins",
+          icon: "puzzle",
+          collapsed: false,
+          items: [
+            { type: "doc", file: "plugins", label: "Overview", icon: "puzzle" },
+            "/plugins/sandbox",
+            "/plugins/novnc",
+            "/plugins/netshield",
+            { type: "link", label: "Plugin SDK", icon: "hammer", to: "/sdks/plugin" },
           ],
         },
         {
@@ -554,9 +566,27 @@ const config: ZudokuConfig = {
     } as any,
     {
       type: "link",
-      label: "API",
+      label: "Platform API",
       icon: "unplug",
       to: "/api/platform/v1",
+    },
+    {
+      type: "link",
+      label: "Sandbox plugin API",
+      icon: "square-terminal",
+      to: "/api/plugins/sandbox",
+    },
+    {
+      type: "link",
+      label: "noVNC plugin API",
+      icon: "screen-share",
+      to: "/api/plugins/novnc",
+    },
+    {
+      type: "link",
+      label: "Network shield plugin API",
+      icon: "shield",
+      to: "/api/plugins/netshield",
     },
     "/integrations/kubernetes",
     {
@@ -618,6 +648,16 @@ const config: ZudokuConfig = {
   slots: {
     "top-navigation-side": topNavMenus([
       {
+        label: "API",
+        icon: UnplugIcon,
+        tabs: [
+          "Platform API",
+          "Sandbox plugin API",
+          "noVNC plugin API",
+          "Network shield plugin API",
+        ],
+      },
+      {
         label: "Integrations",
         icon: BlocksIcon,
         tabs: ["Kubernetes", "Docker", "Terraform", "Karpenter"],
@@ -641,6 +681,8 @@ const config: ZudokuConfig = {
     { from: "/releases", to: "/releases/index" },
     { from: "/sdks", to: "/sdks/overview" },
     { from: "/integrations", to: "/integrations/kubernetes" },
+    // The Plugins overview.
+    { from: "/features/plugins", to: "/plugins" },
     // The SDKs used to live under Integrations.
     { from: "/integrations/sdks", to: "/sdks/overview" },
     { from: "/integrations/sdks/go", to: "/sdks/go" },
@@ -721,6 +763,11 @@ const config: ZudokuConfig = {
       input: "./apis/platform.yaml",
       path: "/api/platform/v1",
     },
+    ...["sandbox", "novnc", "netshield"].map((plugin) => ({
+      type: "file" as const,
+      input: `./apis/plugins/${plugin}.yaml`,
+      path: `/api/plugins/${plugin}`,
+    })),
   ],
   theme: {
     customCss: `

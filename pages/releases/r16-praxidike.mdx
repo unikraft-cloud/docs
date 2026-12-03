@@ -47,7 +47,7 @@ People use it from a browser, and programs drive it through an API: they read an
 The plugin brings its own root filesystem, so it works with any base image.
 With stateful scale-to-zero, the desktop sleeps when nobody uses it, and wakes up with its windows still open.
 
-See [plugins](/features/plugins).
+See [plugins](/plugins).
 
 **Breaking changes:** None.
 
@@ -107,7 +107,7 @@ A plugin can now publish up to 4 services of its own, next to the app of the ins
 Clients reach them on a subdomain of the API domain, and a connection wakes an instance in standby, as for any other service.
 The desktop plugin uses this.
 
-See [plugins](/features/plugins).
+See [plugins](/plugins).
 
 **Requirements and limitations:** TCP only.
 The platform doesn't authenticate connections to plugin services, so the plugin must do it.

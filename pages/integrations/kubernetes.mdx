@@ -299,7 +299,7 @@ Every Pod that references the same `ukc-volume` claim mounts the same Unikraft C
 
 ### Running commands with `kubectl exec`
 
-Kraftlet serves `kubectl exec` through the [sandbox plugin](/features/plugins#sandbox-plugin), which runs inside the instance next to your app.
+Kraftlet serves `kubectl exec` through the [sandbox plugin](/plugins/sandbox), which runs inside the instance next to your app.
 
 Exec needs chart version 0.10.0 or later, and stays off until you give Kraftlet the plugin image.
 Set it by upgrading your existing Kraftlet release:
@@ -398,7 +398,7 @@ It can also intercept TLS, rate-limit requests, and inject secrets into outgoing
 Kraftlet runs the shield as a sidecar: the container of the Pod that `cloud.unikraft.v1.instances/relay-container` names.
 
 The shield container runs the shield image, with the `netshield` plugin attached through `cloud.unikraft.v1.instances/plugins.<container>`.
-The `CA_CERT` and `CA_KEY` environment variables hold the [certificate authority](/features/network-shield#certificate-authority) it signs intercepted connections with.
+The `CA_CERT` and `CA_KEY` environment variables hold the [certificate authority](/plugins/netshield#certificate-authority) it signs intercepted connections with.
 Create a Secret from the `ca.crt` and `ca.key` files of the CA:
 
 ```bash
@@ -457,7 +457,7 @@ Note the following:
 - The Pod-wide `cloud.unikraft.v1.instances/template` annotation skips the shield.
   Give the shield a template of its own with `cloud.unikraft.v1.instances/template.<container>`.
 - Kraftlet deletes the shield with the Pod, after the other instances.
-- Every sandbox behind a shield has to [trust its certificate authority](/features/network-shield#trust-the-ca-in-a-sandbox), or intercepted connections fail.
+- Every sandbox behind a shield has to [trust its certificate authority](/plugins/netshield#trust-the-ca-in-a-sandbox), or intercepted connections fail.
 - The official shield image needs two network interfaces.
   Kraftlet gives them to the shield container from version 0.6.0.
 - A shield whose policy fails to apply stays closed, so replace the Pod.
@@ -811,7 +811,7 @@ Kraftlet supports the following Unikraft Cloud platform features on Kraftlet-man
 
   Kraftlet ships ConfigMaps, Secrets, downward API fields and image volumes to instances as ROMs.
 
-* [**Plugins**](/features/plugins)
+* [**Plugins**](/plugins)
 
   A Pod can attach plugins to its instances through a ConfigMap, and Kraftlet annotates the Pod with the endpoint of each running plugin.
 

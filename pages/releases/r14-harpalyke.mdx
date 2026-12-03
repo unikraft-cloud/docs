@@ -361,7 +361,7 @@ An instance with the sandbox plugin gains five commands:
 - `unikraft instance write my-instance ./data.bin /var/lib/app.bin --parents` uploads a file. Use `--append` to add to the remote file instead of replacing it.
 - `unikraft instance read my-instance /var/log/app.log` downloads a file. The local path is optional and defaults to the remote file's base name.
 
-See [plugins](/features/plugins).
+See [plugins](/plugins).
 
 **Breaking changes:** None.
 The plugin option and sandbox commands are new.
@@ -518,7 +518,7 @@ Kraftlet configuration doesn't change.
 
 ### Kraftlet support for `kubectl exec`
 
-Kraftlet now implements `kubectl exec` through Unikraft [plugins](/features/plugins), so commands work with Unikraft-backed pods as they do with other runtimes.
+Kraftlet now implements `kubectl exec` through Unikraft [plugins](/plugins), so commands work with Unikraft-backed pods as they do with other runtimes.
 
 See [Kubernetes integration](/integrations/kubernetes).
 
