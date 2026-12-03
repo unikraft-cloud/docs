@@ -20,7 +20,11 @@ A complete plugin takes about 25 lines.
 go get unikraft.com/cloud/pluginsdk
 ```
 
-Requires Go 1.26.4 or later.
+Requires Go 1.27.4 or later.
+
+The SDK has no tagged releases yet.
+Thus, `go get` writes a pseudo-version of its latest commit to `go.mod`, such as `v0.0.0-20261117164846-e6ebe7fa268b`.
+Commit `go.mod` and `go.sum`, so that each build uses the same SDK version.
 
 ## Quickstart
 
@@ -205,6 +209,41 @@ pluginsdk.Main(&pluginsdk.Plugin[Config]{
 ### Generated services
 
 Plugins describe their API in [TypeSpec](https://typespec.io) and generate a typed gin service interface from it.
+The official plugins compile the TypeSpec with `tsp compile`, and then generate the service with `openapi-gen` and its `go-server` template.
+Install the TypeSpec compiler and the OpenAPI emitter in the root of the module:
+
+```bash
+npm install --save-dev @typespec/compiler @typespec/http @typespec/openapi @typespec/openapi3
+```
+
+Put `api.tsp` and this `tspconfig.yaml` in the root of the module, next to the `api/` directory:
+
+```yaml title="tspconfig.yaml"
+emit:
+  - "@typespec/openapi3"
+options:
+  "@typespec/openapi3":
+    output-file: openapi.yaml
+    emitter-output-dir: "{project-root}"
+    omit-unreachable-types: true
+```
+
+Then `npx tsp compile api.tsp` writes `openapi.yaml` in the root of the module.
+
+Then put this directive in `api/generate.go`, and set `base_package` to the import path of that directory:
+
+```go title="api/generate.go"
+package api
+
+//go:generate go run unikraft.com/x/tools/openapi-gen@prod-staging -i ../openapi.yaml -o . -v package=api -v base_package=example.com/myplugin/api -v response_package=unikraft.com/cloud/sdk/platform -t "github.com/unikraft-cloud/x@prod-staging#dir=tools/openapi-gen/templates/go-server"
+```
+
+Run `go generate` from the root of the module to generate the service:
+
+```bash
+go generate ./...
+```
+
 Register that generated service from inside `Register`:
 
 ```go
@@ -352,7 +391,7 @@ A static Go build produces that.
 A build stage produces `init`, and a `scratch` image carries it:
 
 ```dockerfile title="Dockerfile"
-FROM golang:1.26-bookworm AS build
+FROM golang:1.27-bookworm AS build
 
 WORKDIR /plugin
 COPY . .
