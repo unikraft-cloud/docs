@@ -1,5 +1,5 @@
 import type { ZudokuConfig } from "zudoku";
-import { BlocksIcon, BookMarkedIcon, UnplugIcon } from "zudoku/icons";
+import { BlocksIcon, UnplugIcon } from "zudoku/icons";
 import {
   CheckpointTimeline,
   FeatureRow,
@@ -382,7 +382,30 @@ const config: ZudokuConfig = {
           label: "Concepts",
           icon: "lightbulb",
           collapsed: false,
-          items: ["/cli/registries", "/cli/fields", "/cli/remote-builds", "/cli/mcp"],
+          items: [
+            "/cli/registries",
+            "/cli/fields",
+            "/cli/remote-builds",
+            "/cli/mcp",
+            {
+              type: "category",
+              label: "Kraftfile",
+              icon: "file-text",
+              items: [
+                "/kraftfile/v0.7",
+                {
+                  type: "link",
+                  label: "Kraftfile Reference (v0.6)",
+                  to: "https://unikraft.org/docs/cli/reference/kraftfile/v0.6",
+                },
+                {
+                  type: "link",
+                  label: "Kraftfile Reference (v0.5)",
+                  to: "https://unikraft.org/docs/cli/reference/kraftfile/v0.5",
+                },
+              ],
+            },
+          ],
         },
         {
           type: "category",
@@ -599,24 +622,6 @@ const config: ZudokuConfig = {
     },
     {
       type: "category",
-      label: "Kraftfile",
-      icon: "file-text",
-      items: [
-        "/kraftfile/v0.7",
-        {
-          type: "link",
-          label: "Kraftfile Reference (v0.6)",
-          to: "https://unikraft.org/docs/cli/reference/kraftfile/v0.6",
-        },
-        {
-          type: "link",
-          label: "Kraftfile Reference (v0.5)",
-          to: "https://unikraft.org/docs/cli/reference/kraftfile/v0.5",
-        },
-      ],
-    } as any,
-    {
-      type: "category",
       label: "Releases",
       icon: "tag",
       items: [
@@ -656,11 +661,6 @@ const config: ZudokuConfig = {
         label: "Integrations",
         icon: BlocksIcon,
         tabs: ["Kubernetes", "Docker"],
-      },
-      {
-        label: "Reference",
-        icon: BookMarkedIcon,
-        tabs: ["Kraftfile"],
       },
     ]),
   },
