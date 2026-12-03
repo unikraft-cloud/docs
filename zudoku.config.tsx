@@ -1,5 +1,5 @@
 import type { ZudokuConfig } from "zudoku";
-import { BlocksIcon, BookMarkedIcon, UnplugIcon } from "zudoku/icons";
+import { BlocksIcon, UnplugIcon } from "zudoku/icons";
 import {
   CheckpointTimeline,
   FeatureRow,
@@ -11,6 +11,7 @@ import {
   FlowRow,
   FlowStack,
   FlowStackItem,
+  KarpenterNodeDiagram,
   UseCaseCard,
   UseCaseCta,
   UseCaseGroup,
@@ -72,6 +73,7 @@ const config: ZudokuConfig = {
       FlowRow,
       FlowStack,
       FlowStackItem,
+      KarpenterNodeDiagram,
       UseCaseCard,
       UseCaseCast,
       UseCaseCta,
@@ -381,7 +383,30 @@ const config: ZudokuConfig = {
           label: "Concepts",
           icon: "lightbulb",
           collapsed: false,
-          items: ["/cli/registries", "/cli/fields", "/cli/remote-builds", "/cli/mcp"],
+          items: [
+            "/cli/registries",
+            "/cli/fields",
+            "/cli/remote-builds",
+            "/cli/mcp",
+            {
+              type: "category",
+              label: "Kraftfile",
+              icon: "file-text",
+              items: [
+                "/kraftfile/v0.7",
+                {
+                  type: "link",
+                  label: "Kraftfile Reference (v0.6)",
+                  to: "https://unikraft.org/docs/cli/reference/kraftfile/v0.6",
+                },
+                {
+                  type: "link",
+                  label: "Kraftfile Reference (v0.5)",
+                  to: "https://unikraft.org/docs/cli/reference/kraftfile/v0.5",
+                },
+              ],
+            },
+          ],
         },
         {
           type: "category",
@@ -597,31 +622,6 @@ const config: ZudokuConfig = {
       to: "/tutorials/docker-to-ukc",
     },
     {
-      type: "link",
-      label: "Terraform",
-      icon: "layers",
-      to: "https://github.com/unikraft-cloud/terraform-provider-ukc",
-    },
-    "/integrations/karpenter",
-    {
-      type: "category",
-      label: "Kraftfile",
-      icon: "file-text",
-      items: [
-        "/kraftfile/v0.7",
-        {
-          type: "link",
-          label: "Kraftfile Reference (v0.6)",
-          to: "https://unikraft.org/docs/cli/reference/kraftfile/v0.6",
-        },
-        {
-          type: "link",
-          label: "Kraftfile Reference (v0.5)",
-          to: "https://unikraft.org/docs/cli/reference/kraftfile/v0.5",
-        },
-      ],
-    } as any,
-    {
       type: "category",
       label: "Releases",
       icon: "tag",
@@ -661,12 +661,7 @@ const config: ZudokuConfig = {
       {
         label: "Integrations",
         icon: BlocksIcon,
-        tabs: ["Kubernetes", "Docker", "Terraform", "Karpenter"],
-      },
-      {
-        label: "Reference",
-        icon: BookMarkedIcon,
-        tabs: ["Kraftfile"],
+        tabs: ["Kubernetes", "Docker"],
       },
     ]),
   },
@@ -682,6 +677,7 @@ const config: ZudokuConfig = {
     { from: "/releases", to: "/releases/index" },
     { from: "/sdks", to: "/sdks/overview" },
     { from: "/integrations", to: "/integrations/kubernetes" },
+    { from: "/integrations/karpenter", to: "/integrations/kubernetes#autoscaling-the-cluster" },
     // The Plugins overview.
     { from: "/features/plugins", to: "/plugins" },
     // The SDKs used to live under Integrations.
