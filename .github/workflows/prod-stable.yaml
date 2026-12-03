@@ -44,6 +44,12 @@ jobs:
     - name: Configure metro
       uses: ./.github/actions/configure-insecure-metro
 
+    - name: Login to Docker Hub
+      uses: unikraft-cloud/x/.github/actions/login-docker-hub@prod-staging
+      with:
+        username: ${{ secrets.DOCKERHUB_USERNAME }}
+        password: ${{ secrets.DOCKERHUB_TOKEN }}
+
     - name: Setup docs website
       id: www
       uses: ./.github/actions/setup-www
