@@ -409,7 +409,9 @@ unikraft run --metro fra \
 Pinning the digest is optional.
 Providing the exact hash guarantees you deploy the exact same immutable image every time.
 This prevents unexpected behavior if a developer overwrites a standard tag like latest.
-If you omit the digest, the CLI automatically pulls the newest version of your image.
+If you omit the digest and the tag, the CLI uses the tag `latest`, and the platform gets the newest image of `latest` for each new instance.
+With another tag, a node that already has an image for that tag uses it.
+To get the newest image of such a tag, give `--pull-policy always`, as [Pull policy and fetch headers](#pull-policy-and-fetch-headers) describes.
 :::
 
 You now have a new instance created from the existing image.
@@ -432,6 +434,8 @@ In the API, give the image as an object instead of a reference string:
 | `url` | The image reference. |
 | `pull_policy` | When to pull the image relative to the node's cache: `always`, `if_not_present`, or `never`. |
 | `headers` | Up to 16 HTTP headers that the platform sends when it fetches the image. |
+
+Without a pull policy, the platform uses `always` for the tag `latest`, and `if_not_present` for all other tags.
 
 The image of an instance, a [ROM](/features/roms), and a [plugin](/features/plugins) all accept this object.
 The CLI sets the same fields with these options:
