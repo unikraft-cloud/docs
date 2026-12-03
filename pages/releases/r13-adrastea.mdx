@@ -562,7 +562,7 @@ You stop trusting that sorting a column does what it did on the last page.
 ### Karpenter provider
 
 [Kraftlet](/integrations/kubernetes) lets a Kubernetes cluster schedule pods onto Unikraft, but the cluster still had to hold the nodes to schedule them onto.
-The new [Karpenter provider](/integrations/karpenter) closes that loop.
+The new [Karpenter provider](/integrations/kubernetes#autoscaling-the-cluster) closes that loop.
 When a pod finds no room, the provider provisions a node, installs Kraftlet onto it, and joins it to the cluster.
 It removes the node again once the capacity is no longer needed.
 

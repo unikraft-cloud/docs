@@ -11,6 +11,7 @@ import {
   FlowRow,
   FlowStack,
   FlowStackItem,
+  KarpenterNodeDiagram,
   UseCaseCard,
   UseCaseCta,
   UseCaseGroup,
@@ -72,6 +73,7 @@ const config: ZudokuConfig = {
       FlowRow,
       FlowStack,
       FlowStackItem,
+      KarpenterNodeDiagram,
       UseCaseCard,
       UseCaseCast,
       UseCaseCta,
@@ -596,13 +598,6 @@ const config: ZudokuConfig = {
       to: "/tutorials/docker-to-ukc",
     },
     {
-      type: "link",
-      label: "Terraform",
-      icon: "layers",
-      to: "https://github.com/unikraft-cloud/terraform-provider-ukc",
-    },
-    "/integrations/karpenter",
-    {
       type: "category",
       label: "Kraftfile",
       icon: "file-text",
@@ -660,7 +655,7 @@ const config: ZudokuConfig = {
       {
         label: "Integrations",
         icon: BlocksIcon,
-        tabs: ["Kubernetes", "Docker", "Terraform", "Karpenter"],
+        tabs: ["Kubernetes", "Docker"],
       },
       {
         label: "Reference",
@@ -681,6 +676,7 @@ const config: ZudokuConfig = {
     { from: "/releases", to: "/releases/index" },
     { from: "/sdks", to: "/sdks/overview" },
     { from: "/integrations", to: "/integrations/kubernetes" },
+    { from: "/integrations/karpenter", to: "/integrations/kubernetes#autoscaling-the-cluster" },
     // The Plugins overview.
     { from: "/features/plugins", to: "/plugins" },
     // The SDKs used to live under Integrations.
