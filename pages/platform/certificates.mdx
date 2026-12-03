@@ -39,6 +39,7 @@ Make sure that the common name given ends with a dot (`.`).
 Unikraft Cloud checks both the `CN` and `SAN` fields of the certificate.
 The provided common name (CN) must match the one on the certificate file, and the certificate must be valid for the domain you want to use.
 It can also be a wildcard domain.
+Over TLS, a wildcard domain such as `*.example.com` matches one label, as its certificate does: `a.example.com`, but not `a.b.example.com`.
 :::
 
 Use the CLI to view and manage certificates.

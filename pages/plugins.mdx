@@ -319,6 +319,8 @@ Plugins fit other patterns too. A few ideas:
 - A `bearer` token has a maximum length of 256 characters.
 - A plugin can publish at most 4 services, and only over TCP.
 - The name of a plugin that publishes services has a maximum length of 26 characters and uses only lowercase letters, digits, and `-`.
+- The platform tracks up to 64 ports that an instance listens on, including the ports of its plugins and plugin services.
+  Once an instance listens on 64 ports, a plugin service doesn't reach a port that the instance opens after that, see [Services](/platform/services).
 
 ## Learn more
 

@@ -381,7 +381,7 @@ A small plugin needs no more than `main.go`, `go.mod`, a `Dockerfile`, and a `Kr
 ## Building the plugin image
 
 The deliverable is a ROM image with a single `init` executable at its root.
-The platform appends `--api_fd <n>` and pipes the `config` JSON to `STDIN` at launch, so `/init` has to be the SDK-based binary that understands both.
+The platform appends `--api_fd <n>`, and `--services` for a plugin that publishes [services](/plugins#plugin-services), and pipes the `config` JSON to `STDIN` at launch, so `/init` has to be the SDK-based binary that understands them, with the [`--services` flag](#the-services-flag) declared in its `Config`.
 
 A plugin runs as a process inside the host instance rather than as its own unikernel, so `init` has to stand on its own.
 A static Go build produces that.
@@ -425,7 +425,7 @@ A build that does neither fails, and each plugin needs the architecture of the i
 :::caution
 Set no `runtime`.
 A `runtime` produces a bootable unikernel that the plugin loader can't mount, and the host instance then fails to boot.
-The platform runs the image's `init` and appends `--api_fd` on its own, so set no `cmd` and never hard-code `--api_fd`.
+The platform runs the image's `init` and appends `--api_fd` and `--services` on its own, so set no `cmd` and never hard-code these flags.
 :::
 
 Package and push the ROM image:
