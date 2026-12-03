@@ -357,6 +357,7 @@ const config: ZudokuConfig = {
               ],
             },
             "/sdks/python",
+            "/sdks/ruby",
             "/sdks/go",
           ],
         },

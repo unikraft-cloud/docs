@@ -21,6 +21,10 @@ The SDKs on this page put those same APIs in your own programs, so instances, vo
     `unikraft-cloud` for Python 3.10 and newer.
     Async-only, with the same chainable references and multi-metro fan-out.
   </FeatureRow>
+  <FeatureRow title="Ruby SDK" href="/sdks/ruby">
+    `unikraft-cloud` for Ruby 3.3 and newer.
+    Thread-safe, with no runtime dependencies, and with the same chainable handles and multi-metro fan-out.
+  </FeatureRow>
   <FeatureRow title="Go SDK" href="/sdks/go">
     `unikraft.com/cloud/sdk`, generated from the OpenAPI specification.
     The same client the `unikraft` CLI is built on.
@@ -37,7 +41,7 @@ The SDKs on this page put those same APIs in your own programs, so instances, vo
 
 ## Which layer to write against
 
-The JavaScript and Python client libraries are two layers each, and you pick per call:
+The JavaScript, Python and Ruby client libraries are two layers each, and you pick per call:
 
 | Layer | What you get | When to reach for it |
 | --- | --- | --- |
@@ -58,7 +62,7 @@ export UKC_TOKEN=...   # the token
 export UKC_METRO=fra   # optional: pin to one metro
 ```
 
-Left unset, `UKC_METRO` leaves the JavaScript and Python clients account-wide: reads ask every [metro](/platform/metros) the account can reach and merge the answers, each result tagged with the metro it came from.
+Left unset, `UKC_METRO` leaves the JavaScript, Python and Ruby clients account-wide: reads ask every [metro](/platform/metros) the account can reach and merge the answers, each result tagged with the metro it came from.
 The Go client targets one metro per client, and defaults to `fra`.
 
 ## Beyond the SDKs
