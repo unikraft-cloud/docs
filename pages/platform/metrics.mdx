@@ -44,7 +44,9 @@ Each sample in the Prometheus format carries these labels:
 | `instance` | Instance name, if the instance has one. |
 
 A Prometheus server also adds its own `instance` label, the address of the scrape target.
-Without `honor_labels: true` in the scrape configuration, Prometheus stores the instance name in `exported_instance`.
+By default, Prometheus stores the instance name in `exported_instance`.
+Don't set `honor_labels: true` to change that, because the instance name then replaces the address of the scrape target.
+To rename the label, see [what to watch out for](/guides/prometheus-grafana#what-to-watch-out-for) in the Prometheus guide.
 
 ## Response fields
 
