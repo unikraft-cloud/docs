@@ -92,12 +92,6 @@ With `kraftlet.replication.enabled=true`, each replica registers a node named af
 Select on `unikraft.com/virtual-kubelet` rather than on `kubernetes.io/hostname` to spread Pods across every replica.
 :::
 
-## Autoscaling the cluster
-
-The chart above registers one node per Kraftlet, against capacity that already exists.
-To let the cluster create that capacity on demand, add the [Karpenter provider for Unikraft](/integrations/karpenter).
-It launches a machine when a Pod has nowhere to run, installs Kraftlet against it, joins it as a node, and removes both again once the capacity goes unused.
-
 ## Examples
 
 Below are examples of Kubernetes configurations that define Unikraft Cloud apps through Kubernetes concepts.
@@ -299,7 +293,7 @@ Every Pod that references the same `ukc-volume` claim mounts the same Unikraft C
 
 ### Running commands with `kubectl exec`
 
-Kraftlet serves `kubectl exec` through the [sandbox plugin](/features/plugins#sandbox-plugin), which runs inside the instance next to your app.
+Kraftlet serves `kubectl exec` through the [sandbox plugin](/plugins/sandbox), which runs inside the instance next to your app.
 
 Exec needs chart version 0.10.0 or later, and stays off until you give Kraftlet the plugin image.
 Set it by upgrading your existing Kraftlet release:
@@ -398,7 +392,7 @@ It can also intercept TLS, rate-limit requests, and inject secrets into outgoing
 Kraftlet runs the shield as a sidecar: the container of the Pod that `cloud.unikraft.v1.instances/relay-container` names.
 
 The shield container runs the shield image, with the `netshield` plugin attached through `cloud.unikraft.v1.instances/plugins.<container>`.
-The `CA_CERT` and `CA_KEY` environment variables hold the [certificate authority](/features/network-shield#certificate-authority) it signs intercepted connections with.
+The `CA_CERT` and `CA_KEY` environment variables hold the [certificate authority](/plugins/netshield#certificate-authority) it signs intercepted connections with.
 Create a Secret from the `ca.crt` and `ca.key` files of the CA:
 
 ```bash
@@ -457,7 +451,7 @@ Note the following:
 - The Pod-wide `cloud.unikraft.v1.instances/template` annotation skips the shield.
   Give the shield a template of its own with `cloud.unikraft.v1.instances/template.<container>`.
 - Kraftlet deletes the shield with the Pod, after the other instances.
-- Every sandbox behind a shield has to [trust its certificate authority](/features/network-shield#trust-the-ca-in-a-sandbox), or intercepted connections fail.
+- Every sandbox behind a shield has to [trust its certificate authority](/plugins/netshield#trust-the-ca-in-a-sandbox), or intercepted connections fail.
 - The official shield image needs two network interfaces.
   Kraftlet gives them to the shield container from version 0.6.0.
 - A shield whose policy fails to apply stays closed, so replace the Pod.
@@ -476,6 +470,68 @@ Note the following:
 - With `cloud.unikraft.v1.instances/enable-exec`, Kraftlet adds the plugin to the shield too, and the environment of the shield holds `CA_KEY`.
   Give `pods/exec` on the Pod only to users who may read the `shield-ca` Secret.
 - A Pod with a shield can't use CNI.
+
+## Autoscaling the cluster
+
+{/* vale off */}
+:::caution[**Limited Access**]
+The Karpenter provider for Unikraft is a preview feature available as part of enterprise plans.
+The behavior described here reflects the current implementation and may change before general availability.
+To try the preview, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
+:::
+{/* vale on */}
+
+The Helm chart in [Getting started](#getting-started) registers one node per Kraftlet, against capacity that already exists.
+To let the cluster create that capacity on demand, add the Karpenter provider for Unikraft.
+The provider builds on [Karpenter](https://karpenter.sh), the Kubernetes node autoscaler, so the objects and the workflow are the ones Karpenter users already know.
+
+When a Pod has nowhere to run, the provider launches a machine running the Unikraft Cloud platform and installs Kraftlet against that machine.
+Then the provider joins it to the cluster as a node.
+Once the capacity goes unused, the provider removes the node and the machine again.
+
+### How a node comes up
+
+<KarpenterNodeDiagram />
+
+No kubelet runs on the machine.
+Kraftlet takes that role from inside your cluster and reaches the machine over the network, so each machine needs an endpoint your cluster can reach.
+
+A node joins the cluster only once the platform on its machine reports healthy.
+
+### What it's good for
+
+Without it, a Kraftlet cluster scales to a limited, static capacity.
+The provider makes Unikraft Cloud capacity elastic from inside Kubernetes, driven by the autoscaler Kubernetes users already run.
+Nodes arrive when Pods need them and go away once they empty, so a deployment that swings between nothing and thousands of instances holds nodes only while it runs.
+It also keeps a full node from stalling the cluster.
+A Pod that no longer fits goes back to its controller and lands on a node with room, or on a new one, as [Pod rescheduling](#pod-rescheduling) describes.
+
+### What a setup looks like
+
+The provider needs the following objects in the cluster:
+
+1. **A `UnikraftNodeClass`** describes the machine behind a node: its image, where it runs, its DNS and certificate setup, and the Kraftlet release that fronts it.
+
+2. **A `NodePool`** specifies which machine sizes to pick, how many nodes to allow, and when to remove the ones that empty.
+
+3. **Your workloads** reach the pool through a toleration and a node selector, the same way they reach a fixed Kraftlet node.
+
+Everything on this page then applies to the Pods that land there, including services, volumes, ROMs, plugins, and annotations.
+
+Unikraft provides the machine images, and the setup steps for your cluster.
+The enterprise documentation covers the configuration in full.
+
+### Requirements and limitations
+
+* The provider needs a Kubernetes cluster and a cloud account of your own.
+  At the moment, the provider can provision machines on AWS and GCP.
+* Machines launch as on-demand instances, so a NodePool that asks for `karpenter.sh/capacity-type: spot` gets none.
+* A node advertises the platform quotas of its machine rather than the size of the machine underneath.
+  You can cap the total vCPUs, memory, and volume storage a node advertises, and [scale-to-zero](/features/scale-to-zero) lets you overcommit those caps by a wide margin.
+* A nodeclass with `spec.box.dns.skip: true` creates no DNS records, and the cluster reaches each machine at its internal AWS or GCP hostname instead.
+  Those machines serve a self-signed certificate, so the controller needs `controller.allowInsecure` and Kraftlet needs `KRAFTLET_ALLOW_INSECURE`, and both have to run inside the machines' VPC.
+* Changing a nodeclass replaces the machines made from it rather than reconfiguring them in place.
+  The exception is `dns.skip`, which can't change after creation.
 
 ## Kraftlet internals
 
@@ -732,7 +788,7 @@ That condition becomes a `node.kubernetes.io/memory-pressure:NoSchedule` taint, 
 Kraftlet waits up to five seconds for the taint, then reports the Pod as `Failed` with the reason `QuotaExceeded`, and deletes the Pod so the controller that owns it schedules a replacement.
 The taint keeps the replacement off that node.
 Kraftlet clears the condition as soon as an instance on the node stops or scales to zero, and frees enough live memory.
-On a cluster that [autoscales with Karpenter](/integrations/karpenter), the replacement lands on another node, or on a node the autoscaler creates for it.
+On a cluster that [autoscales with Karpenter](#autoscaling-the-cluster), the replacement lands on another node, or on a node the autoscaler creates for it.
 
 Keep these in mind when running your workloads:
 
@@ -811,7 +867,7 @@ Kraftlet supports the following Unikraft Cloud platform features on Kraftlet-man
 
   Kraftlet ships ConfigMaps, Secrets, downward API fields and image volumes to instances as ROMs.
 
-* [**Plugins**](/features/plugins)
+* [**Plugins**](/plugins)
 
   A Pod can attach plugins to its instances through a ConfigMap, and Kraftlet annotates the Pod with the endpoint of each running plugin.
 

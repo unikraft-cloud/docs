@@ -272,9 +272,8 @@ A few behaviours surprise people the first time:
   Prometheus injects its own `instance` label holding the API host it scraped, which is identical for every instance.
   Group and join on `instance_uuid` instead.
 
-- **The instance name is in `exported_instance`.**
-  The endpoint sends the name in an `instance` label, and Prometheus renames it because its own `instance` label takes precedence.
-  The dashboard panels still label each series by UUID.
+- **Panels label each series by UUID.**
+  The Prometheus exposition carries no instance name, so legends show raw UUIDs.
 
 - **Counters restart from zero.**
   CPU time, the byte and packet counters, and the processed-request counter are reported since the last start of the instance, so a restart resets them.

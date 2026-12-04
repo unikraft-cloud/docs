@@ -267,7 +267,7 @@ A client steers new work elsewhere without polling a separate metrics endpoint, 
 
 ### Configurable plugin authorization
 
-Instance [plugins](/features/plugins) choose the rule that admits a request.
+Instance [plugins](/plugins) choose the rule that admits a request.
 A plugin description takes an optional `authorization` object:
 
 ```json
@@ -286,7 +286,7 @@ With `"type": "bearer"`, the plugin's own token authorizes the request.
 Without the object the previous behavior applies: the supplied token must belong to a platform user with access to the instance.
 The instance status reports a non-default authorization `type`, and never reports the token back.
 
-See [plugin authorization](/features/plugins#authorization).
+See [plugin authorization](/plugins#authorization).
 
 **Breaking changes:** None.
 A plugin without an `authorization` object behaves exactly as before.
@@ -562,7 +562,7 @@ You stop trusting that sorting a column does what it did on the last page.
 ### Karpenter provider
 
 [Kraftlet](/integrations/kubernetes) lets a Kubernetes cluster schedule pods onto Unikraft, but the cluster still had to hold the nodes to schedule them onto.
-The new [Karpenter provider](/integrations/karpenter) closes that loop.
+The new [Karpenter provider](/integrations/kubernetes#autoscaling-the-cluster) closes that loop.
 When a pod finds no room, the provider provisions a node, installs Kraftlet onto it, and joins it to the cluster.
 It removes the node again once the capacity is no longer needed.
 
@@ -648,7 +648,7 @@ Handing that to an SDK reduces a plugin to the twenty lines that are specific to
 
 ### Sandbox plugin
 
-Sandboxes now ship as a ready-made [plugin](/features/plugins#sandbox-plugin), alongside the [JavaScript SDK](/sdks/js).
+Sandboxes now ship as a ready-made [plugin](/plugins/sandbox), alongside the [JavaScript SDK](/sdks/js).
 
 **Breaking changes:** None.
 This is a new component.

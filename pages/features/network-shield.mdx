@@ -45,73 +45,12 @@ This means each shield:
 - Is fully flexible and extensible in the capabilities it provides.
   The image it uses determines its behavior.
 
-The official shield runs the `netshield` plugin, which serves an API for its policies.
+The official shield runs the [`netshield` plugin](/plugins/netshield), which serves an API for its policies.
 A policy allows traffic by host (wildcards included), network, port, or protocol.
 It can also intercept TLS, rate-limit requests and connections, and inject secrets into outgoing headers, so a sandbox sends `{{GITHUB_TOKEN}}` and never sees the real value.
-The shield needs a [certificate authority](#certificate-authority) in `CA_CERT` and `CA_KEY` for TLS interception, which every sandbox behind it has to trust.
+The shield needs a [certificate authority](/plugins/netshield#certificate-authority) in `CA_CERT` and `CA_KEY` for TLS interception, which every sandbox behind it has to trust.
 It starts closed, and a shield whose policy fails to apply stays closed, so replace it.
 On Kubernetes, Kraftlet [runs a shield as a sidecar container](/integrations/kubernetes#egress-filtering-with-a-network-shield) of a Pod.
-
-## Certificate authority
-
-A policy with the `https` handler intercepts TLS.
-The shield ends the TLS connection of the sandbox, so that it can read the request, limit requests, and add secrets.
-It shows the sandbox a certificate for the host, signed with a certificate authority (CA) that you supply.
-The `http` and `passthrough` handlers don't intercept TLS.
-
-The shield doesn't start without the CA, even when no policy intercepts TLS.
-Pass the certificate in `CA_CERT` and the private key in `CA_KEY`, both in PEM format with their line breaks.
-
-### Create a certificate authority
-
-Create a CA for the shield alone:
-
-```bash
-openssl genrsa -out ca.key 2048
-openssl req -new -x509 -key ca.key -out ca.crt -days 3650 \
-  -subj "/CN=Network shield CA" \
-  -addext "basicConstraints=critical,CA:TRUE" \
-  -addext "keyUsage=critical,keyCertSign,cRLSign" \
-  -addext "extendedKeyUsage=serverAuth"
-```
-
-Give `ca.key` only to the shield, and keep it out of sandbox images.
-Anyone with the key can create a certificate for any host, and every sandbox that trusts the CA accepts it.
-For the same reason, don't use a CA that other systems trust.
-
-### Trust the CA in a sandbox
-
-Every sandbox behind the shield has to trust `ca.crt`.
-Otherwise, its connections through an `https` policy fail with a certificate error.
-
-On Debian and Ubuntu, `update-ca-certificates` adds every file under `/usr/local/share/ca-certificates/`, in subdirectories too, whose name ends in `.crt` to the system trust store.
-You can put the certificate there without rebuilding the image, with an [inline ROM](/features/roms#inline-roms) that you add to the sandbox when you create it.
-The [relay example](#relay) puts it at `/usr/local/share/ca-certificates/shield/ca.crt` in the official Debian image.
-Then, in the sandbox, install the `ca-certificates` package, which runs `update-ca-certificates`.
-In an image that already has the package, run `update-ca-certificates` yourself.
-
-In an image of your own, copy the certificate there when you build it:
-
-```dockerfile
-FROM debian:bookworm-slim
-
-RUN apt-get update \
-  && apt-get install -y --no-install-recommends ca-certificates \
-  && rm -rf /var/lib/apt/lists/*
-
-COPY ca.crt /usr/local/share/ca-certificates/network-shield.crt
-RUN update-ca-certificates
-```
-
-Tools that use the system trust store, such as curl, wget, and Go programs, then trust the shield.
-Some runtimes keep their own list of certificate authorities and ignore the system trust store.
-Point them at the certificate as well:
-
-| Runtime | Setting |
-|---------|---------|
-| Node.js | `NODE_EXTRA_CA_CERTS`, set to the path of `ca.crt` |
-| Python `requests` | `REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt`, the system bundle that `update-ca-certificates` writes |
-| Java | `keytool -importcert -cacerts -alias network-shield -file ca.crt -storepass changeit -noprompt` |
 
 ## Relay
 
@@ -123,11 +62,11 @@ The following example puts a sandbox behind the official network shield, which t
   The `sandbox_iface` setting of the `netshield` plugin names it `eth1`.
 
 The shield runs a proxy, a DNS resolver, and its API, so it needs more than the default 128 MB of memory, and the example gives it 1024 MB.
-The shield reads its [certificate authority](#certificate-authority) from `ca.crt` and `ca.key`.
+The shield reads its [certificate authority](/plugins/netshield#certificate-authority) from `ca.crt` and `ca.key`.
 `jq` puts both files in the request with their line breaks, and `@-` makes `unikraft api` read the request from standard input.
 
-The sandbox runs the official Debian image, with the [sandbox plugin](/features/plugins#sandbox-plugin) so that you can run commands in it.
-An inline ROM puts `ca.crt` at `/usr/local/share/ca-certificates/shield/ca.crt`, so that the sandbox can [trust the CA](#trust-the-ca-in-a-sandbox).
+The sandbox runs the official Debian image, with the [sandbox plugin](/plugins/sandbox) so that you can run commands in it.
+An inline ROM puts `ca.crt` at `/usr/local/share/ca-certificates/shield/ca.crt`, so that the sandbox can [trust the CA](/plugins/netshield#trust-the-ca-in-a-sandbox).
 The sandbox gets 512 MB of memory, which `apt-get` needs.
 
 <CodeTabs syncKey="cli">
@@ -201,7 +140,7 @@ jq -n --rawfile cert ca.crt \
 </CodeTabs>
 
 The shield starts closed, so the sandbox can't reach anything yet.
-To let traffic out, send policies to the `netshield` plugin of the shield.
+To let traffic out, send [policies](/plugins/netshield#policies) to the `netshield` plugin of the shield.
 These policies allow the following traffic:
 
 - `allow-debian`: plain HTTP to the Debian package mirror, for `apt-get`.
@@ -367,6 +306,7 @@ The API reports the same in `network_interfaces`:
 
 ## Learn more
 
+* [Network shield plugin](/plugins/netshield): the policies, secrets, and limits of the official shield, and its certificate authority.
 * [Custom network configuration](/features/custom-network-configuration): the interface, gateway, and nameserver settings that relay builds on.
 * [Instances](/platform/instances): how instances work, from their lifecycle to their configuration.
 * [Sandboxes](/use-cases/sandboxes): run untrusted code in a hardware-isolated microVM.

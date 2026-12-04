@@ -42,7 +42,7 @@ Watch the video to see a sandbox boot in under 10 ms, scale to zero while idle, 
 <UseCaseVideo src="openclaw.webm" captions="openclaw.vtt" />
 
 :::tip[Create a sandbox from your own code]
-The [JavaScript SDK](/sdks/js/sandboxes) wraps the [sandbox plugin](/features/plugins#sandbox-plugin) in a `Sandbox` class, so a microVM is a few lines:
+The [JavaScript SDK](/sdks/js/sandboxes) wraps the [sandbox plugin](/plugins/sandbox) in a `Sandbox` class, so a microVM is a few lines:
 
 ```ts
 import { Sandbox } from "@unikraft/cloud";
@@ -69,7 +69,7 @@ The platform features this use case is built on.
     A separate microVM that all network traffic is routed through.
     It can filter traffic and inject secrets.
   </FeatureRow>
-  <FeatureRow title="Plugin API" href="/features/plugins">
+  <FeatureRow title="Plugin API" href="/plugins">
     An authenticated channel over which command execution and filesystem access services are provided.
   </FeatureRow>
   <FeatureRow title="Branching" href="/features/branching">

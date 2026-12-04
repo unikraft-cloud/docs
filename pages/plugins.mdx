@@ -23,219 +23,16 @@ A plugin can also publish [services](#plugin-services) on a domain of its own.
 
 ## Official plugins
 
-### Sandbox plugin
+Unikraft Cloud provides these plugins:
 
-The sandbox plugin lets you run commands and manipulate the filesystem inside an instance, over the plugin endpoint:
+| Plugin | Image | Description |
+|--------|-------|-------------|
+| [Sandbox](/plugins/sandbox) | `plugins/sandbox:latest` | Runs commands, and reads and writes files, inside the instance, for example for `unikraft instance exec` and `unikraft instance shell`. |
+| [noVNC](/plugins/novnc) | `plugins/novnc:latest` | Adds a virtual desktop that you use in a browser, and that a program drives through the plugin endpoint. |
+| [Network shield](/plugins/netshield) | `plugins/netshield:latest` | Serves the API that sets the policies, secrets, and limits of a [network shield](/features/network-shield). |
 
-- **Commands**: start a shell command inside the instance, inspect it, read its output, feed its standard input, wait for it, and signal it.
-- **Filesystem**: create directories, and read, write, and upload files.
-
-Load the sandbox plugin with `--plugin` when you create, run, or [edit](#changing-plugins-on-an-existing-instance) an instance:
-
-```bash
-unikraft instance run \
-  --metro fra \
-  --image official/alpine:latest \
-  --volume :/data:size=1GiB \
-  --plugin 'name=sandbox,image=plugins/sandbox:latest,config={"persist_path":"/data"}'
-```
-
-The plugin takes these keys in `config`, all optional:
-
-| Key | Default | Description |
-|-----|---------|-------------|
-| `persist_path` | None | Directory where the plugin keeps commands and their output, so that they survive a restart |
-| `inherit_env` | `false` | `true` starts each command from the [environment of the instance](#environment) |
-
-An instance with the sandbox plugin loaded accepts five `unikraft` commands:
-
-| Command | Description |
-|---------|-------------|
-| [`unikraft instance exec`](/cli/unikraft/instances/exec) | Runs a command on the instance. `--dir` sets the working directory, `--env` sets the environment, and the command's exit status becomes the CLI's. |
-| [`unikraft instance shell`](/cli/unikraft/instances/shell) | Opens an interactive shell. The shell runs on your machine and sends each command to the instance, so paths resolve against the instance. |
-| [`unikraft instance copy`](/cli/unikraft/instances/copy) | Copies a single file in either direction. Write a path on an instance as `<instance>:<path>`, or `<metro>/<instance>:<path>` to pick the metro. The alias is `cp`. |
-| [`unikraft instance write`](/cli/unikraft/instances/write) | Uploads a single local file to the instance. `--parents` creates missing directories, and `--append` adds to the remote file instead of replacing it. |
-| [`unikraft instance read`](/cli/unikraft/instances/read) | Downloads a single file from the instance. The local path is optional and defaults to the remote file's base name. |
-
-```bash
-unikraft instance exec my-instance -- ls -la /var/log
-unikraft instance shell my-instance
-unikraft instance copy ./config.json my-instance:/etc/app.json
-unikraft instance write my-instance ./data.bin /var/lib/app.bin --parents
-unikraft instance read my-instance /var/log/app.log
-```
-
-The commands use the plugin named `sandbox` by default.
-Pass `--plugin-name <name>` to use a sandbox plugin that you loaded under a different name.
-If the instance has no sandbox plugin, the commands offer to attach one and restart the instance, and `--plugin-image` picks the image to attach.
-The offer only appears in an interactive terminal.
-Elsewhere, the error says how to attach the plugin.
-
-#### Terminal
-
-From a terminal, `unikraft instance exec` runs the command on a pseudo-terminal on the instance.
-Full-screen and interactive programs such as `vim`, `top`, `less`, or a password prompt then work.
-The CLI puts your terminal in raw mode, and passes on its size when it changes.
-`-T` (`--no-tty`) runs the command on pipes instead, and `-t` (`--tty`) fails when standard input or output isn't a terminal.
-
-```bash
-unikraft instance exec my-instance -- top
-```
-
-In `unikraft instance shell`, a command gets the pseudo-terminal when it reads from and writes to the terminal, so not in a pipe or with a redirection.
-`ctrl-c` then goes to that command, as in a local shell.
-`unikraft instance shell -c` runs its commands on pipes.
-The instance terminal of the dashboard also runs commands on a pseudo-terminal.
-
-#### Environment
-
-By default, a command sees only the environment that the request gives it.
-With `unikraft instance exec`, that's the `--env` values and nothing else:
-
-```bash
-unikraft instance exec my-instance --env DEBUG=true -- env
-```
-
-The plugin still finds a program such as `env` through its own `PATH`.
-The command doesn't get that `PATH`, so a program that it starts by name may fail.
-Pass a `PATH` with `--env` in that case.
-
-Set `inherit_env` to `true` in the plugin `config` to start each command from the environment of the instance.
-That environment has the `ENV` values of the image, the values set on the instance, and a default `PATH`.
-The request's values then add to it, and replace a variable of the same name:
-
-```bash
-unikraft instance run \
-  --metro fra \
-  --image official/alpine:latest \
-  --plugin 'name=sandbox,image=plugins/sandbox:latest,config={"inherit_env":true}'
-```
-
-`unikraft instance shell` reads the environment of the instance when it connects, whatever the value of `inherit_env`.
-Its `--env` values add to that environment.
-
-#### Long-running commands
-
-The plugin API bounds every wait.
-A request that waits for a command returns after at most 55 seconds, with status `408` if the command still runs.
-The API gateway ends a request that stays silent for about a minute, so the bound keeps a long command from failing there.
-A client that waits over HTTP asks again after each `408`.
-
-The CLI and the [Go SDK](/sdks/go#sandboxes) don't wait over HTTP.
-They follow each command over a single WebSocket, at `/commands/<command>/ws` on the plugin endpoint.
-The connection carries the output as the command writes it, the standard input, terminal resizes, and the exit status.
-The plugin keeps an idle connection alive, so a command that writes nothing for a long time stays connected.
-
-The [JavaScript SDK](/sdks/js/sandboxes/commands) waits over HTTP and repeats the request.
-
-#### Shell builtins
-
-Inside `unikraft instance shell`, a line that starts with `:` runs in the CLI instead of on the instance, so you can manage the instance you're in without leaving it:
-
-```bash
-$ :mount data /var/lib/app --readonly
-$ :restart
-```
-
-The builtins are `:get`, `:volumes`, `:edit`, `:mount`, `:unmount`, `:start`, `:stop`, `:restart`, and `:suspend`, and `:help` lists them.
-The same builtins work in the instance terminal of the dashboard.
-
-A few limitations apply:
-
-- The instance must run on the [`base-compat` runtime](/platform/images#dockerfile-kraftfile-and-runtime).
-  Use an image that ships the standard Linux utilities, such as `official/alpine:latest` or `official/debian-slim:latest`, so that more commands work in the sandbox.
-- The shell is experimental and has no job control, so `ctrl-z`, `bg`, and `fg` don't work.
-- `copy`, `read`, and `write` carry one regular file at a time, and don't carry file permissions across.
-- Without a pseudo-terminal, `exec` forwards standard input only when you redirect it from a file or a pipe.
-- On Windows, the shell is the same POSIX-style shell as on Linux and macOS, not PowerShell.
-
-### noVNC plugin
-
-The noVNC plugin adds a virtual desktop to an instance.
-You use the desktop in a browser through [noVNC](https://novnc.com), and a program drives it through the plugin endpoint.
-The plugin brings its own root filesystem for the desktop, so the image of the instance needs no desktop software.
-
-| Image | Content |
-|-------|---------|
-| `plugins/novnc:latest` | A desktop with a terminal, approximately 210 MiB. |
-| `plugins/novnc:firefox-latest` | A desktop with a terminal and Firefox ESR, approximately 510 MiB. Give the instance at least 2 GiB of memory. |
-
-The plugin serves the desktop on the destination port of its first [plugin service](#plugin-services):
-
-```bash
-unikraft api /v1/instances --metro fra \
-  '{
-    "name": "my-desktop",
-    "image": "official/alpine:latest",
-    "memory_mb": 2048,
-    "scale_to_zero": { "policy": "on", "stateful": true, "cooldown_time_ms": 5000 },
-    "plugins": [
-      {
-        "name": "novnc",
-        "image": "plugins/novnc:firefox-latest",
-        "config": { "password": "<a long random password>", "width": 1280, "height": 800 },
-        "services": [
-          { "port": 443, "destination_port": 6080, "handlers": ["tls", "http"] }
-        ]
-      }
-    ]
-  }'
-```
-
-Open `https://novnc-<uuid>.api.fra.unikraft.cloud/` in a browser, and log in with the user `novnc` and the `password` of the configuration.
-With stateful [scale-to-zero](/features/scale-to-zero), the instance sleeps while nobody uses the desktop, and wakes with its windows still open.
-
-:::caution
-Always set a `password`.
-Without one, anyone who knows the address can control the desktop.
-:::
-
-The plugin takes these keys in `config`, all optional:
-
-| Key | Default | Description |
-|-----|---------|-------------|
-| `password` | None | Password of the desktop, without which the desktop has no authentication |
-| `user` | `novnc` | User name for HTTP basic authentication, without a `:` |
-| `width`, `height` | `1024`, `768` | Initial size of the screen, at most 2560 × 1600 |
-| `host_view` | `false` | `true` shows the files and mounts of the instance in the desktop, and runs the desktop programs as `root` |
-| `launchers` | None | Panel buttons, each with a `name`, an `exec` command, and an optional `icon` |
-| `autostart` | None | Shell commands that the desktop starts when it's ready |
-
-The desktop accepts the password in these ways:
-
-| Method | Use |
-|--------|-----|
-| HTTP basic authentication with `user` and `password` | The login dialog of the browser, or a program, for example `curl -u 'novnc:<password>'` |
-| The `token` query parameter | A link that opens the desktop without a login dialog, a WebSocket to `/websockify`, or a frame on a page of another site |
-| A session cookie | A browser after it opens a link with `token`, until the desktop restarts |
-
-For example, this link opens the desktop:
-
-```text
-https://novnc-<uuid>.api.fra.unikraft.cloud/?token=<URL-encoded password>&autoconnect=true
-```
-
-In a browser, the plugin then sets a session cookie, and removes the token from the address.
-The first address still contains the password, so the browser history and the logs of a proxy can keep it.
-Treat a link with `token` like the password.
-
-A page of another site can show the desktop in a frame only with the token in the address of the frame, for example `vnc.html?token=<URL-encoded password>&autoconnect=true`.
-Thus, that page contains the password.
-
-A program drives the desktop through the plugin endpoint, `/v1/instances/<uuid>/plugins/novnc`.
-Positions are in pixels from the top-left corner of the screen:
-
-| Request | Body | Description |
-|---------|------|-------------|
-| `GET /screen` | None | Returns the `width` and `height` of the screen. |
-| `PUT /screen` | `{"width": 1280, "height": 800}` | Resizes the screen, and keeps the windows open. |
-| `POST /pointer/move` | `{"x": 512, "y": 384}` | Moves the pointer. |
-| `POST /pointer/click` | `{"x": 512, "y": 384, "button": "left", "count": 2}` | Clicks: `x` and `y` are optional, `button` is `left`, `middle`, or `right`, and `count` is 1 to 10. |
-
-```bash
-unikraft api /v1/instances/<uuid>/plugins/novnc/screen -X PUT --metro fra \
-  '{"width": 1280, "height": 800}'
-```
+Each official plugin has an API reference: [sandbox](/api/plugins/sandbox), [noVNC](/api/plugins/novnc), and [network shield](/api/plugins/netshield).
+To build a plugin of your own, use the [Plugin SDK](/sdks/plugin).
 
 ## How it works
 
@@ -504,7 +301,8 @@ This applies when you use [branching](/features/branching), restore a [checkpoin
 
 ## Use cases
 
-The first use case for plugins is a native sandbox: a plugin runs a small HTTP server that accepts commands to run inside the instance and exposes filesystem services, all reachable over the authenticated plugin endpoint.
+The first use case for plugins is a native sandbox.
+The [sandbox plugin](/plugins/sandbox) runs a small HTTP server that runs commands inside the instance and serves its filesystem, over the authenticated plugin endpoint.
 
 Plugins fit other patterns too. A few ideas:
 
@@ -521,6 +319,8 @@ Plugins fit other patterns too. A few ideas:
 - A `bearer` token has a maximum length of 256 characters.
 - A plugin can publish at most 4 services, and only over TCP.
 - The name of a plugin that publishes services has a maximum length of 26 characters and uses only lowercase letters, digits, and `-`.
+- The platform tracks up to 64 ports that an instance listens on, including the ports of its plugins and plugin services.
+  Once an instance listens on 64 ports, a plugin service doesn't reach a port that the instance opens after that, see [Services](/platform/services).
 
 ## Learn more
 

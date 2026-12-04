@@ -12,6 +12,10 @@ A service defines how to reach a group of instances from the outside world.
 It maps an external FQDN port to an internal port common to all instances within the service.
 The platform [load balances](/features/load-balancing) incoming connections across instances.
 
+The platform tracks up to 64 ports that an instance listens on, counting TCP, UDP, and vsock ports, also those that no service publishes.
+Once an instance listens on 64 ports, a service doesn't reach a port that the instance opens after that, and the instance status doesn't list the port.
+Traffic between instances on their private addresses doesn't depend on this limit.
+
 :::caution
 Avoid placing apps that expose different ports in the same service.
 :::
@@ -27,7 +31,7 @@ await ukc.metro("fra").services.create({
 });
 ```
 
-See the [JavaScript](/sdks/js), [Python](/sdks/python) and [Go](/sdks/go) SDKs.
+See the [JavaScript](/sdks/js), [Python](/sdks/python), [Ruby](/sdks/ruby) and [Go](/sdks/go) SDKs.
 :::
 {/* vale on */}
 

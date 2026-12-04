@@ -43,6 +43,7 @@ dist/
 
 # generated files
 apis/platform.yaml
+apis/plugins/
 build.log
 .examples/
 pages/cli/unikraft/

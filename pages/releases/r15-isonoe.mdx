@@ -324,7 +324,7 @@ The same builtins also work in the dashboard's instance terminal.
 The sandbox commands also check for the sandbox plugin first.
 If it's missing, they offer to attach it and restart the instance, instead of failing.
 
-See [shell builtins](/features/plugins#shell-builtins).
+See [shell builtins](/plugins/sandbox#shell-builtins).
 
 **Breaking changes:** The `--plugin` option of `shell`, `exec`, `copy`, `read`, and `write` becomes `--plugin-name`, with a new `--plugin-image` option alongside it.
 
@@ -473,7 +473,7 @@ Without one, the instance uses the DNS from the CNI result.
 The Karpenter provider can now also skip DNS entirely.
 New machines then get no DNS records, and the cluster reaches them at their cloud provider's internal hostname instead.
 
-See [custom networking with CNI](/integrations/kubernetes#custom-networking-with-cni) and [Karpenter](/integrations/karpenter).
+See [custom networking with CNI](/integrations/kubernetes#custom-networking-with-cni) and [Karpenter](/integrations/kubernetes#autoscaling-the-cluster).
 
 **Breaking changes:** None.
 
