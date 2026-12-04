@@ -1,0 +1,302 @@
+---
+title: Drive a desktop with Claude
+navigation_icon: bot
+---
+
+This tutorial builds an AI agent that uses a desktop on Unikraft Cloud.
+The agent is a short Python program.
+It sends screenshots of the desktop to Claude, and does the pointer and keyboard actions that Claude asks for.
+
+The tutorial uses these parts:
+
+* The [noVNC plugin](/plugins/novnc) adds a virtual desktop to an instance, and an endpoint that takes screenshots and sends pointer and keyboard input to the desktop.
+* The [computer use tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool) of the Claude API lets Claude ask for actions on a computer, for example `screenshot`, `left_click`, or `type`.
+  Claude doesn't do the actions: your program does them, and sends the result back.
+* The agent loop is your program.
+  It sends the task to Claude, and does the actions of each answer through the plugin endpoint.
+  It stops when Claude asks for no more actions.
+
+The desktop runs in its own virtual machine, which keeps the actions of the agent away from your computer.
+
+## Prerequisites
+
+* An account with plugins, which are part of enterprise plans.
+* The [`unikraft` CLI](/cli/overview), logged in.
+* Python 3.10 or later.
+* Credentials for the Claude API: run `ant auth login`, or set `ANTHROPIC_API_KEY`.
+
+## Create the desktop
+
+Create an instance with the noVNC plugin and the Firefox image:
+
+```bash
+unikraft api /v1/instances --metro fra \
+  '{
+    "name": "agent-desktop",
+    "image": "official/alpine:latest",
+    "memory_mb": 2048,
+    "scale_to_zero": { "policy": "on", "stateful": true, "cooldown_time_ms": 5000 },
+    "plugins": [
+      {
+        "name": "novnc",
+        "image": "plugins/novnc:firefox-latest",
+        "config": { "password": "<a long random password>", "width": 1280, "height": 800 },
+        "authorization": { "type": "bearer", "token": "<a long random token>" },
+        "services": [
+          { "port": 443, "destination_port": 6080, "handlers": ["tls", "http"] }
+        ]
+      }
+    ]
+  }'
+```
+
+The `authorization` object gives the plugin [its own token](/plugins#a-token-of-the-plugins-own).
+The agent uses this token, which opens the plugin endpoint of this instance and nothing else, so the agent doesn't get the API token of your account.
+The endpoint then accepts only this token, so the `unikraft instance desktop` commands and the MCP desktop tools don't work on this instance.
+
+The screen is 1280 × 800 pixels, a size that the computer use documentation recommends for web applications.
+The screenshots then have the size of the screen, and need no scaling.
+
+To see what the agent does, open `https://novnc-<uuid>.api.fra.unikraft.cloud/` in a browser, and log in with the user `novnc` and the `password` of the configuration.
+
+## Map the actions to the plugin
+
+Each action of the computer use tool becomes one or more requests to the plugin endpoint:
+
+| Action | Plugin request |
+|--------|----------------|
+| `screenshot` | `GET /screen/screenshot`, with `max_width` and `max_height` |
+| `zoom` | `GET /screen/screenshot`, with `x`, `y`, `width`, and `height` from `region` |
+| `left_click`, `right_click`, `middle_click` | `POST /pointer/click`, with `button` |
+| `double_click`, `triple_click` | `POST /pointer/click`, with a `count` of 2 or 3 |
+| `left_click_drag` | `POST /pointer/drag` |
+| `mouse_move` | `POST /pointer/move` |
+| `left_mouse_down`, `left_mouse_up` | `POST /pointer/down`, `POST /pointer/up` |
+| `cursor_position` | `GET /pointer` |
+| `scroll` | `POST /pointer/scroll` |
+| `type` | `POST /keyboard/type` |
+| `key` | `POST /keyboard/key`, with the key `repeat` times |
+| `hold_key` | `POST /keyboard/down`, then `POST /keyboard/up` after `duration` seconds |
+| `wait` | None, the program waits `duration` seconds |
+
+The two APIs agree on most details:
+
+* In the actions that use a pointer button or the wheel, the `text` field holds the modifier keys, for example `ctrl+shift`, and the plugin takes the same names in `modifiers`.
+* The key names of the `key` action are the X keysym names that the plugin takes, for example `Return` or `ctrl+s`.
+  Spaces separate the keys of a sequence, for example `ctrl+a BackSpace`.
+
+Claude gives positions in the pixels of the last screenshot.
+The program sends screenshots of at most 1280 × 800 pixels, and the plugin scales a larger screen down to fit.
+The program then multiplies each position of Claude by the screen width divided by the image width.
+With the 1280 × 800 screen of this tutorial, that factor is 1.
+If you resize the screen to 2560 × 1600, the factor becomes 2, and the agent continues to work.
+
+## Write the agent
+
+Install the libraries:
+
+```bash
+pip install anthropic requests
+```
+
+Save this program as `agent.py`:
+
+```python
+import os
+import sys
+import time
+
+import anthropic
+import requests
+
+# For example https://api.fra.unikraft.cloud/v1/instances/<uuid>/plugins/novnc
+NOVNC_URL = os.environ["NOVNC_URL"]
+plugin = requests.Session()
+plugin.headers["Authorization"] = f"Bearer {os.environ['NOVNC_TOKEN']}"
+
+# The largest screenshot to send to Claude.
+MAX_WIDTH, MAX_HEIGHT = 1280, 800
+
+# Screen pixels for each pixel of the last screenshot.
+scale = 1.0
+
+SYSTEM = (
+    "You use a Linux desktop with Firefox. "
+    "End each group of actions with a screenshot, to check the result before you continue."
+)
+
+CLICKS = {
+    "left_click": ("left", 1),
+    "right_click": ("right", 1),
+    "middle_click": ("middle", 1),
+    "double_click": ("left", 2),
+    "triple_click": ("left", 3),
+}
+
+
+def call(method, path, **kwargs):
+    resp = plugin.request(method, NOVNC_URL + path, timeout=60, **kwargs)
+    if not resp.ok:
+        raise RuntimeError(f"{method} {path}: {resp.status_code} {resp.text}")
+    return resp.json().get("data")
+
+
+def image(params):
+    params = params | {"max_width": MAX_WIDTH, "max_height": MAX_HEIGHT}
+    shot = call("GET", "/screen/screenshot", params=params)
+    source = {"type": "base64", "media_type": "image/png", "data": shot["image"]}
+    return shot, [{"type": "image", "source": source}]
+
+
+def screenshot():
+    global scale
+    screen = call("GET", "/screen")
+    shot, content = image({})
+    scale = screen["width"] / shot["width"]
+    return content
+
+
+def zoom(region):
+    x0, y0, x1, y1 = (round(v * scale) for v in region)
+    return image({"x": x0, "y": y0, "width": x1 - x0, "height": y1 - y0})[1]
+
+
+def at(coordinate, prefix=""):
+    x, y = coordinate
+    return {prefix + "x": round(x * scale), prefix + "y": round(y * scale)}
+
+
+def modifiers(args):
+    return args["text"].split("+") if args.get("text") else []
+
+
+def run(action, args):
+    """Does one action of the computer use tool, and returns the content of its result."""
+    if action == "screenshot":
+        return screenshot()
+    if action == "zoom":
+        return zoom(args["region"])
+    if action in CLICKS:
+        button, count = CLICKS[action]
+        position = at(args["coordinate"]) if "coordinate" in args else {}
+        body = {**position, "button": button, "count": count, "modifiers": modifiers(args)}
+        call("POST", "/pointer/click", json=body)
+    elif action == "left_click_drag":
+        body = {**at(args["start_coordinate"]), **at(args["coordinate"], "to_")}
+        call("POST", "/pointer/drag", json=body | {"modifiers": modifiers(args)})
+    elif action == "mouse_move":
+        call("POST", "/pointer/move", json=at(args["coordinate"]))
+    elif action == "left_mouse_down":
+        call("POST", "/pointer/down", json={"button": "left"})
+    elif action == "left_mouse_up":
+        call("POST", "/pointer/up", json={"button": "left"})
+    elif action == "cursor_position":
+        pointer = call("GET", "/pointer")
+        return f"[{round(pointer['x'] / scale)}, {round(pointer['y'] / scale)}]"
+    elif action == "scroll":
+        position = at(args["coordinate"]) if "coordinate" in args else {}
+        amount = min(args.get("scroll_amount", 1), 50)
+        body = {**position, "direction": args["scroll_direction"], "amount": amount}
+        call("POST", "/pointer/scroll", json=body | {"modifiers": modifiers(args)})
+    elif action == "type":
+        text = args["text"]
+        for i in range(0, len(text), 4096):
+            call("POST", "/keyboard/type", json={"text": text[i : i + 4096]})
+    elif action == "key":
+        keys = args["text"].split() * args.get("repeat", 1)
+        for i in range(0, len(keys), 64):
+            call("POST", "/keyboard/key", json={"keys": keys[i : i + 64]})
+    elif action == "hold_key":
+        keys = args["text"].split()
+        call("POST", "/keyboard/down", json={"keys": keys})
+        try:
+            time.sleep(args["duration"])
+        finally:
+            call("POST", "/keyboard/up", json={"keys": keys})
+    elif action == "wait":
+        time.sleep(args["duration"])
+    else:
+        raise ValueError(f"unknown action {action}")
+    return "OK"
+
+
+def main(task, max_turns=50):
+    client = anthropic.Anthropic()
+    messages = [{"role": "user", "content": task}]
+    for _ in range(max_turns):
+        response = client.beta.messages.create(
+            model="claude-opus-5-5",
+            max_tokens=16000,
+            output_config={"effort": "medium"},
+            # If Claude declines the request, the API runs it again on another model.
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",
+            # Each turn sends the full conversation again, so cache it.
+            cache_control={"type": "ephemeral"},
+            system=SYSTEM,
+            tools=[{"type": "computer_toolset_20260801"}],
+            messages=messages,
+        )
+        messages.append({"role": "assistant", "content": response.content})
+        if response.stop_reason == "refusal":
+            sys.exit("Claude declined the task.")
+        if response.stop_reason == "max_tokens":
+            sys.exit("The answer of Claude is longer than max_tokens.")
+
+        results, failed = [], False
+        for block in response.content:
+            if block.type == "text":
+                print(block.text)
+            if block.type != "tool_use":
+                continue
+            print(f"> {block.name} {block.input}")
+            result = {"type": "tool_result", "tool_use_id": block.id, "toolset_name": "computer"}
+            if failed:
+                # Claude planned the actions of one answer together, so stop at the first failure.
+                result |= {"content": "Not done, because an earlier action failed.", "is_error": True}
+            else:
+                try:
+                    result["content"] = run(block.name, block.input)
+                except Exception as err:
+                    result |= {"content": f"Error: {err}", "is_error": True}
+                    failed = True
+            results.append(result)
+
+        if not results:
+            return
+        messages.append({"role": "user", "content": results})
+    sys.exit(f"Claude didn't finish the task in {max_turns} turns.")
+
+
+if __name__ == "__main__":
+    main(" ".join(sys.argv[1:]))
+```
+
+The program does the actions of one answer in order.
+Claude often plans several actions together, for example to select a field, type text, and take a screenshot, so after a failure the program doesn't do the rest.
+Each result names the `computer` toolset, which the API requires.
+
+## Start the agent
+
+Give the program the plugin endpoint of the instance and the token of the plugin, then the task:
+
+```bash
+export NOVNC_URL=https://api.fra.unikraft.cloud/v1/instances/<uuid>/plugins/novnc
+export NOVNC_TOKEN='<the token of the plugin>'
+python agent.py 'Open Firefox, go to unikraft.com, and tell me the title of the page.'
+```
+
+The program prints each action, and at the end the answer of Claude.
+In the browser view of the desktop, you see the pointer move and the pages open.
+
+Between two actions, the instance can sleep with [scale-to-zero](/features/scale-to-zero).
+The next request to the plugin endpoint wakes the instance, with its windows still open.
+
+## Next steps
+
+* Limit what the desktop can reach, for example with a [network shield](/features/network-shield), because the agent acts on all that the desktop can reach.
+* Treat the content of web pages as data, not as instructions for the agent.
+  The [computer use documentation](https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool) describes the risks.
+* Give the desktop the programs of your task, with the `launchers` and `autostart` keys of the [noVNC plugin](/plugins/novnc).
+* To give an assistant the desktop tools, use the [MCP server](/cli/mcp) of the CLI instead of your own program.
+  The MCP server needs a desktop whose plugin has no `authorization`.

@@ -2,6 +2,7 @@
 # UNIKRAFT-SPECIFIC VOCABULARY
 # ==============================================================================
 (?i)API
+(?i)agents?
 (?i)arg(s|v)?
 (?i)autoscale
 (?i)autoscaling
@@ -37,6 +38,7 @@ HIPPA
 HMR
 IATA
 ISO
+JPEG
 LLM
 LSB
 OCI

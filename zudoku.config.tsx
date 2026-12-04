@@ -218,6 +218,7 @@ const config: ZudokuConfig = {
             "/tutorials/rootfs-compression",
             "/tutorials/rootfs-volumes-roms",
             "/tutorials/scale-to-zero-triggers",
+            "/tutorials/computer-use-agent",
           ],
         },
         {
