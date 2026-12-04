@@ -145,11 +145,11 @@ Two flags reduce what the assistant can do:
 
 | Flag | Effect |
 |------|--------|
-| `--read-only` | Serve only the tools that can't change anything: the list tools, `image_get`, `instance_logs`, and `sandbox_read`. |
+| `--read-only` | Serve only the tools that can't change anything: the list tools, `image_get`, `instance_logs`, `sandbox_read`, and `desktop_screenshot`. |
 | `--resources` | Serve only the tools of the resource types that you list, for example `--resources instance,volume,metro`. |
 
-The resource types are the prefixes of the tool names: `certificate`, `image`, `instance`, `instance_checkpoint`, `instance_template`, `metro`, `profile`, `sandbox`, `service`, `volume`, and `volume_template`.
-A type matches only its own tools, so `instance` doesn't include the `instance_template` or `sandbox` tools.
+The resource types are the prefixes of the tool names: `certificate`, `desktop`, `image`, `instance`, `instance_checkpoint`, `instance_template`, `metro`, `profile`, `sandbox`, `service`, `volume`, and `volume_template`.
+A type matches only its own tools, so `instance` doesn't include the `instance_template`, `sandbox`, or `desktop` tools.
 You can combine both flags.
 
 :::tip
@@ -199,6 +199,12 @@ Metros have only `metro_list`.
 | `sandbox_exec` | Run a command in a sandbox, with a limit of 5 minutes by default that you can raise to 30 minutes. |
 | `sandbox_read` | Read a text file of at most 1 MiB from a sandbox. |
 | `sandbox_write` | Write or append to a text file in a sandbox. |
+| `desktop_screenshot` | Take a screenshot of a desktop, and return the image with its size and the size of the screen. |
+| `desktop_click` | Press and release a pointer button on a desktop, at a position that you give, or where the pointer is. |
+| `desktop_move` | Move the pointer of a desktop. |
+| `desktop_type` | Type text into the focused window of a desktop. |
+| `desktop_key` | Press keys or key combinations on a desktop, one after the other. |
+| `desktop_resize` | Change the size of the screen of a desktop. |
 | `profile_use` | List the profiles, or switch to another one (local server only). |
 
 A key is a name or a UUID.
@@ -209,6 +215,12 @@ The create and edit tools take `dry_run`, which returns the resulting change wit
 
 A sandbox is an instance with the [sandbox plugin](/plugins/sandbox) loaded.
 The sandbox tools work on any running instance that has it.
+
+A desktop is an instance with the [noVNC plugin](/plugins/novnc) loaded.
+The desktop tools take positions in pixels of the screen.
+Without `max_width` and `max_height`, `desktop_screenshot` scales the image down to fit in 1280 × 800 pixels.
+In a smaller image, the assistant multiplies each position to get the position on the screen.
+The desktop tools don't work on a desktop whose plugin has [its own token](/plugins#a-token-of-the-plugins-own).
 
 `profile_use` changes the default profile in the configuration file, so it also applies to the CLI.
 The local server doesn't offer it when `--profile` or `UNIKRAFT_PROFILE` selects the profile.
