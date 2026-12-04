@@ -46,6 +46,10 @@ unikraft instance create --metro fra \
   --autokill num-requests=1000 ...
 ```
 
+Each request through the platform proxy counts, including requests to the [plugin endpoint](/plugins) of the instance and to the [services that its plugins publish](/plugins#plugin-services).
+On a service without the `http` handler, each connection counts instead.
+Traffic between instances on their private addresses doesn't go through the proxy, so it doesn't count.
+
 ### Updating autokill on a stopped instance
 
 ```bash
