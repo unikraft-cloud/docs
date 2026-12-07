@@ -43,6 +43,8 @@ Its volumes and its [service group](/platform/services) move with it, and keep t
 
 The instance gets new network interfaces on the destination.
 Their private IP addresses and MAC addresses come from that node, so look the instance up through its [private FQDN](/platform/networking#internal-communication) rather than keeping its old private IP address.
+If its service group uses the domain that the platform generated for it, that domain changes to the zone of the destination node.
+The source node stops answering for the old domain once the migration completes, so point clients at the new one.
 
 Once the migration completes, the instance exists only on the destination.
 If a migration fails, or you abort it, the instance stays on the source node and resumes there.
@@ -208,6 +210,13 @@ You can abort a migration in every state before `committing`.
 | `Failed to start migration: service group changed, retry` | The service group of the instance changed during the request, so send it again. |
 | `Failed to migrate: migration aborted` | An abort request, a forced stop, or a delete ended the migration while the request waited for it. |
 | `Failed to migrate: <error>` | The migration failed after it started, for example because the destination refused the token, and the instance stays on the source. |
+| `Failed to migrate: EACCES` | The destination refused the token: it's unknown, expired, or already used, or it admits another instance. |
+| `Failed to migrate: EDQUOT` | The instance exceeds the quota of its owner on the destination. |
+| `Failed to migrate: ENOSPC` | The destination has no free disk space for the files of the instance. |
+| `Failed to migrate: EEXIST` | The instance, one of its volumes, or its service group already exists on the destination, or another object there already uses its name. |
+| `Failed to migrate: EHOSTUNREACH` | The source can't reach the migration address of the destination, for example because it can't resolve its host name. |
+| `Failed to migrate: EPROTO` | The source refused the certificate of the destination, or the secure connection failed. |
+| `Failed to stop: EBUSY` | You stopped an instance without `force` during its migration. |
 | `Failed to update instance: the instance is migrating` | You changed an instance during its migration, so wait until the migration ends, and its service group and volumes report similar messages. |
 | `Failed to abort migration: the instance is not migrating out` | The instance has no migration to abort on this node. |
 | `Failed to abort migration: the migration can no longer be aborted` | The source already committed the instance to the destination. |
