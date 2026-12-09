@@ -139,6 +139,40 @@ The server reads the configuration file again on every tool call.
 `unikraft login` and `unikraft profile use` take effect without a restart.
 To keep the server on one profile, start it with `--profile <name>`.
 
+### Use several profiles
+
+The CLI keeps its profiles in `~/.config/unikraft/config.yaml`.
+This file has two profiles:
+
+```yaml title="config.yaml"
+profile: production
+profiles:
+  production:
+    type: cloud
+    token: <token>
+    organization: <my-org>
+    metros:
+      - name: fra
+        endpoint: https://api.fra.unikraft.cloud
+        location: fra
+      - name: sfo
+        endpoint: https://api.sfo.unikraft.cloud
+        location: sfo
+  staging:
+    type: cloud
+    token: <other-token>
+    organization: <my-other-org>
+    metros:
+      - name: fra
+        endpoint: https://api.fra.unikraft.cloud
+        location: fra
+```
+
+The `profile` key names the default profile, here `production`.
+The server uses it, so the tools query `fra` and `sfo`.
+When the assistant calls `profile_use` with `staging`, the server sets `profile` to `staging`.
+The tools then query only `fra`.
+
 ### Limit the tools
 
 Two flags reduce what the assistant can do:
@@ -214,6 +248,65 @@ The sandbox tools work on any running instance that has it.
 The local server doesn't offer it when `--profile` or `UNIKRAFT_PROFILE` selects the profile.
 
 The server returns at most 1 MiB of output for each tool call.
+
+## Deploy an instance and enable scale-to-zero
+
+This example works with both servers.
+First, ask your assistant to deploy an instance:
+
+```text
+Deploy nginx:latest in fra on Unikraft Cloud. Name it my-nginx, and publish port 443 to port 8080 of the instance with TLS and HTTP.
+```
+
+The assistant calls `instance_create` with arguments like these:
+
+```json
+{
+  "set": {
+    "metro": "fra",
+    "name": "my-nginx",
+    "image": "nginx:latest",
+    "service.services": ["443:8080/http+tls"]
+  }
+}
+```
+
+The tool starts the instance and returns it.
+The `service.domains` field of the result has its public address.
+
+Then ask for [scale-to-zero](/features/scale-to-zero):
+
+```text
+Enable scale-to-zero on my-nginx, with a cooldown time of 1 second.
+```
+
+The assistant calls `instance_edit`:
+
+```json
+{
+  "key": "fra/my-nginx",
+  "set": {
+    "scale-to-zero": "policy=on,cooldown-time=1000"
+  }
+}
+```
+
+The cooldown time is in milliseconds.
+The change applies at once, and the instance keeps running.
+After 1 second without traffic, the instance goes into `standby`, and the next request wakes it.
+
+To see the state, ask the assistant for it.
+It calls `instance_list`:
+
+```json
+{
+  "keys": ["fra/my-nginx"],
+  "fields": ["state", "scale-to-zero"]
+}
+```
+
+`instance_create` takes `scale-to-zero` in its `set` too.
+To enable scale-to-zero from the start, ask for it in the first request.
 
 ## Documentation as resources
 
