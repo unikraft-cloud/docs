@@ -6,6 +6,7 @@ availability:
   plan: enterprise
   status: ga
   since: 16
+  interfaces: { api: true, cli: true, sdk: true }
   notes:
     - text: Plugins are part of enterprise plans. Contact support to enable them for your account.
       link: mailto:support@unikraft.com
@@ -83,25 +84,127 @@ Treat a link with `token` like the password.
 A page of another site can show the desktop in a frame only with the token in the address of the frame, for example `vnc.html?token=<URL-encoded password>&autoconnect=true`.
 Thus, that page contains the password.
 
-A program drives the desktop through the plugin endpoint, `/v1/instances/<uuid>/plugins/novnc`.
-The [API reference](/api/plugins/novnc) describes each request.
-Positions are in pixels from the top-left corner of the screen:
+## Drive the desktop
 
-| Request | Body | Description |
-|---------|------|-------------|
-| `GET /screen` | None | Returns the `width` and `height` of the screen. |
-| `PUT /screen` | `{"width": 1280, "height": 800}` | Resizes the screen, and keeps the windows open. |
-| `POST /pointer/move` | `{"x": 512, "y": 384}` | Moves the pointer. |
-| `POST /pointer/click` | `{"x": 512, "y": 384, "button": "left", "count": 2}` | Presses and releases a mouse button: `x` and `y` are optional, `button` is `left`, `middle`, or `right`, and `count` is 1 to 10. |
+A program drives the desktop through the plugin endpoint, `/v1/instances/<uuid>/plugins/novnc`, with the API token of your account.
+If the plugin has [its own token](/plugins#a-token-of-the-plugins-own), the endpoint accepts only that token.
+The program doesn't need the `password` of the desktop.
+The [API reference](/api/plugins/novnc) describes each request.
+Positions are in pixels from the top-left corner of the screen.
 
 ```bash
 unikraft api /v1/instances/<uuid>/plugins/novnc/screen -X PUT --metro fra \
   '{"width": 1280, "height": 800}'
 ```
 
+### Screen
+
+| Request | Body | Description |
+|---------|------|-------------|
+| `GET /screen` | None | Returns the `width` and `height` of the screen. |
+| `PUT /screen` | `{"width": 1280, "height": 800}` | Resizes the screen, at most to 2560 × 1600, and keeps the windows open. |
+| `GET /screen/screenshot.png` | None | Returns a PNG image of the screen. |
+| `GET /screen/screenshot.jpeg` | None | Returns a JPEG image of the screen, where the `quality` parameter is 1 to 100, and 80 by default. |
+| `GET /screen/screenshot` | None | Returns the `width`, the `height`, and the base64-encoded PNG `image` of a screenshot, in JSON. |
+
+The screenshot requests take these query parameters, all optional:
+
+| Parameter | Description |
+|-----------|-------------|
+| `x`, `y`, `width`, `height` | The region of the screen to capture, by default the full screen. |
+| `max_width`, `max_height` | The largest size of the image, to which the plugin scales a larger region down with the same aspect ratio, but not a smaller region up. |
+
+A scaled image has fewer pixels than the screen, so a position in the image isn't the same position on the screen.
+To get the position on the screen, multiply the position in the image by the width of the region, divided by the width of the image.
+For a region, then add the `x` and `y` of the region.
+For example, a 2560 × 1600 screen with `max_width=1280` gives a 1280 × 800 image, and the point (100, 50) in the image is the point (200, 100) on the screen.
+
+### Pointer
+
+| Request | Body | Description |
+|---------|------|-------------|
+| `GET /pointer` | None | Returns the position of the pointer. |
+| `POST /pointer/move` | `{"x": 512, "y": 384}` | Moves the pointer. |
+| `POST /pointer/click` | `{"x": 512, "y": 384, "button": "left", "count": 2}` | Presses and releases a button: `button` is `left`, `middle`, or `right`, and `count` is 1 to 10. |
+| `POST /pointer/scroll` | `{"x": 512, "y": 384, "direction": "down", "amount": 5}` | Turns the wheel: `direction` is `up`, `down`, `left`, or `right`, and `amount` is 1 to 50 steps. |
+| `POST /pointer/drag` | `{"x": 100, "y": 200, "to_x": 400, "to_y": 200}` | Presses a button, moves the pointer to `to_x` and `to_y`, and releases the button, for example to move a window or to select text. |
+| `POST /pointer/down` | `{"button": "left"}` | Presses a button, and keeps it pressed. |
+| `POST /pointer/up` | `{"button": "left"}` | Releases a button. |
+
+In `click`, `scroll`, `drag`, `down`, and `up`, `x` and `y` are optional.
+Give both to move the pointer first, or neither to use the current position of the pointer.
+`click`, `scroll`, and `drag` also take `modifiers`, a list of the keys `shift`, `ctrl`, `alt`, and `super` to hold during the operation.
+Each request returns the position of the pointer after the operation.
+
+### Keyboard
+
+| Request | Body | Description |
+|---------|------|-------------|
+| `GET /keyboard` | None | Returns the `keys` that are down, by their keysym names, for example `Shift_L`. |
+| `POST /keyboard/type` | `{"text": "hello, world"}` | Types at most 4096 characters into the focused window, where a newline types `Return` and a tab types `Tab`. |
+| `POST /keyboard/key` | `{"keys": ["ctrl+l", "Return"]}` | Presses and releases keys, one after the other. |
+| `POST /keyboard/down` | `{"keys": ["shift"]}` | Presses keys, and keeps them pressed. |
+| `POST /keyboard/up` | `{"keys": ["shift"]}` | Releases keys, or without `keys`, each key that `/keyboard/down` pressed. |
+
+A key is the name of an X keysym, for example `Return`, `Escape`, `Page_Down`, `a`, or `F5`, or one of `ctrl`, `shift`, `alt`, and `super`.
+Join keys with `+` to press them together, for example `ctrl+shift+t`.
+A key that `/keyboard/down` pressed stays pressed until a request releases it, also while the instance sleeps.
+`/keyboard/up` also takes the names that `GET /keyboard` returns.
+`GET /keyboard` doesn't show a key that the keymap of the desktop doesn't have, for example `eacute`, but `/keyboard/up` without `keys` releases it.
+
+### Windows
+
+`GET /windows` lists the windows of the desktop, from the bottom one to the top one, without the panel.
+Each window has its X window `id`, its `title`, its position and size without the frame, and whether it's `focused` or `minimized`.
+
+`POST /windows/{id}/focus` focuses a window from this list, so that the window gets the keys.
+It also raises the window, and restores the window if it's minimized.
+The request returns the `window`, or `404` if the list doesn't have the `id`.
+The window can stay unfocused, for example when it has an open dialog, which then gets the focus: see `focused` in the response.
+
+## CLI
+
+The [`unikraft instance desktop`](/cli/unikraft/instances/desktop) commands drive the desktop from a terminal:
+
+| Command | Description |
+|---------|-------------|
+| [`unikraft instance desktop screenshot`](/cli/unikraft/instances/desktop/screenshot) | Saves a screenshot to a local file, as JPEG for a `.jpg` or `.jpeg` name and as PNG otherwise, or writes it to standard output for `-`. |
+| [`unikraft instance desktop click`](/cli/unikraft/instances/desktop/click) | Presses and releases a pointer button at a position, or where the pointer is, where `--button` sets the button and `--count` the number of presses. |
+| [`unikraft instance desktop move`](/cli/unikraft/instances/desktop/move) | Moves the pointer. |
+| [`unikraft instance desktop type`](/cli/unikraft/instances/desktop/type) | Types text into the focused window. |
+| [`unikraft instance desktop key`](/cli/unikraft/instances/desktop/key) | Presses keys or key combinations, one after the other. |
+| [`unikraft instance desktop screen`](/cli/unikraft/instances/desktop/screen) | Prints the size of the screen, as `<width>x<height>`. |
+| [`unikraft instance desktop resize`](/cli/unikraft/instances/desktop/resize) | Resizes the screen. |
+
+```bash
+unikraft instance desktop screenshot my-desktop screen.png
+unikraft instance desktop click my-desktop 512 384 --count 2
+unikraft instance desktop type my-desktop 'unikraft.com'
+unikraft instance desktop key my-desktop Return
+unikraft instance desktop resize my-desktop 1280 800
+```
+
+`screenshot` takes `--max-width` and `--max-height` to scale the image down, and `--quality` to set the JPEG quality.
+Pass `--plugin-name <name>` to use a noVNC plugin that you loaded under a different name.
+If the instance has no noVNC plugin, the commands offer to attach one and restart the instance, and `--plugin-image` sets the image to attach.
+The commands and the MCP desktop tools don't work on a desktop whose plugin has its own token.
+
+## AI agents
+
+An AI agent can use the desktop like a person: it reads a screenshot, then moves the pointer and types.
+
+* The [MCP server](/cli/mcp) of the CLI gives an assistant the `desktop_screenshot`, `desktop_click`, `desktop_move`, `desktop_type`, `desktop_key`, and `desktop_resize` tools.
+* [Drive a desktop with Claude](/tutorials/computer-use-agent) connects the computer use tool of Claude to the plugin endpoint.
+
+:::caution
+An agent that controls a desktop can act on all that the desktop can reach.
+Give the desktop only the access that the task needs, and treat the content of web pages as data, not as instructions for the agent.
+:::
+
 ## Learn more
 
 * [Plugins](/plugins): how plugins load, and how plugin services work.
 * [noVNC plugin API reference](/api/plugins/novnc): every request of the plugin.
+* [Drive a desktop with Claude](/tutorials/computer-use-agent): an agent loop on the plugin endpoint.
 * [Remote desktops](/use-cases/remote-desktops): run a desktop on Unikraft Cloud.
 * [Scale-to-zero](/features/scale-to-zero): how an idle desktop sleeps and wakes.
