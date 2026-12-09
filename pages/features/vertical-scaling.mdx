@@ -111,6 +111,11 @@ unikraft instance get my-instance
 - The guest kernel must support vertical scaling.
   The default guest kernel configuration and the platform's guest kernel support it.
   If the image lacks that support for a resource that has a range (for vCPUs, this includes ACPI), the create or start request fails with `the image does not support vertical scaling of memory` (or `of vCPUs`), and the stop cause is `no-mem-vscaling` or `no-cpu-vscaling`.
+- The platform removes memory only when the guest kernel sees it as free.
+  If the app frees its data but keeps the memory pages, the instance stays at its larger size.
+  Garbage-collected runtimes, such as the JVM, often keep their heap at its peak size, and memory allocators can keep freed memory for later use.
+  Configure the app or its runtime to give unused memory back to the operating system.
+  For example, start a JVM with `-XX:+UseG1GC -XX:G1PeriodicGCInterval=15000` and don't set `-Xms` close to `-Xmx`.
 - You can't change the range after you create the instance.
 - An instance created from an instance template that has a snapshot can't set its own range, because it inherits the range of its template.
 - Instance templates and [autoscale](/features/autoscale) templates accept the same fields and pass the range on to their clones, so for [on-demand templates](/features/on-demand-templates) you set the range inside `create_args`.
