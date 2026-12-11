@@ -44,7 +44,7 @@ Unikraft Cloud currently supports the following scale-to-zero policies:
 :::info
 Any network traffic that reaches a `standby` instance wakes it up, also when it doesn't come through the proxy.
 This includes [internal traffic](/platform/networking#internal-communication) from other instances to its private IP or private FQDN.
-An instance that you stop or suspend yourself doesn't wake up on traffic.
+An instance that you stop or suspend yourself doesn't wake up on traffic, unless you suspend it with `scale_to_zero` set to `true`.
 :::
 
 
