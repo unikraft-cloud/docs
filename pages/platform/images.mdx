@@ -168,6 +168,46 @@ If both files are present, the `Kraftfile` takes precedence.
 
 A `Dockerfile` has no targets to take an architecture from, so you must pass `--arch`.
 
+### Container images
+
+OCI images, such as the ones that Docker builds, also run as kernel-less images, without an extra build step.
+With CLI version 0.9.2 or later, copy it to the central registry, and start an instance from it:
+
+```bash
+# copy an image from another registry
+unikraft image copy docker.io/library/nginx:latest <my-org>/nginx:latest
+
+# or copy an image that you built with Docker
+docker save -o my-app.tar my-app:latest
+unikraft image copy ./my-app.tar <my-org>/my-app:latest
+
+unikraft run --metro fra \
+  -m 512M \
+  -p 443:80/http+tls \
+  --image <my-org>/nginx:latest
+```
+
+When an image has no manifest for Unikraft Cloud, the platform takes its `linux` manifest for the architecture of the node.
+The first time that a node starts the image, the platform downloads its layers and merges them into an EROFS root filesystem.
+This can add overhead to the first start on each node.
+Later starts on the same node use the already downloaded image.
+The instance has the same files as the original image.
+
+The platform takes the `ENTRYPOINT`, `CMD`, `ENV`, and `WORKDIR` of the image, and ignores `USER`, `EXPOSE`, `VOLUME`, `STOPSIGNAL`, `HEALTHCHECK`, and `LABEL`.
+Set ports, volumes, and memory when you create the instance.
+To change the start command, pass `--args` to `unikraft run`, which replaces `CMD`, or `--entrypoint`, which replaces `ENTRYPOINT` and drops `CMD`.
+To change the working directory, pass `--workdir`, which replaces `WORKDIR`.
+`--entrypoint` and `--workdir` need CLI version 0.9.2 or later.
+
+Note the following:
+
+- The platform refuses an image with more than 1 million entries in all its layers, counting files that later layers change or delete.
+  It also refuses an image whose root filesystem takes more than 64 GiB, or less when the node is low on disk space.
+  On dedicated, BYOC, and on-prem installations, the operator can change these two limits.
+- The platform refuses an image whose file names, extended attributes, and link targets take more than 256 MiB.
+- The platform doesn't run container images from a node's local registry or as [images served over HTTP](/cli/registries#images-served-over-http).
+- The platform accepts the plain, `gzip`, and `zstd` layers of container images.
+
 ## Architectures
 
 The Unikraft Cloud platform runs on both `x86_64` and `arm64` hosts, and the hosted platform runs on `x86_64`.
