@@ -131,6 +131,7 @@ BPF
 (?i)drangonfly
 (?i)dto
 (?i)DynamoDB
+E2B
 (?i)Elasticsearch
 (?i)elem
 (?i)Entra

@@ -213,6 +213,7 @@ const config: ZudokuConfig = {
           items: [
             "/tutorials/docker-to-ukc",
             "/tutorials/kraftkit-to-unikraft",
+            "/tutorials/sandbox-migration",
             "/tutorials/environment-variables",
             "/tutorials/rootfs-formats",
             "/tutorials/rootfs-compression",
