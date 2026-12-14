@@ -9,7 +9,6 @@ The platform rewrites a short list of things on the way in.
 Everything else stays as the source left it, and your app has to handle that.
 
 This tutorial lists what carries over, what the platform handles for you, and what to change in your app.
-The numbers come from a test app on an `x86_64` metro that reports its own state at start, at the resume, and on request.
 
 ## At a glance
 
@@ -42,7 +41,7 @@ What a process computed or cached before the snapshot is the same in every copy.
 | [Checkpoint](/features/checkpoints) | `unikraft instance checkpoint create`, then `unikraft run --checkpoint` | Any number | Keeps running |
 | [Fork](/features/forking) | Write to `/uk/libukp/fork` in the guest | One per write | Keeps running as the parent |
 
-The measurements below cover templates, branches, and checkpoints.
+The examples below use templates, branches, and checkpoints.
 Forking is in preview and resumes the child from a snapshot in the same way.
 
 [Stateful scale-to-zero](/features/snapshots), `unikraft instance suspend`, and [live migration](/features/live-migration) of a standby instance resume one instance from its own snapshot without making a copy.
@@ -70,7 +69,7 @@ Rebuild the image to pick up the current runtime.
 
 ## Randomness
 
-The test app is a Python 3.14 process that uses OpenSSL 3.5 for TLS.
+The table shows what a Python 3.14 process with OpenSSL 3.5 returns in each kind of copy.
 "Same sequence" means each copy continues one generator from one state, so call number *n* returns the same value in every copy.
 A branch source that has made more calls is a few values ahead on the same sequence.
 
@@ -90,7 +89,7 @@ In Bun, `Math.random()`, `crypto.randomUUID()`, `crypto.getRandomValues()`, and 
 `randomBytes()` and `randomUUID({ disableEntropyCache: true })` from `node:crypto` return unique ones.
 
 To give each copy its own values, reseed every generator that lives in the process after the resume.
-In the test app, these two lines make all clones diverge at once:
+In Python, these two lines make all clones diverge at once:
 
 ```python
 random.seed()                       # Reseeds from os.urandom
@@ -139,7 +138,7 @@ SSH host keys and TLS keys created at first boot are the common case.
 
 ## Open connections
 
-The test app opens a TLS connection to an echo server at start and keeps it.
+Take an app that opens a TLS connection to a server at start and keeps it.
 After a resume, it writes one line on that connection and waits 20 seconds for the reply.
 Then it does the same on a new connection.
 
@@ -167,7 +166,7 @@ To avoid this:
 
 ## Clocks and timers
 
-The test app arms three timers at start, all due 120 seconds later.
+Take an app that arms three timers at start, all due 120 seconds later.
 One is a `sleep` on the monotonic clock, one uses the boot-time clock, and one uses an absolute wall-clock time.
 The template snapshot happens right after start, and the clones resume 96 seconds later.
 
@@ -180,7 +179,7 @@ The template snapshot happens right after start, and the clones resume 96 second
 | Absolute wall-clock timer | Fires at its wall-clock due time, or at the resume when that time has passed |
 
 Standby does the same to a single instance.
-After 130 seconds in standby, the uptime of the test app shows 30 seconds against 159 seconds on the wall clock.
+After 130 seconds in standby, an app that started 159 seconds ago by the wall clock reports an uptime of 30 seconds.
 
 Branches carry armed timers with them.
 A timer that the source arms fires in the source and in every branch at the same moment, so periodic work in a branched process runs once in each copy.
