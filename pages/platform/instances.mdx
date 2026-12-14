@@ -629,6 +629,9 @@ You can also have the platform create a template implicitly as part of an instan
 See [On-demand templates](/features/on-demand-templates).
 :::
 
+Every clone resumes with the memory of the template, including random number generator state, generated IDs, open connections, and timers.
+See [What a copy inherits from a snapshot](/tutorials/snapshot-copies) before you build an image for a template.
+
 ### Updating a template
 
 You can move a template to new images without recreating it.
