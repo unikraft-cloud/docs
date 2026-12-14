@@ -621,6 +621,7 @@ const config: ZudokuConfig = {
       icon: "package",
       to: "/tutorials/docker-to-ukc",
     },
+    "/integrations/omnara",
     {
       type: "category",
       label: "Releases",
@@ -661,7 +662,7 @@ const config: ZudokuConfig = {
       {
         label: "Integrations",
         icon: BlocksIcon,
-        tabs: ["Kubernetes", "Docker"],
+        tabs: ["Kubernetes", "Docker", "Omnara"],
       },
     ]),
   },

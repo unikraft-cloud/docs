@@ -1,0 +1,149 @@
+---
+title: Omnara
+navigation_icon: bot
+---
+
+[Omnara](https://omnara.com) is an open source platform that runs managed AI agents.
+It handles agent execution and state, and you choose the models, the tools, and the machines that the agents work on.
+
+Unikraft Cloud is one of the sandbox providers that Omnara supports.
+You connect your Unikraft Cloud account to Omnara as a machine pool, and Omnara gives each agent a machine that's an [instance](/platform/instances) in your account.
+With sleep turned on, an idle machine goes to standby through [stateful scale-to-zero](/features/scale-to-zero#stateful-scale-to-zero) and resumes with its memory, files, and processes intact.
+
+:::note
+Omnara develops and maintains the Unikraft Cloud provider.
+The [Omnara provider guide](https://docs.omnara.com/machines/providers/unikraft) is the reference for the pool fields, and the [Omnara documentation](https://docs.omnara.com) covers agents, projects, and the Omnara CLI.
+:::
+
+## How it works
+
+| In Omnara | On Unikraft Cloud |
+|---|---|
+| Machine pool | Your account in one [metro](/platform/metros), which Omnara reaches with your API token. |
+| Machine | One instance named `omnara-mch-<id>`, with the image, vCPUs, and memory that the pool sets. |
+| Sleep | Stateful scale-to-zero on that instance. |
+| Wake | An HTTPS request to the [service](/platform/services) address of the instance. |
+| Machine deletion | Deletion of the instance. |
+
+Omnara calls the [platform API](/api/platform/v1) of the pool's metro with your token.
+For each machine it creates one instance, and that instance starts the Omnara daemon, `omnarad`.
+The daemon connects out to Omnara and runs the agent's commands, processes, and file operations inside the instance.
+A machine without sleep has no service, so it exposes no port to the internet.
+
+## Set up a pool
+
+You need:
+
+* A Unikraft Cloud account and an API token from the [console](https://console.unikraft.cloud).
+* The [unikraft CLI](/cli/overview), signed in with `unikraft login`.
+* [Docker](https://docs.docker.com/engine/install/) and [Go](https://go.dev/doc/install), to build the machine image.
+* An [Omnara](https://app.omnara.com) account and [Node.js](https://nodejs.org/en/download) 22 or newer, to run the Omnara CLI with `npx`.
+
+### Build the machine image
+
+The Omnara repository has an [example image](https://github.com/omnara-ai/omnara/tree/main/examples/unikraft-machine) that packages the daemon.
+Clone the repository and run the build script with your image name and an `omnarad` version:
+
+```bash
+git clone https://github.com/omnara-ai/omnara
+cd omnara/
+./examples/unikraft-machine/build.sh <my-org>/omnara-machine:v1 <omnarad-version>
+```
+
+Replace `<my-org>` with your Unikraft Cloud organization.
+Replace `<omnarad-version>` with the number of an `omnarad` [release](https://github.com/omnara-ai/omnara/releases), in the form `X.Y.Z`.
+
+The script compiles the daemon, then runs `unikraft build` to package the image and push it to your [registry](/cli/registries) namespace.
+The example image is Alpine Linux with `curl` and the daemon, so add the tools that your agents need to its `Dockerfile` before you build.
+Keep the `base-compat` runtime that its `Kraftfile` sets.
+
+### Store the token in Omnara
+
+Omnara reads the Unikraft Cloud token from a secret that your Omnara organization owns:
+
+```bash
+export UKC_TOKEN=token
+
+npx omnara secrets create \
+  --owner-kind org \
+  --name unikraft-token \
+  --material-kind generic \
+  --material-value "$UKC_TOKEN"
+```
+
+Note the secret ID in the output.
+
+:::caution
+Omnara acts on your account with this token.
+Create a token for Omnara alone in the console, so that you can revoke it without an effect on your other tools.
+:::
+
+### Create the pool
+
+Save the pool definition as `unikraft-pool.json`:
+
+```json title="unikraft-pool.json"
+{
+  "name": "unikraft-pool",
+  "provider": "unikraft",
+  "provider_auth_secret_id": "<secret-id>",
+  "default_machine_provider_options": {
+    "image": "<my-org>/omnara-machine:v1",
+    "metro": "fra",
+    "sleep_after_ms": 300000
+  },
+  "default_machine_cpu": 1,
+  "default_machine_memory_mb": 2048,
+  "max_machine_cpu": 2,
+  "max_machine_memory_mb": 4096,
+  "max_total_cpu": 4,
+  "max_total_memory_mb": 8192,
+  "max_total_machines": 4
+}
+```
+
+| Field | Meaning on Unikraft Cloud |
+|---|---|
+| `image` | The image you built, as it appears in your registry namespace. |
+| `metro` | The code of the [metro](/platform/metros) where Omnara creates the instances. |
+| `sleep_after_ms` | The idle time in milliseconds before a machine sleeps, at least `30000`, and machines never sleep without this field. |
+| `default_machine_cpu`, `default_machine_memory_mb` | The vCPUs and the memory of each instance. |
+| `max_total_cpu`, `max_total_memory_mb`, `max_total_machines` | The limits for the whole pool, which must fit in your [quotas](/platform/quotas). |
+
+Create the pool, then grant it to your Omnara project with the pool ID from the output:
+
+```bash
+npx omnara pools create --body "$(cat unikraft-pool.json)"
+npx omnara grant pools add --machine-pool-id <pool-id>
+```
+
+An agent can now use the pool as a machine source.
+See [Machine pools](https://docs.omnara.com/machines/pools) in the Omnara documentation for the agent configuration.
+
+## Sleep and wake
+
+With `sleep_after_ms` set, Omnara creates each instance with stateful scale-to-zero and a service on port `443`.
+The daemon uses that service only to receive wake requests.
+
+While an agent's command or process runs, the daemon holds scale-to-zero off through the [`scale_to_zero_disable` file](/features/scale-to-zero#application-support-for-scale-to-zero).
+After the machine is idle for `sleep_after_ms`, the daemon releases the hold.
+The platform then takes a snapshot of the instance and puts it in `standby`.
+
+When the agent needs the machine again, Omnara sends a request to the service address.
+The platform restores the snapshot, and the instance continues where it stopped.
+
+## Requirements and limitations
+
+* The example image has a read-only [EROFS](/tutorials/rootfs-formats#erofs) root filesystem, so the files that agents write stay in the memory of the instance.
+  Give the machines enough memory for the repositories and dependencies that agents use.
+* Files stay through sleep, but Omnara attaches no [volume](/platform/volumes), so they go away with the machine.
+* On a [dedicated, BYOC, or on-prem installation](/platform/hosting-options), set `api_base_url` in the pool's `provider_config` to the API endpoint of the installation.
+* Omnara must reach the platform API and the service addresses of the instances, and the instances must reach the Omnara API.
+  Check these paths when you host Omnara yourself or when the installation is in a private network.
+
+## Learn more
+
+* The [Omnara provider guide](https://docs.omnara.com/machines/providers/unikraft) for all pool fields.
+* The [sandboxes](/use-cases/sandboxes) use case.
+* [Scale-to-zero](/features/scale-to-zero) and its [triggers](/tutorials/scale-to-zero-triggers).
+* [Images](/platform/images) and the [`unikraft build`](/cli/unikraft/build) command.
