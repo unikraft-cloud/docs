@@ -8,12 +8,12 @@ The copy resumes with every byte of that memory: the kernel, every process, ever
 The platform rewrites a short list of things on the way in.
 Everything else stays as the source left it, and your app has to handle that.
 
-This tutorial lists what carries over, what the platform fixes for you, and what to change in your app.
+This tutorial lists what carries over, what the platform handles for you, and what to change in your app.
 The numbers come from a test app on an `x86_64` metro that reports its own state at start, at the resume, and on request.
 
 ## At a glance
 
-| What | In the copy | Platform fixes it |
+| What | In the copy | Handled by the platform |
 |------|-------------|-------------------|
 | Kernel randomness: `/dev/urandom`, `getrandom()`, version 4 UUIDs | Unique | Yes, reseeded at resume |
 | Random generators inside a running process: Python `random`, OpenSSL `RAND_bytes`, JavaScript `Math.random()` | Same sequence in every copy | No |
@@ -53,9 +53,9 @@ Randomness and IDs can't collide there, because only one instance exists.
 
 On every resume, the guest kernel runs these steps in order:
 
-1. It reseeds the kernel random number generator with fresh bytes from the host.
-1. It sets the wall clock from the host.
-1. It unblocks the write to `/uk/libukp/template_instance` and applies the copy's own network configuration: MAC address, IP address, gateway, and DNS server.
+1. **Random state:** it reseeds the kernel random number generator with fresh bytes from the host.
+1. **Clock:** it sets the wall clock from the host.
+1. **Network:** it unblocks the write to `/uk/libukp/template_instance` and applies the copy's own network configuration: MAC address, IP address, gateway, and DNS server.
 
 No step touches user space.
 The steps run shortly after the virtual CPUs start, so a thread that's busy at the resume can run for a moment with the old clock and the old random state.
@@ -88,7 +88,7 @@ JavaScript runtimes behave the same way.
 In Bun, `Math.random()`, `crypto.randomUUID()`, `crypto.getRandomValues()`, and `randomUUID()` from `node:crypto` return identical values across clones.
 `randomBytes()` and `randomUUID({ disableEntropyCache: true })` from `node:crypto` return unique ones.
 
-To fix it, reseed every generator that lives in the process after the resume.
+To give each copy its own values, reseed every generator that lives in the process after the resume.
 In the test app, these two lines make all clones diverge at once:
 
 ```python
@@ -220,12 +220,12 @@ The clock alone doesn't tell an instance whether it's the source or the copy.
 
 ## A template that copies cleanly
 
-1. Warm up before the snapshot: load code, fill read-only caches, compile.
+1. **Warm up** before the snapshot: load code, fill read-only caches, compile.
    Don't open outbound connections, and don't create keys, secrets, or IDs.
-1. Close connection pools and long-lived connections.
-1. Write `1` to `/uk/libukp/template_instance`.
+1. **Close** connection pools and long-lived connections.
+1. **Snapshot:** write `1` to `/uk/libukp/template_instance`.
    The write returns in every clone.
-1. After the write returns, reseed the generators in the process or start the workers, read the data for this instance from a ROM, open connections, and recompute deadlines.
+1. **Set up the copy** after the write returns: reseed the generators in the process or start the workers, read the data for this instance from a ROM, open connections, and recompute deadlines.
 
 Branches and checkpoints have no write to wait on.
 Run the last step from a clock watcher like the one in the previous section.
