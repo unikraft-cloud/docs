@@ -95,7 +95,7 @@ Daytona v2 has a different API, and this guide doesn't map it.
 
 A command runs as root, in `/`, with no `HOME` and none of the instance's `env`.
 E2B runs `bash -l` as `user` in `/home/user`.
-Daytona runs commands as `daytona` in the image's `WORKDIR`, or in the home directory when the image has none.
+Daytona runs commands as `daytona` in the image's `WORKDIR`, or in that user's home folder when the image has none.
 Modal takes `workdir`, `env`, and `secrets` once, when it creates the sandbox.
 Pass `cwd` and `env` with each command, and use absolute paths.
 To run a command as another user, call `su` or `runuser` in the command.
@@ -165,7 +165,7 @@ E2B keeps a paused sandbox until you delete it, so set a longer time, or `0` for
 const sandbox = await Sandbox.create({ autokill: { time_ms: 0 } });
 ```
 
-The Python SDK, the CLI, and the HTTP API set no autokill.
+The Python SDK, the CLI, and plain HTTP requests set no autokill.
 In a test, a sandbox suspended with the default disappeared five minutes later.
 One with `time_ms: 0` resumed after the same five minutes, with its files.
 
@@ -1018,16 +1018,16 @@ Three things keep a sandbox awake:
 - **An open plugin request.**
   The platform holds scale-to-zero off while a request to the plugin is in flight.
 - **The guest.**
-  `/uk/libukp/scale_to_zero_disable` holds it off from inside, for example while an agent waits for a model.
+  `/uk/libukp/scale_to_zero_disable` holds it off from inside, for example while the workload waits for a model.
   Only inbound traffic counts as activity, so outbound calls don't keep the sandbox awake by themselves.
 
 What counts as idle differs on each platform:
 
 | Platform | A sandbox pauses or stops when | Wakes on a request |
 |---|---|---|
-| E2B | The timeout runs out, whatever the sandbox does; only `set_timeout` extends it. | Only with `auto_resume: True` |
-| Daytona | No SDK call, preview request, or SSH session arrives for the interval; a background process doesn't count. | No, call `start()` |
-| Modal | No `exec` runs, no stdin write arrives, and no tunnel connection is open for `idle_timeout`; the sandbox then terminates. | No |
+| E2B | The timeout runs out, whatever the sandbox does.<br/>Only `set_timeout` extends it. | Only with `auto_resume: True` |
+| Daytona | No SDK call, preview request, or SSH session arrives for the interval.<br/>A background process doesn't count. | No, call `start()` |
+| Modal | No `exec` runs, no stdin write arrives, and no tunnel connection is open for `idle_timeout`.<br/>The sandbox then terminates. | No |
 | Unikraft Cloud | No inbound request arrives for the cooldown, and no plugin command runs. | Yes |
 
 Two cases need a change when you port:
@@ -1047,7 +1047,8 @@ A Daytona `stop` keeps the filesystem, so port it to `suspend`, or keep the data
 ## Lifetime and cleanup
 
 A running sandbox runs until you delete it.
-The source platforms also cap the lifetime: an E2B sandbox runs for 1 hour at most on the Hobby plan and 24 hours on Pro, and a Modal sandbox for 24 hours.
+The source platforms also cap the lifetime.
+An E2B sandbox runs for 1 hour at most on the Hobby plan and 24 hours on Pro, and a Modal sandbox for 24 hours.
 Unikraft Cloud has no cap, so a sandbox that your code forgets keeps running and keeps its quota.
 Choose the rule that replaces the timeout you used:
 
@@ -1113,12 +1114,12 @@ console.log(service_group?.domains?.[0]?.fqdn); // <name>.<metro>.unikraft.app
 ```
 
 The domain is public and has no token.
-The source platforms can put a token in front of a sandbox URL:
+The source platforms can put a token in front of a sandbox address:
 
 | Platform | Token |
 |---|---|
 | E2B | `allow_public_traffic: False`, then the `e2b-traffic-access-token` header (new E2B projects default to private traffic). |
-| Daytona | The `x-daytona-preview-token` header for a sandbox that isn't `public`, or a signed preview URL |
+| Daytona | The `x-daytona-preview-token` header for a sandbox that isn't `public`, or a signed preview link |
 | Modal | `create_connect_token()`, sent as a bearer token |
 
 If your clients send one of these tokens, the port is open to everyone after the move.
@@ -1212,20 +1213,20 @@ The sandbox then holds the keys.
 
 | Feature | What to do |
 |---|---|
-| E2B `run_code`, Daytona `code_run` and `code_interpreter` | Install the interpreter in the image, write the code to a file, and run it with `exec`; the plugin has no Jupyter kernel, no code context that keeps variables between calls, and no chart output. |
+| E2B `run_code`, Daytona `code_run` and `code_interpreter` | Install the interpreter in the image, write the code to a file, and run it with `exec`.<br/>The plugin has no Jupyter kernel, no code context that keeps variables between calls, and no chart output. |
 | Daytona sessions | Each command runs in its own shell, so pass `cwd` and `env`, or put the steps in one script. |
-| Run as another user (E2B `user=`, Daytona `os_user`) | Commands run as root; call `su` or `runuser` in the command. |
+| Run as another user (E2B `user=`, Daytona `os_user`) | Commands run as root.<br/>Call `su` or `runuser` in the command. |
 | File watching (E2B `watch_dir`, Modal `filesystem.watch`) | Run `inotifywait` with `start` and read its logs. |
-| Interactive terminal (E2B `pty.create`, Daytona `create_pty_session`, Modal `pty=True`) | `unikraft instance exec` and `unikraft instance shell` use a pseudo-terminal; the Go SDK has `cmd.Terminal` and streams over a WebSocket, and the JavaScript and Python SDKs have no terminal. |
-| Output callbacks in JavaScript | Poll `command.logsRaw("stdout", { offset })`; the Python SDK has `on_output` and `command.stream()`. |
+| Interactive terminal (E2B `pty.create`, Daytona `create_pty_session`, Modal `pty=True`) | `unikraft instance exec` and `unikraft instance shell` use a pseudo-terminal.<br/>The Go SDK has `cmd.Terminal` and streams over a WebSocket.<br/>The JavaScript and Python SDKs have no terminal. |
+| Output callbacks in JavaScript | Poll `command.logsRaw("stdout", { offset })`.<br/>The Python SDK has `on_output` and `command.stream()`. |
 | Signed upload and download URLs (E2B `upload_url`, Daytona `download_url`) | Send files through your own server with `writeFile` and `readFile`, or serve them from a port of the sandbox. |
-| SSH access (Daytona `create_ssh_access`) | `unikraft instance shell`; for an SSH client, run `sshd` in the image and reach it with `unikraft instance tunnel`. |
-| Git helpers (Daytona `git.*`) | Install `git` in the image, and run it with `exec`; E2B deprecated its own helpers in favor of this. |
+| SSH access (Daytona `create_ssh_access`) | `unikraft instance shell`.<br/>For an SSH client, run `sshd` in the image and reach it with `unikraft instance tunnel`. |
+| Git helpers (Daytona `git.*`) | Install `git` in the image, and run it with `exec`.<br/>E2B deprecated its own helpers the same way. |
 | Language servers (Daytona `create_lsp_server`) | Start the language server with `start`, and talk to it through `stdin` or a port. |
-| Desktop and computer use (E2B Desktop, Daytona `computer_use`) | The [noVNC plugin](/plugins/novnc) adds a desktop that a browser shows and a program drives; set a `password` in its `config`, and the desktop answers `401` without it. |
+| Desktop and computer use (E2B Desktop, Daytona `computer_use`) | The [noVNC plugin](/plugins/novnc) adds a desktop that a browser shows and a program drives.<br/>Set a `password` in its `config`, and the desktop answers `401` without it. |
 | MCP gateway (E2B `mcp=`, Daytona MCP server) | Run the MCP server as a process in the sandbox, and publish its port. |
-| Warm pools (Daytona `warm_pool`) | Clone a template for each request; a clone answered its first command after 158 ms. |
-| Resize (Daytona `resize`, E2B resizable templates) | Stop the sandbox, change `memory_mb`, and start it. `stop` loses the root filesystem, and an update of a running sandbox returned success and changed nothing; automatic vertical scaling is an enterprise preview. |
+| Warm pools (Daytona `warm_pool`) | Clone a template for each request.<br/>A clone answered its first command after 158 ms. |
+| Resize (Daytona `resize`, E2B resizable templates) | Stop the sandbox, change `memory_mb`, and start it.<br/>A stop loses the root filesystem.<br/>An update of a running sandbox returned success and changed nothing.<br/>Automatic vertical scaling is an enterprise preview. |
 | Metrics (E2B and Daytona `get_metrics`) | `sandbox.instance.metrics()`, `inst.metrics()`, and the platform's [metrics](/platform/metrics) endpoint. |
 | Lifecycle webhooks (E2B, Daytona) | Poll with `unikraft instance wait`, or read the [audit events](/platform/audit-events). |
 | Daytona archive | Keep data on a volume, and delete the sandbox. |
