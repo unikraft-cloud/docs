@@ -633,8 +633,8 @@ Notes:
 - `delete --filter` asks for confirmation.
   `--force` skips it in scripts.
 - In a terminal, `exec` and `shell` offer to attach the plugin when the sandbox doesn't have it.
-- An `exec` on a sandbox in standby took about 0.5 s, including the CLI's own start.
-- There is no flag for schedules.
+- An `exec` on a sandbox in standby took about 0.5 s, including the start of the CLI itself.
+- No flag covers schedules.
   Send the create request with `unikraft api`:
 
   ```bash
@@ -745,7 +745,7 @@ The plugin's requests:
 
 Notes:
 
-- Every field of `/fs/mkdir` and `/fs/write` is required.
+- `/fs/mkdir` and `/fs/write` need every field.
   A write without `append` fails with `400` and `missing field 'append'`.
 - `stdout`, `stderr`, and `contents` are base64, even for text.
 - `req_timeout_s` and `timeout_s` go up to 55.
@@ -1212,7 +1212,7 @@ The sandbox then holds the keys.
 
 | Feature | What to do |
 |---|---|
-| E2B `run_code`, Daytona `code_run` and `code_interpreter` | Install the interpreter in the image, write the code to a file, and run it with `exec`; there is no Jupyter kernel, no code context that keeps variables between calls, and no chart output. |
+| E2B `run_code`, Daytona `code_run` and `code_interpreter` | Install the interpreter in the image, write the code to a file, and run it with `exec`; the plugin has no Jupyter kernel, no code context that keeps variables between calls, and no chart output. |
 | Daytona sessions | Each command runs in its own shell, so pass `cwd` and `env`, or put the steps in one script. |
 | Run as another user (E2B `user=`, Daytona `os_user`) | Commands run as root; call `su` or `runuser` in the command. |
 | File watching (E2B `watch_dir`, Modal `filesystem.watch`) | Run `inotifywait` with `start` and read its logs. |
