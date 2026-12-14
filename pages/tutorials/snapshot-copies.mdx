@@ -58,7 +58,8 @@ On every resume, the guest kernel runs these steps in order:
 1. **Network:** it unblocks the write to `/uk/libukp/template_instance` and applies the copy's own network configuration: MAC address, IP address, gateway, and DNS server.
 
 No step touches user space.
-The steps run shortly after the virtual CPUs start, so a thread that's busy at the resume can run for a moment with the old clock and the old random state.
+The steps run shortly after the virtual CPUs start.
+A thread that's busy at the resume can run for a moment with the old clock and the old random state.
 Code that waits for the `template_instance` write to return, or for the wall clock to jump, runs after all three steps.
 
 :::caution
@@ -69,7 +70,7 @@ Rebuild the image to pick up the current runtime.
 
 ## Randomness
 
-The test app runs Python 3.14 with OpenSSL 3.5.
+The test app is a Python 3.14 process that uses OpenSSL 3.5 for TLS.
 "Same sequence" means each copy continues one generator from one state, so call number *n* returns the same value in every copy.
 A branch source that has made more calls is a few values ahead on the same sequence.
 
@@ -166,7 +167,8 @@ To avoid this:
 
 ## Clocks and timers
 
-The test app arms three timers at start, all due 120 seconds later: a `sleep` on the monotonic clock, a timer on the boot-time clock, and a timer on an absolute wall-clock time.
+The test app arms three timers at start, all due 120 seconds later.
+One is a `sleep` on the monotonic clock, one uses the boot-time clock, and one uses an absolute wall-clock time.
 The template snapshot happens right after start, and the clones resume 96 seconds later.
 
 | | Template clone |
@@ -225,7 +227,8 @@ The clock alone doesn't tell an instance whether it's the source or the copy.
 1. **Close** connection pools and long-lived connections.
 1. **Snapshot:** write `1` to `/uk/libukp/template_instance`.
    The write returns in every clone.
-1. **Set up the copy** after the write returns: reseed the generators in the process or start the workers, read the data for this instance from a ROM, open connections, and recompute deadlines.
+1. **Set up the copy** after the write returns: reseed the generators in the process or start the workers.
+   Then read the data for this instance from a ROM, open connections, and recompute deadlines.
 
 Branches and checkpoints have no write to wait on.
 Run the last step from a clock watcher like the one in the previous section.
