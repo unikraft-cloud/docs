@@ -115,8 +115,8 @@ If the instance fails to boot, inspect the logs and fix the command line first.
 In most broken first attempts, the issue is either a wrong executable path, a missing wrapper script, or insufficient memory.
 
 :::tip
-If the upstream image depends on a specific `WORKDIR`, verify whether absolute paths are enough.
-If not, add a small wrapper script that changes directory and then `exec`s the original command.
+The instance starts in the image's `WORKDIR`, as in Docker.
+To use another directory, set `--workdir` when you create the instance.
 :::
 
 ## Slim the root filesystem
