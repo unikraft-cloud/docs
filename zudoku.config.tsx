@@ -139,6 +139,18 @@ const config: ZudokuConfig = {
             "/features/custom-network-configuration",
             "/features/network-shield",
             "/features/annotations",
+            {
+              type: "category",
+              label: "Plugins",
+              icon: "puzzle",
+              collapsed: true,
+              items: [
+                { type: "doc", file: "plugins", label: "Overview", icon: "puzzle" },
+                "/plugins/sandbox",
+                "/plugins/novnc",
+                "/plugins/netshield",
+              ],
+            },
           ],
         },
         {
@@ -166,15 +178,18 @@ const config: ZudokuConfig = {
         },
         {
           type: "category",
-          label: "Plugins",
-          icon: "puzzle",
+          label: "Concepts",
+          icon: "lightbulb",
           collapsed: false,
           items: [
-            { type: "doc", file: "plugins", label: "Overview", icon: "puzzle" },
-            "/plugins/sandbox",
-            "/plugins/novnc",
-            "/plugins/netshield",
-            { type: "link", label: "Plugin SDK", icon: "hammer", to: "/sdks/plugin" },
+            "/concepts/registries",
+            "/concepts/remote-builds",
+            "/concepts/rootfs-formats",
+            "/concepts/rootfs-compression",
+            "/concepts/rootfs-volumes-roms",
+            "/concepts/environment-variables",
+            "/concepts/scale-to-zero-triggers",
+            "/concepts/snapshot-copies",
           ],
         },
         {
@@ -213,12 +228,6 @@ const config: ZudokuConfig = {
           items: [
             "/tutorials/docker-to-ukc",
             "/tutorials/kraftkit-to-unikraft",
-            "/tutorials/environment-variables",
-            "/tutorials/rootfs-formats",
-            "/tutorials/rootfs-compression",
-            "/tutorials/rootfs-volumes-roms",
-            "/tutorials/scale-to-zero-triggers",
-            "/tutorials/snapshot-copies",
           ],
         },
         {
@@ -385,9 +394,7 @@ const config: ZudokuConfig = {
           icon: "lightbulb",
           collapsed: false,
           items: [
-            "/cli/registries",
             "/cli/fields",
-            "/cli/remote-builds",
             "/cli/mcp",
             {
               type: "category",
@@ -682,6 +689,15 @@ const config: ZudokuConfig = {
     { from: "/integrations/karpenter", to: "/integrations/kubernetes#autoscaling-the-cluster" },
     // The Plugins overview.
     { from: "/features/plugins", to: "/plugins" },
+    // These Concepts pages used to live under CLI and Tutorials.
+    { from: "/cli/registries", to: "/concepts/registries" },
+    { from: "/cli/remote-builds", to: "/concepts/remote-builds" },
+    { from: "/tutorials/environment-variables", to: "/concepts/environment-variables" },
+    { from: "/tutorials/rootfs-formats", to: "/concepts/rootfs-formats" },
+    { from: "/tutorials/rootfs-compression", to: "/concepts/rootfs-compression" },
+    { from: "/tutorials/rootfs-volumes-roms", to: "/concepts/rootfs-volumes-roms" },
+    { from: "/tutorials/scale-to-zero-triggers", to: "/concepts/scale-to-zero-triggers" },
+    { from: "/tutorials/snapshot-copies", to: "/concepts/snapshot-copies" },
     // The SDKs used to live under Integrations.
     { from: "/integrations/sdks", to: "/sdks/overview" },
     { from: "/integrations/sdks/go", to: "/sdks/go" },

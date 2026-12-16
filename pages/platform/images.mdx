@@ -9,7 +9,7 @@ availability:
   notes:
     - target: cloud
       text: The local registry is only available on dedicated, BYOC, and on-prem installations.
-      link: /cli/registries
+      link: /concepts/registries
       linkText: Registries
     - target: cloud
       text: ARM64 hosts are part of enterprise plans. Contact support to use them.
@@ -28,7 +28,7 @@ You can choose to push an image directly to a node's local registry instead.
 This bypasses the central registry entirely.
 Skipping this extra network round trip speeds up deployments.
 It also reduces bandwidth consumption.
-Read more about this in the [registries documentation](/cli/registries).
+Read more about this in the [registries documentation](/concepts/registries).
 
 {/* vale off */}
 ## Dockerfile, Kraftfile and runtime
@@ -64,8 +64,8 @@ It defines the start command, instructs the CLI to build the root filesystem, an
 The file sets no `runtime`, so the image doesn't carry a kernel and boots on the [platform kernel](#platform-kernel).
 A `runtime` is optional and provides a base image with its own kernel, which the CLI combines with your app files during the build step.
 The CLI uses the `Dockerfile` as the source to generate the directory structure.
-When packaging these files into a root filesystem, Unikraft offers two main options: [CPIO and EROFS](/tutorials/rootfs-formats).
-The file specifies the EROFS format to create a read-only disk image, which is the [preferred format for Unikraft Cloud](/tutorials/rootfs-formats#conclusion).
+When packaging these files into a root filesystem, Unikraft offers two main options: [CPIO and EROFS](/concepts/rootfs-formats).
+The file specifies the EROFS format to create a read-only disk image, which is the [preferred format for Unikraft Cloud](/concepts/rootfs-formats#conclusion).
 For a more in depth explanation of the `Kraftfile` you can check the [reference](/kraftfile/v0.7).
 
 The `Dockerfile` itself for the app looks as follows:
@@ -460,6 +460,6 @@ For a header value that contains a comma, write `headers={"<key>":"a,b"}`.
 * The [CLI reference](/docs/cli/unikraft).
 * Unikraft Cloud's [REST API reference](/api/platform/v1).
 * [Porting an existing container app to Unikraft Cloud](/tutorials/docker-to-ukc).
-* [Tutorial](/tutorials/rootfs-volumes-roms) explaining the difference of storage media on Unikraft Cloud.
-* [Rootfs image formats](/tutorials/rootfs-formats).
-* [Rootfs image compression](/tutorials/rootfs-compression).
+* [Tutorial](/concepts/rootfs-volumes-roms) explaining the difference of storage media on Unikraft Cloud.
+* [Rootfs image formats](/concepts/rootfs-formats).
+* [Rootfs image compression](/concepts/rootfs-compression).
