@@ -811,6 +811,21 @@ const config: ZudokuConfig = {
         border-color: #ffffff1a;
         background: #ffffff0d;
       }
+
+      /* Code tab labels stay on one line, and the row scrolls when they
+         don't fit. The padding keeps the active tab's underline visible. */
+      [role="tablist"]:has(+ button) {
+        overflow-x: auto;
+        scrollbar-width: thin;
+        padding-bottom: 2px;
+        margin-bottom: -2px;
+      }
+
+      [role="tablist"]:has(+ button) > [role="tab"] {
+        flex: none;
+        white-space: nowrap;
+        padding-inline: 0.375rem;
+      }
     `,
     fonts: {
       sans: {

@@ -21,15 +21,15 @@ It provides a modern, streamlined experience for deploying and managing unikerne
 
 <CodeTabs>
 
-```bash title="1-liner (macOS & Linux)"
+```bash title="macOS & Linux"
 curl --proto '=https' --tlsv1.2 -fsSL https://unikraft.com/cli/install.sh | sh
 ```
 
-```bash title="macOS"
+```bash title="Homebrew"
 brew install unikraft/cli/unikraft
 ```
 
-```powershell title="Windows (PowerShell)"
+```powershell title="Windows"
 irm https://unikraft.com/cli/install.ps1 | iex
 ```
 
@@ -58,7 +58,7 @@ sudo apt-get update
 sudo apt-get install unikraft-cli
 ```
 
-```bash title="Fedora/RHEL/Rocky/Alma"
+```bash title="Fedora/RHEL"
 # Add the Unikraft CLI repository
 sudo tee /etc/yum.repos.d/unikraft-cli-rpm.repo <<EOF
 [unikraft-cli]
@@ -72,7 +72,7 @@ EOF
 yum install unikraft-cli
 ```
 
-```bash title="Container image"
+```bash title="Docker"
 docker run --rm \
   -e UNIKRAFT_PROFILE_ENV=true \
   -e UKC_TOKEN \
