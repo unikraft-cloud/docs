@@ -1,23 +1,33 @@
 ---
-title: Sandboxes
-navigation_icon: box
+$schema: https://holocron.so/frontmatter.json
+title: "Sandboxes"
+description: "Run untrusted code in hardware-isolated sandbox microVMs that start in milliseconds, scale to zero, branch, and get secrets from a network shield."
+icon: "lucide:box"
+prompt: |
+  Document how to run secure sandboxes for AI agents and untrusted code on Unikraft Cloud.
+  Explain the network shield, the plugin API, branches, checkpoints, autokill, and stateful scale-to-zero.
+  Show how to create a sandbox with the JavaScript SDK.
 ---
+
+import { FeatureRow, FeatureTable, FlowArrow, FlowBox, FlowDiagram, FlowStack, FlowStackItem, UseCaseCta, ValueCard, ValueCards } from "../../src/DiagramComponents";
+import { UseCaseVideo } from "../../src/UseCaseMedia";
+import { PageFooter } from "../../src/PageFooter";
 
 {/* vale off */}
 
-Securely run untrusted sandboxes in milliseconds; [scale them to zero](/features/scale-to-zero#stateful-scale-to-zero), [branch](/features/branching) or [checkpoint](/features/checkpoints) them as needed.
+Securely run untrusted sandboxes in milliseconds; [scale them to zero](../features/scale-to-zero.mdx#stateful-scale-to-zero), [branch](../features/branching.mdx) or [checkpoint](../features/checkpoints.mdx) them as needed.
 
 <ValueCards>
   <ValueCard title="Start heavy sandboxes in milliseconds" metric="cold start & scale-to-zero < 10 ms">
-    Snapshot a fully initialised environment (runtime, deps, warm caches) into a [template](/platform/instances#instance-templates) and boot each sandbox from it.
-    Idle ones cost nothing. [Scale to zero](/features/scale-to-zero#stateful-scale-to-zero) and restore statefully in ms.
+    Snapshot a fully initialised environment (runtime, deps, warm caches) into a [template](../platform/instances.mdx#instance-templates) and boot each sandbox from it.
+    Idle ones cost nothing. [Scale to zero](../features/scale-to-zero.mdx#stateful-scale-to-zero) and restore statefully in ms.
   </ValueCard>
   <ValueCard title="Genuinely secure sandboxes" metric="own kernel · secrets never enter the sandbox">
     Every sandbox is a hardware-isolated microVM with its own kernel, not a container sharing the host's.
-    Its traffic leaves through a [shield](/features/network-shield) microVM that filters egress and holds your credentials, so untrusted code can use an API without ever seeing the key.
+    Its traffic leaves through a [shield](../features/network-shield.mdx) microVM that filters egress and holds your credentials, so untrusted code can use an API without ever seeing the key.
   </ValueCard>
   <ValueCard title="Branch, checkpoint, run as many as you need" metric="branch & restore in < 10 ms · platform is built for scale">
-    One hardware-isolated microVM per task: [branch](/features/branching) a live sandbox to launch sub-agents from its exact state, or [checkpoint](/features/checkpoints) it and rewind when a path goes wrong.
+    One hardware-isolated microVM per task: [branch](../features/branching.mdx) a live sandbox to launch sub-agents from its exact state, or [checkpoint](../features/checkpoints.mdx) it and rewind when a path goes wrong.
   </ValueCard>
 </ValueCards>
 
@@ -41,8 +51,9 @@ Watch the video to see a sandbox boot in under 10 ms, scale to zero while idle, 
 
 <UseCaseVideo src="openclaw.webm" captions="openclaw.vtt" />
 
-:::tip[Create a sandbox from your own code]
-The [JavaScript SDK](/sdks/js/sandboxes) wraps the [sandbox plugin](/plugins/sandbox) in a `Sandbox` class, so a microVM is a few lines:
+<Tip title="Create a sandbox from your own code">
+
+The [JavaScript SDK](../sdks/js/sandboxes.mdx) wraps the [sandbox plugin](../plugins/sandbox.mdx) in a `Sandbox` class, so a microVM is a few lines:
 
 ```ts
 import { Sandbox } from "@unikraft/cloud";
@@ -55,8 +66,9 @@ await sandbox.writeFile("/work/input.txt", "...");
 ```
 
 Commands, standard input, signals and the filesystem are all covered.
-The [Go SDK](/sdks/go#sandboxes) and the [Python SDK](/sdks/python) also run commands in a sandbox.
-:::
+The [Go SDK](../sdks/go.mdx#sandboxes) and the [Python SDK](../sdks/python.mdx) also run commands in a sandbox.
+
+</Tip>
 
 ---
 
@@ -100,3 +112,9 @@ The platform features this use case is built on.
 </UseCaseCta>
 
 {/* vale on */}
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/use-cases/sandboxes.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

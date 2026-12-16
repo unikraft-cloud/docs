@@ -1,9 +1,15 @@
 ---
-title: Rootfses, Volumes and ROMs
-navigation_icon: square-stack
+$schema: https://holocron.so/frontmatter.json
+title: "Rootfses, Volumes and ROMs"
+description: "Compare rootfses, volumes, and ROMs on Unikraft Cloud for speed, latency, size, and persistence, and see how to create and attach each storage type."
+icon: "lucide:square-stack"
+prompt: |
+  Write a tutorial that compares the three storage types of Unikraft Cloud: rootfses, volumes, and ROMs.
+  Show how to create and attach each storage type with the unikraft CLI or the API.
+  Compare their speed, latency, storage medium, size, file system, and persistence in a table.
 ---
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "zudoku/ui/Tabs"
+import { PageFooter } from "../../src/PageFooter";
 
 Rootfses, volumes and ROMs (Read-Only Memory) are storage types that share many similarities, but have different use cases and results.
 Below, this tutorial discusses each one of them and how to use them, and then does a quick comparison between the three.
@@ -19,11 +25,11 @@ When booting, the system loads rootfs pages in memory, which incurs a small acce
 
 At the same time, because the rootfs resides in volatile memory, changes aren't persistent across reboots.
 Because of this it's best to put only essential information in there to keep the size down (1-2GB maximum), to save on boot times and on used RAM.
-For persistent storage, consider using [volumes](/platform/volumes) instead.
+For persistent storage, consider using [volumes](../platform/volumes.mdx) instead.
 
 A rootfs can be of two types: CPIO or EROFS.
 Each type has its own advantages and disadvantages, but all-around EROFS is better suited for Unikraft Cloud.
-The [rootfs formats](/tutorials/rootfs-formats) documentation page details both types.
+The [rootfs formats](./rootfs-formats.mdx) documentation page details both types.
 You can create a rootfs with the CLI for both types, for example:
 
 **CPIO**
@@ -58,16 +64,18 @@ unikraft run --metro fra \
   --image <my-org>/node-playwright-chromium:latest
 ```
 
-:::note
+<Note>
+
 `unikraft build` keeps the file owners of a `Dockerfile`, image, or tarball source, the way Docker does, so `COPY --chown` means what it says.
 Files from a directory source belong to root.
 EROFS is a read-only file system, so you can't change owners in place.
 To change them at run time, have the entrypoint copy those files to a writable path (for example, a volume) and run `chown` there.
-:::
+
+</Note>
 
 ### Volumes
 
-[Volumes](/platform/volumes) are a persistent, large storage component on Unikraft Cloud.
+[Volumes](../platform/volumes.mdx) are a persistent, large storage component on Unikraft Cloud.
 You attach volumes to stopped instances or before you create them through the [API](/api/platform/v1/volumes#create-volume).
 They're automatically mounted in the instance at the specified path either `RW` (Read-Write) or `RO` (Read-Only).
 They're backed up on SSD (Solid State Drive) disks and offer redundancy without compromising on access latency.
@@ -102,7 +110,7 @@ unikraft run --metro fra \
 
 ### ROMs
 
-[ROMs](/features/roms) are an extension of the rootfs concept and a good way to customize generic rootfses for many instances.
+[ROMs](../features/roms.mdx) are an extension of the rootfs concept and a good way to customize generic rootfses for many instances.
 They're attached on stopped instances and Unikraft Cloud can mount them automatically in the instance.
 They're read-only and there is a limit in size, and as such should contain only custom rootfs code/data.
 They're intended to be small, fast, and flexible as opposed to volumes.
@@ -129,7 +137,7 @@ unikraft build . --output <my-org>/function-hello:latest
 
 You can then specify ROMs when creating an instance:
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 
 ```bash title="unikraft"
 unikraft run --metro fra \
@@ -154,7 +162,7 @@ curl -X POST \
   }]'
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 ## Comparison
 
@@ -178,8 +186,14 @@ ROMs are a flexible way to customize rootfses, but you should also keep them sma
 
 ## Learn more
 
-* [Volumes](/platform/volumes) and how to use them.
-* [Rootfs formats](/tutorials/rootfs-formats) and how to create them.
-* [ROMs](/features/roms) and how to use them.
-* The [CLI reference](/docs/cli/unikraft).
-* The `unikraft build` [command reference](/docs/cli/unikraft/build) for building images.
+* [Volumes](../platform/volumes.mdx) and how to use them.
+* [Rootfs formats](./rootfs-formats.mdx) and how to create them.
+* [ROMs](../features/roms.mdx) and how to use them.
+* The [CLI reference](../cli/unikraft.mdx).
+* The `unikraft build` [command reference](../cli/unikraft/build.mdx) for building images.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/tutorials/rootfs-volumes-roms.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

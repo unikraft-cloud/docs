@@ -1,8 +1,14 @@
 ---
-title: Client
-description: Configure the UnikraftCloud client, its endpoints, and its transport
-navigation_icon: settings
+$schema: https://holocron.so/frontmatter.json
+title: "Client"
+description: "Configure the UnikraftCloud client, its endpoints, and its transport"
+icon: "lucide:settings"
+prompt: |
+  Document the UnikraftCloud client of the JavaScript SDK.
+  Cover the constructor options, the metro scope, the endpoints, and self-hosted and staging deployments.
 ---
+
+import { PageFooter } from "../../../src/PageFooter";
 
 The `UnikraftCloud` class is the entry point of the SDK.
 One client holds one token, one metro scope, and one transport, and every resource belongs to it.
@@ -42,7 +48,7 @@ const ukc = new UnikraftCloud({
 `metro` sets the target of operations that need exactly one metro, such as `create`.
 When you set both, `metros` wins for the scope, and `metro` stays the target.
 When you set neither, the scope is every metro that the account can reach, and the target is `fra`.
-[Metros](/sdks/js/metros) explains the scope in detail.
+[Metros](./metros.mdx) explains the scope in detail.
 
 ## Endpoints
 
@@ -118,3 +124,9 @@ If `undici` doesn't load, the SDK sends the requests without a proxy, and it log
 
 To turn this off for one client, set `proxyFromEnv: false`.
 Browsers and Deno ignore these variables.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/sdks/js/client.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

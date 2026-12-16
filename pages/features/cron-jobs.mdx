@@ -1,6 +1,8 @@
 ---
-title: Cron Jobs / Scheduled Wake-ups
-navigation_icon: clock
+$schema: https://holocron.so/frontmatter.json
+title: "Cron Jobs / Scheduled Wake-ups"
+description: "Use cron-style schedules to start, stop, delete, checkpoint, or run a command in an instance. Each schedule uses a systemd calendar expression."
+icon: "lucide:clock"
 availability:
   hosting: { cloud: true, dedicated: true, byoc: true, on-prem: true }
   plan: all
@@ -11,21 +13,49 @@ availability:
       text: There is no CLI subcommand for schedules yet. Manage them through the API, for example with the unikraft api command.
       link: /cli/unikraft/api
       linkText: unikraft api
+prompt: |
+  Document how scheduled operations start, stop, delete, checkpoint, or run a command in an instance at times from a calendar expression.
+  Cover the systemd calendar format, schedules at creation, updates to schedules, the actions, and scheduled checkpoints.
 ---
+
+import { Availability } from "../../src/Availability";
+import { PageFooter } from "../../src/PageFooter";
+
+{/* AUTO-GENERATED:AVAILABILITY-START */}
+<Visibility for="humans">
+<Availability spec={{"hosting": {"cloud": true, "dedicated": true, "byoc": true, "on-prem": true}, "plan": "all", "status": "ga", "interfaces": {"api": true, "cli": false, "sdk": false}, "notes": [{"target": "cli", "text": "There is no CLI subcommand for schedules yet. Manage them through the API, for example with the unikraft api command.", "link": "/cli/unikraft/api", "linkText": "unikraft api"}]}} />
+</Visibility>
+
+<Visibility for="agents">
+
+> **Availability**
+>
+> Available on Unikraft Cloud, dedicated hosts, BYOC and on-prem.
+>
+> Exposed by the API. Not exposed by the CLI and the SDKs yet.
+>
+> - CLI: There is no CLI subcommand for schedules yet. Manage them through the API, for example with the unikraft api command. [unikraft api](https://unikraft.com/docs/cli/unikraft/api)
+>
+> See [Hosting options](https://unikraft.com/docs/platform/hosting-options).
+
+</Visibility>
+{/* AUTO-GENERATED:AVAILABILITY-END */}
 
 Scheduled operations let you automatically start, stop, delete, checkpoint, or exec a command in instances on a calendar-based schedule.
 Each scheduled operation specifies a name, a calendar expression, and an action (`start`, `stop`, `delete`, `exec`, or `checkpoint`).
 
-:::info
-When you clone an instance from a [template](/platform/instances#instance-templates), the clone inherits its scheduled operations.
-:::
+<Info>
+
+When you clone an instance from a [template](../platform/instances.mdx#instance-templates), the clone inherits its scheduled operations.
+
+</Info>
 
 ## Calendar expression format
 
 Unikraft Cloud uses systemd calendar events (see [`systemd.time(7)`](https://www.man7.org/linux/man-pages/man7/systemd.time.7.html)).
 Calendar expressions have the following fields:
 
-```text title=""
+```text
 [WEEKDAY] [[YEAR-]MONTH-DAY] [HOUR:MINUTE[:SECOND]]
 ```
 
@@ -44,7 +74,7 @@ The expression syntax supports ranges, steps, and comma-separated lists:
 Pass `schedules` in the [create request](/api/platform/v1/instances#create-instance).
 For example, to start an instance every day at 09:00 UTC and stop it at 18:00 UTC:
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 ```bash title="unikraft"
 unikraft api /v1/instances -X POST --metro fra \
   '{
@@ -84,11 +114,11 @@ curl -X POST \
     ]
   }'
 ```
-</CodeTabs>
+</CodeGroup>
 
 To run a command inside the instance every night at midnight, use the `exec` action with an `args` array:
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 ```bash title="unikraft"
 unikraft api /v1/instances -X POST --metro fra \
   '{
@@ -120,13 +150,13 @@ curl -X POST \
     ]
   }'
 ```
-</CodeTabs>
+</CodeGroup>
 
 ## Updating schedules of an existing instance
 
 Add, set, or remove scheduled operations via [PATCH](/api/platform/v1/instances#update-instance-by-uuid):
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 ```bash title="unikraft"
 unikraft api /v1/instances/<instance-uuid> -X PATCH --metro fra \
   '{
@@ -158,11 +188,11 @@ curl -X PATCH \
     ]
   }'
 ```
-</CodeTabs>
+</CodeGroup>
 
 Add an `exec` schedule the same way, but include `args` with the command to run:
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 ```bash title="unikraft"
 unikraft api /v1/instances/<instance-uuid> -X PATCH --metro fra \
   '{
@@ -196,11 +226,11 @@ curl -X PATCH \
     ]
   }'
 ```
-</CodeTabs>
+</CodeGroup>
 
 <div style={{ marginTop: '0.8em' }} />
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 ```bash title="unikraft"
 unikraft api /v1/instances/<instance-uuid> -X PATCH --metro fra \
   '{
@@ -224,7 +254,7 @@ curl -X PATCH \
     ]
   }'
 ```
-</CodeTabs>
+</CodeGroup>
 
 ## Actions
 
@@ -234,12 +264,12 @@ curl -X PATCH \
 | `stop` | Stop the instance at the scheduled time |
 | `delete` | Delete the instance at the scheduled time |
 | `exec` | Execute a command inside the instance at the scheduled time. Requires the `args` field. |
-| `checkpoint` | Create a [checkpoint](/features/checkpoints) of the instance at the scheduled time, as described under [scheduled checkpoints](#scheduled-checkpoints) |
+| `checkpoint` | Create a [checkpoint](./checkpoints.mdx) of the instance at the scheduled time, as described under [scheduled checkpoints](#scheduled-checkpoints) |
 
 The `args` field is an array of strings specifying the command to run when using the `exec` action.
 The first element is the executable and the remaining elements are its arguments.
 
-```json title=""
+```json
 {
   "name": "daily-report",
   "when": "*-*-* 06:00:00",
@@ -253,7 +283,7 @@ No need to specify it for all other actions.
 ## Scheduled checkpoints
 
 The `checkpoint` action periodically creates restore points for an instance.
-Every occurrence creates a [checkpoint](/features/checkpoints) of the instance, the same way a call to [`POST /instances/checkpoints`](/api/platform/v1/instances) does.
+Every occurrence creates a [checkpoint](./checkpoints.mdx) of the instance, the same way a call to [`POST /instances/checkpoints`](/api/platform/v1/instances) does.
 This builds a history of restore points without an external scheduler, but it doesn't rotate older checkpoints - they persist until explicitly deleted.
 
 To checkpoint an instance every night at 03:00 UTC:
@@ -273,7 +303,7 @@ unikraft api /v1/instances -X POST --metro fra \
 ```
 
 The platform names each new checkpoint after the instance and appends a random suffix, which matches the name a checkpoint gets when you create one through the API without one.
-Find the resulting checkpoints in the instance's [checkpoint history](/features/checkpoints#checkpoint-history).
+Find the resulting checkpoints in the instance's [checkpoint history](./checkpoints.mdx#checkpoint-history).
 
 Note the following:
 
@@ -284,5 +314,11 @@ Note the following:
 
 ## Learn more
 
-* [Checkpoints](/features/checkpoints): creating, listing, and loading the restore points a `checkpoint` schedule produces.
+* [Checkpoints](./checkpoints.mdx): creating, listing, and loading the restore points a `checkpoint` schedule produces.
 * Unikraft Cloud's [REST API reference](/api/platform/v1), in particular the section on [instances](/api/platform/v1/instances).
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/features/cron-jobs.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

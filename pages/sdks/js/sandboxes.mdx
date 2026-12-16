@@ -1,11 +1,17 @@
 ---
-title: Sandboxes
-description: Run commands and move files inside a microVM with the Sandbox class
-navigation_label: Overview
-navigation_icon: box
+$schema: https://holocron.so/frontmatter.json
+title: "Sandboxes"
+description: "Run commands and move files inside a microVM with the Sandbox class"
+sidebarTitle: "Overview"
+icon: "lucide:box"
+prompt: |
+  Document the Sandbox class of the JavaScript SDK, which wraps the sandbox plugin.
+  Show how to create a sandbox, write a file, run it, and reach the instance underneath.
 ---
 
-A **sandbox** is an instance with the [sandbox plugin](/plugins/sandbox) attached: a microVM that runs the commands you give it, and that you move files in and out of.
+import { PageFooter } from "../../../src/PageFooter";
+
+A **sandbox** is an instance with the [sandbox plugin](../../plugins/sandbox.mdx) attached: a microVM that runs the commands you give it, and that you move files in and out of.
 The `Sandbox` class wraps the plugin, so you write none of that by hand.
 
 ## Your first sandbox
@@ -21,7 +27,7 @@ console.log(stdout); // hello
 
 `Sandbox.create()` reads the token from `UKC_TOKEN`.
 With nothing else set, it boots `debian-slim:latest` with 2 GiB of memory in the default metro.
-[Configuration](/sdks/js/sandboxes/configuration) lists what you can change.
+[Configuration](./sandboxes/configuration.mdx) lists what you can change.
 
 `await using` deletes the sandbox when the scope ends, even if the scope throws.
 It needs TypeScript 5.2 or newer, or a runtime with explicit resource management.
@@ -45,8 +51,8 @@ console.log(result.stdout); // hello from x86_64
 
 ## The instance underneath
 
-A sandbox is a real instance, so the whole [platform API](/sdks/js/resources) still applies to it.
-`sandbox.instance` is a [handle](/sdks/js/resources#handles) on that instance:
+A sandbox is a real instance, so the whole [platform API](./resources.mdx) still applies to it.
+`sandbox.instance` is a [handle](./resources.mdx#handles) on that instance:
 
 ```ts
 const { name, state, memory_mb } = await sandbox.instance;
@@ -77,9 +83,15 @@ await sandbox.delete();
 
 ## Next steps
 
-- [Configuration](/sdks/js/sandboxes/configuration): the image, the memory, the metro, snapshots, and your own plugin.
-- [Commands](/sdks/js/sandboxes/commands): run a command to completion, or start one and control it.
-- [Files](/sdks/js/sandboxes/files): read, write, and upload files.
-- [Existing sandboxes](/sdks/js/sandboxes/connect): reconnect from another process, and list sandboxes.
+- [Configuration](./sandboxes/configuration.mdx): the image, the memory, the metro, snapshots, and your own plugin.
+- [Commands](./sandboxes/commands.mdx): run a command to completion, or start one and control it.
+- [Files](./sandboxes/files.mdx): read, write, and upload files.
+- [Existing sandboxes](./sandboxes/connect.mdx): reconnect from another process, and list sandboxes.
 - [`examples/sandbox.ts`](https://github.com/unikraft-cloud/js-sdk/blob/HEAD/examples/sandbox.ts): a complete program.
-- [Sandboxes](/use-cases/sandboxes): what the platform underneath gives a sandbox.
+- [Sandboxes](../../use-cases/sandboxes.mdx): what the platform underneath gives a sandbox.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/sdks/js/sandboxes.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

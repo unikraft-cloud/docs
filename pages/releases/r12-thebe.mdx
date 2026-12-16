@@ -1,14 +1,24 @@
 ---
+$schema: https://holocron.so/frontmatter.json
 title: "Release 12: Thebe"
-description: Unikraft Cloud Release 12 (Thebe) release notes.
+description: "Unikraft Cloud Release 12 (Thebe) release notes."
 date: "2026-08-04"
+prompt: |
+  Write the release notes for Unikraft Cloud Release 12 (Thebe).
+  Cover GPU support, shared instance templates, image pins, strict image authorization, the image pull timeout, and image request merge control.
+  Cover the dashboard user invitations and the CNI plugin support in Kraftlet.
 ---
+
+import { PageFooter } from "../../src/PageFooter";
+
 **Released:** 2026-08-04
 
-:::note
+<Note>
+
 Read the [Release 12: Thebe announcement](https://unikraft.com/blog/thebe-12-release) on the Unikraft blog.
 Watch the [Release 12: Thebe video](https://www.youtube.com/shorts/-isk8d6wyqo) on YouTube.
-:::
+
+</Note>
 
 ---
 
@@ -52,7 +62,7 @@ GPU snapshots are on the roadmap for the next release.
 
 ### Shared instance templates
 
-[Instance templates](/features/on-demand-templates) used to be node-local: every controller had to build its own copy before cloning instances from it.
+[Instance templates](../features/on-demand-templates.mdx) used to be node-local: every controller had to build its own copy before cloning instances from it.
 You can now publish templates to a directory shared between controllers:
 
 ```sh
@@ -97,7 +107,7 @@ Two new endpoints, `POST /v1/images` and `DELETE /v1/images`, let you pull an im
 `timeout_s` lets you wait until the image is ready.
 If the platform can't pull the image, the API response contains the underlying error.
 
-[`GET /v1/images`](/platform/images) now also reports the state of each image:
+[`GET /v1/images`](../platform/images.mdx) now also reports the state of each image:
 
 ```json
 {
@@ -198,7 +208,7 @@ The instance and volume pages now show more information, making it faster to dia
 
 ### Kraftlet
 
-Kraftlet is the Unikraft Cloud [integration for Kubernetes](/integrations/kubernetes), allowing you to run microVMs as Kubernetes pods.
+Kraftlet is the Unikraft Cloud [integration for Kubernetes](../integrations/kubernetes.mdx), allowing you to run microVMs as Kubernetes pods.
 
 #### CNI plugin support
 
@@ -211,4 +221,10 @@ A separate component, `remote-cni`, allows invoking CNI plugins via a gRPC servi
 
 ---
 
-[Back to all releases](/releases)
+[Back to all releases](./index.mdx)
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/releases/r12-thebe.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

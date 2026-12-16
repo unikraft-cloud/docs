@@ -1,9 +1,16 @@
 ---
-title: Domains
-navigation_icon: globe
+$schema: https://holocron.so/frontmatter.json
+title: "Domains"
+description: "Use a custom domain for a service in place of a unikraft.app subdomain. Add a CNAME, ALIAS, ANAME, or A record at your DNS provider, then launch the app."
+icon: "lucide:globe"
+prompt: |
+  Document how to use a custom domain for a service in place of the default unikraft.app subdomain.
+  Cover the DNS records for subdomains and apex domains, and how to launch the app with the domain.
 ---
 
-When attaching a [service](/platform/services) to an instance, Unikraft Cloud exposes the instance on a subdomain of `unikraft.app` by default.
+import { PageFooter } from "../../src/PageFooter";
+
+When attaching a [service](./services.mdx) to an instance, Unikraft Cloud exposes the instance on a subdomain of `unikraft.app` by default.
 You can also use your own custom domain instead.
 
 ## Configuring your external DNS provider
@@ -18,21 +25,24 @@ Before Unikraft Cloud can launch an app, you need to ensure that you have config
   Point the record to the metro (for example, `fra.unikraft.app`).
   If the provider doesn't support these record types, add an A record pointing to the metro IP address.
 
-:::tip
+<Tip>
+
 You can find information about the Unikraft Cloud metros available to you, as well as their IP addresses, via the CLI.
 
 ```bash
 unikraft metros list
 ```
 
-:::
+</Tip>
 
-:::note
+<Note>
+
 You can have many domains for the same service.
-Unikraft Cloud also supports [wildcard domains](/platform/certificates).
+Unikraft Cloud also supports [wildcard domains](./certificates.mdx).
 Over TLS, a wildcard domain such as `*.example.com` matches one label, as its certificate does: `a.example.com`, but not `a.b.example.com`.
 Over plain HTTP on port 80, it also matches names up to five labels deep.
-:::
+
+</Note>
 
 {/* vale off */}
 [^1]: ALIAS (apex alias) and ANAME (authoritative alias) are DNS record types some providers support.
@@ -42,12 +52,12 @@ Over plain HTTP on port 80, it also matches names up to five labels deep.
 
 Assume the goal is to use NGINX as an app:
 
-```bash title=""
+```bash
 git clone https://github.com/unikraft-cloud/examples
 cd examples/nginx
 ```
 
-Log into Unikraft Cloud and select a [metro](/platform/metros) close to you.
+Log into Unikraft Cloud and select a [metro](./metros.mdx) close to you.
 This guide uses `fra` (Frankfurt, DE):
 
 ```bash
@@ -93,7 +103,7 @@ The resulting output of the deploy command should be like:
 [3m  created[23m:       just now
 ```
 
-When you issue the domain flag, Unikraft Cloud requests a new [certificate](/platform/certificates) from the public certificate authority.
+When you issue the domain flag, Unikraft Cloud requests a new [certificate](./certificates.mdx) from the public certificate authority.
 To check the validation status of the certificate, use the CLI:
 
 ```bash
@@ -108,11 +118,13 @@ fra    mydomain.com-savtl  mydomain.com  pending  just now  never
 ```
 
 {/* vale off */}
-:::caution
+<Warning>
+
 Unikraft Cloud requests a certificate from Let's Encrypt using the [ACME protocol](https://letsencrypt.org/how-it-works/).
 It can take a few seconds before issuing the certificate.
 If there are misconfigurations or DNS changes that your external DNS provider hasn't propagated yet, this can take much longer.
-:::
+
+</Warning>
 {/* vale on */}
 
 After their state changes to `valid`, check the deployment with `curl`:
@@ -121,7 +133,7 @@ After their state changes to `valid`, check the deployment with `curl`:
 curl https://mydomain.com
 ```
 
-```text title=""
+```text
 <!DOCTYPE html>
 <html>
 <head>
@@ -131,6 +143,12 @@ curl https://mydomain.com
 
 ## Learn more
 
-* The [CLI reference](/docs/cli/unikraft).
-* Unikraft Cloud's [REST API reference](/api/platform/v1), in particular the sections on [instances](/api/platform/v1/instances), [service groups](/api/platform/v1/servicegroups) and [certificates](/api/platform/v1/certificates).
-* The [certificates documentation](/platform/certificates) for more information on how to use custom certificates with your services.
+* The [CLI reference](../cli/unikraft.mdx).
+* Unikraft Cloud's [REST API reference](/api/platform/v1), in particular the sections on [instances](/api/platform/v1/instances), [service groups](/api/platform/v1/services) and [certificates](/api/platform/v1/certificates).
+* The [certificates documentation](./certificates.mdx) for more information on how to use custom certificates with your services.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/platform/domains.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

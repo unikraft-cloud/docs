@@ -1,13 +1,37 @@
 ---
-title: Network shield plugin
-navigation_icon: shield
+$schema: https://holocron.so/frontmatter.json
+title: "Network shield plugin"
+description: "Use the netshield plugin to set the policies, the secrets, the limits, and the certificate authority of a network shield in front of your sandboxes."
+icon: "lucide:shield"
 availability:
   hosting: { cloud: false, dedicated: true, byoc: true, on-prem: true }
   plan: enterprise
   status: ga
+prompt: |
+  Document the netshield plugin, the control API of a network shield, from @/apis/plugins/netshield.yaml.
+  Cover the plugin config, the certificate authority, outbound and inbound policies, secrets, limits, status, and logs.
 ---
 
-The network shield plugin, `netshield`, is the control API of the official [network shield](/features/network-shield).
+import { Availability } from "../../src/Availability";
+import { PageFooter } from "../../src/PageFooter";
+
+{/* AUTO-GENERATED:AVAILABILITY-START */}
+<Visibility for="humans">
+<Availability spec={{"hosting": {"cloud": false, "dedicated": true, "byoc": true, "on-prem": true}, "plan": "enterprise", "status": "ga"}} />
+</Visibility>
+
+<Visibility for="agents">
+
+> **Availability**
+>
+> Available on dedicated hosts, BYOC and on-prem. Not available on Unikraft Cloud.
+>
+> See [Hosting options](https://unikraft.com/docs/platform/hosting-options).
+
+</Visibility>
+{/* AUTO-GENERATED:AVAILABILITY-END */}
+
+The network shield plugin, `netshield`, is the control API of the official [network shield](../features/network-shield.mdx).
 A network shield is an instance between your sandboxes and the internet: all the network traffic of the sandboxes goes through it.
 The plugin sets what traffic the shield lets through, and what the shield adds to it:
 
@@ -32,7 +56,7 @@ Load the plugin as `plugins/netshield:latest` when you create the shield:
 }
 ```
 
-The [relay example](/features/network-shield#relay) creates a shield with this plugin, and a sandbox behind the shield.
+The [relay example](../features/network-shield.mdx#relay) creates a shield with this plugin, and a sandbox behind the shield.
 The shield also needs a [certificate authority](#certificate-authority), and more than the default 128 MB of memory.
 
 The plugin takes these keys in `config`, all optional:
@@ -45,14 +69,14 @@ The plugin takes these keys in `config`, all optional:
 
 The plugin ignores a key that it doesn't know and a value that isn't valid, and logs a warning.
 
-Send requests to the plugin through the [plugin endpoint](/plugins#how-it-works) of the shield, for example with [`unikraft api`](/cli/unikraft/api):
+Send requests to the plugin through the [plugin endpoint](../plugins.mdx#how-it-works) of the shield, for example with [`unikraft api`](../cli/unikraft/api.mdx):
 
 ```bash
 unikraft api /v1/instances/<shield-uuid>/plugins/netshield/status --metro fra
 ```
 
 The plugin has no authentication of its own.
-The platform [authorizes each request](/plugins#authorization) before the plugin gets it.
+The platform [authorizes each request](../plugins.mdx#authorization) before the plugin gets it.
 
 ## Certificate authority
 
@@ -87,8 +111,8 @@ Every sandbox behind the shield has to trust `ca.crt`.
 Otherwise, its connections through an `https` policy fail with a certificate error.
 
 On Debian and Ubuntu, `update-ca-certificates` adds every file under `/usr/local/share/ca-certificates/`, in subdirectories too, whose name ends in `.crt` to the system trust store.
-You can put the certificate there without rebuilding the image, with an [inline ROM](/features/roms#inline-roms) that you add to the sandbox when you create it.
-The [relay example](/features/network-shield#relay) puts it at `/usr/local/share/ca-certificates/shield/ca.crt` in the official Debian image.
+You can put the certificate there without rebuilding the image, with an [inline ROM](../features/roms.mdx#inline-roms) that you add to the sandbox when you create it.
+The [relay example](../features/network-shield.mdx#relay) puts it at `/usr/local/share/ca-certificates/shield/ca.crt` in the official Debian image.
 Then, in the sandbox, install the `ca-certificates` package, which runs `update-ca-certificates`.
 In an image that already has the package, run `update-ca-certificates` yourself.
 
@@ -185,7 +209,7 @@ The next request of a sandbox uses the new policies.
 ### Inbound policies
 
 The shield also drops traffic from the platform to a sandbox behind it.
-This traffic includes the requests to the plugins of the sandbox, such as the [sandbox plugin](/plugins/sandbox), and the connections to its published [services](/platform/services).
+This traffic includes the requests to the plugins of the sandbox, such as the [sandbox plugin](./sandbox.mdx), and the connections to its published [services](../platform/services.mdx).
 An inbound policy opens ports on a sandbox to the platform.
 It names the sandbox by its private name, `<name>.internal`, so send it after you create the sandbox.
 
@@ -333,8 +357,14 @@ Replace the shield instance.
 
 ## Learn more
 
-* [Network shield and relay](/features/network-shield): how traffic goes through a shield, with a full example.
+* [Network shield and relay](../features/network-shield.mdx): how traffic goes through a shield, with a full example.
 * [Network shield plugin API reference](/api/plugins/netshield): every request of the plugin, with all its fields.
-* [Plugins](/plugins): how plugins load, and how the platform authorizes requests to them.
-* [Sandboxes](/use-cases/sandboxes): run untrusted code in a hardware-isolated microVM.
-* [Kubernetes](/integrations/kubernetes#egress-filtering-with-a-network-shield): a shield for each Pod on a Kraftlet node.
+* [Plugins](../plugins.mdx): how plugins load, and how the platform authorizes requests to them.
+* [Sandboxes](../use-cases/sandboxes.mdx): run untrusted code in a hardware-isolated microVM.
+* [Kubernetes](../integrations/kubernetes.mdx#egress-filtering-with-a-network-shield): a shield for each Pod on a Kraftlet node.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/plugins/netshield.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

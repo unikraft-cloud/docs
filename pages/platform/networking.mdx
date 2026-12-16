@@ -1,7 +1,14 @@
 ---
-title: Networking
-navigation_icon: network
+$schema: https://holocron.so/frontmatter.json
+title: "Networking"
+description: "Instances of one account reach each other over a private network by private IP or FQDN. Traffic to a public FQDN goes through the TLS load balancer."
+icon: "lucide:network"
+prompt: |
+  Document the two ways that instances communicate: internal traffic over the private network, and external traffic through the public load balancer.
+  Explain when to use each path, and how the public FQDN uses TLS and the load balancer.
 ---
+
+import { PageFooter } from "../../src/PageFooter";
 
 The platform separates Unikraft Cloud instances on a per-user level.
 This means that all instances within a user's scope can "see" each other on the private internal network and communicate with each other.
@@ -15,7 +22,7 @@ This means that an entirely different code path resolves the connection, and als
 
 External communication refers to every request going over the public FQDN of an instance.
 This means that the request goes through the external load balancer, and as such, TLS encryption is mandatory.
-This also means that the instance will be load balanced with all other public instances behind the same [service](/features/load-balancing).
+This also means that the instance will be load balanced with all other public instances behind the same [service](../features/load-balancing.mdx).
 The request will do a round trip from the client through the load balancer and to the instance.
 This communication is best suited for frontend-to-service communication, public APIs, web services, and more.
 
@@ -27,9 +34,11 @@ This also means that the system won't encrypt the connection by default.
 This communication is best suited for service-to-service communication, microservices, databases, caches, and more.
 For example, you wouldn't want to expose your database publicly, but you would want your app to be able to connect to it internally.
 
-:::tip
+<Tip>
+
 Even when using internal communication, scale-to-zero triggers will still work as expected, and your instances will scale down to zero when not in use.
-:::
+
+</Tip>
 
 Every instance, by default, receives a private IP and a private FQDN (of the format `<instance-name>.internal`).
 You can see the private IP of your instance by grabbing its details:
@@ -54,18 +63,26 @@ Show it as `private-fqdn` with `-o long`, or select it with `-f`:
 unikraft instance list -f name,private-fqdn
 ```
 
-Check out this [guide](/guides/httpserver-flask-redis) for an example of how to use internal communication to connect a Flask app to a Redis instance, without exposing the latter to the internet.
+Check out this [guide](../guides/httpserver-flask-redis.mdx) for an example of how to use internal communication to connect a Flask app to a Redis instance, without exposing the latter to the internet.
 
-:::tip
-When you use the [`unikraft instances tunnel`](/cli/unikraft/instances/tunnel) command to connect to your instances, the command uses the internal network to reach your instance.
+<Tip>
+
+When you use the [`unikraft instances tunnel`](../cli/unikraft/instances/tunnel.mdx) command to connect to your instances, the command uses the internal network to reach your instance.
 The command creates a public-facing instance that tunnels your requests to the private instance over the internal network.
 This is a good way to keep your instances private while still being able to access them from your local machine.
-:::
+
+</Tip>
 
 ## Learn more
 
-* [Load balancing](/features/load-balancing) of services.
-* [Platform services](/platform/services) and how they work.
-* [Scale to zero triggers](/tutorials/scale-to-zero-triggers) for automatic instance scaling.
-* Deploy a [Go HTTP server with Redis](/guides/httpserver-go1.22-redis) using internal communication.
-* The [CLI reference](/docs/cli/unikraft).
+* [Load balancing](../features/load-balancing.mdx) of services.
+* [Platform services](./services.mdx) and how they work.
+* [Scale to zero triggers](../tutorials/scale-to-zero-triggers.mdx) for automatic instance scaling.
+* Deploy a [Go HTTP server with Redis](../guides/httpserver-go1.22-redis.mdx) using internal communication.
+* The [CLI reference](../cli/unikraft.mdx).
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/platform/networking.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

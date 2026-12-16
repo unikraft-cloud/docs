@@ -1,6 +1,8 @@
 ---
-title: Images
-navigation_icon: package
+$schema: https://holocron.so/frontmatter.json
+title: "Images"
+description: "Build an image from a Dockerfile, deploy it with a Kraftfile, and push it to the central or a local registry. Select the architecture and the pull policy."
+icon: "lucide:package"
 availability:
   hosting: { cloud: differs, dedicated: true, byoc: true, on-prem: true }
   plan: all
@@ -13,9 +15,36 @@ availability:
       linkText: Registries
     - target: cloud
       text: ARM64 hosts are part of enterprise plans. Contact support to use them.
-      link: mailto:support@unikraft.com
+      link: "mailto:support@unikraft.com"
       linkText: support@unikraft.com
+prompt: |
+  Document how to build images from a Dockerfile and a Kraftfile, and push them to the central registry or the local registry of a node.
+  Cover the root filesystem, the platform kernel, architectures, example workflows, and the pull policy and fetch headers.
 ---
+
+import { Availability } from "../../src/Availability";
+import { PageFooter } from "../../src/PageFooter";
+
+{/* AUTO-GENERATED:AVAILABILITY-START */}
+<Visibility for="humans">
+<Availability spec={{"hosting": {"cloud": "differs", "dedicated": true, "byoc": true, "on-prem": true}, "plan": "all", "status": "ga", "interfaces": {"api": true, "cli": true, "sdk": true}, "notes": [{"target": "cloud", "text": "The local registry is only available on dedicated, BYOC, and on-prem installations.", "link": "/cli/registries", "linkText": "Registries"}, {"target": "cloud", "text": "ARM64 hosts are part of enterprise plans. Contact support to use them.", "link": "mailto:support@unikraft.com", "linkText": "support@unikraft.com"}]}} />
+</Visibility>
+
+<Visibility for="agents">
+
+> **Availability**
+>
+> Available on Unikraft Cloud (with differences, see the notes), dedicated hosts, BYOC and on-prem.
+>
+> Exposed by the API, the CLI and the SDKs.
+>
+> - Unikraft Cloud: The local registry is only available on dedicated, BYOC, and on-prem installations. [Registries](https://unikraft.com/docs/cli/registries)
+> - Unikraft Cloud: ARM64 hosts are part of enterprise plans. Contact support to use them. [support@unikraft.com](mailto:support@unikraft.com)
+>
+> See [Hosting options](https://unikraft.com/docs/platform/hosting-options).
+
+</Visibility>
+{/* AUTO-GENERATED:AVAILABILITY-END */}
 
 Unikraft Cloud uses a **registry** to store images used to instantiate apps.
 At a high level, you use the CLI to build and push an image to the registry, and then ask the controller to start an app from it.
@@ -28,7 +57,7 @@ You can choose to push an image directly to a node's local registry instead.
 This bypasses the central registry entirely.
 Skipping this extra network round trip speeds up deployments.
 It also reduces bandwidth consumption.
-Read more about this in the [registries documentation](/cli/registries).
+Read more about this in the [registries documentation](../cli/registries.mdx).
 
 {/* vale off */}
 ## Dockerfile, Kraftfile and runtime
@@ -64,9 +93,9 @@ It defines the start command, instructs the CLI to build the root filesystem, an
 The file sets no `runtime`, so the image doesn't carry a kernel and boots on the [platform kernel](#platform-kernel).
 A `runtime` is optional and provides a base image with its own kernel, which the CLI combines with your app files during the build step.
 The CLI uses the `Dockerfile` as the source to generate the directory structure.
-When packaging these files into a root filesystem, Unikraft offers two main options: [CPIO and EROFS](/tutorials/rootfs-formats).
-The file specifies the EROFS format to create a read-only disk image, which is the [preferred format for Unikraft Cloud](/tutorials/rootfs-formats#conclusion).
-For a more in depth explanation of the `Kraftfile` you can check the [reference](/kraftfile/v0.7).
+When packaging these files into a root filesystem, Unikraft offers two main options: [CPIO and EROFS](../tutorials/rootfs-formats.mdx).
+The file specifies the EROFS format to create a read-only disk image, which is the [preferred format for Unikraft Cloud](../tutorials/rootfs-formats.mdx#conclusion).
+For a more in depth explanation of the `Kraftfile` you can check the [reference](../kraftfile/v0.7.md).
 
 The `Dockerfile` itself for the app looks as follows:
 
@@ -90,13 +119,15 @@ It moves these exact files into the empty environment.
 Finally, the builder copies your app script into the container.
 To add your app's code to the build, change the `COPY` commands as needed.
 
-All [guides](/guides/overview) on Unikraft Cloud, and the [examples](https://github.com/unikraft-cloud/examples) they rely on underneath come with `Kraftfile`s and `Dockerfile`s for you to get started.
+All [guides](../guides/overview.mdx) on Unikraft Cloud, and the [examples](https://github.com/unikraft-cloud/examples) they rely on underneath come with `Kraftfile`s and `Dockerfile`s for you to get started.
 
-:::tip
+<Tip>
+
 You can also try a standard base image (for example, `FROM python:alpine`).
-This is a good start for [porting existing Dockerfiles to Unikraft Cloud](/tutorials/docker-to-ukc).
+This is a good start for [porting existing Dockerfiles to Unikraft Cloud](../tutorials/docker-to-ukc.mdx).
 Be aware that this choice may increase image size, memory use, and boot time.
-:::
+
+</Tip>
 
 
 ### Root filesystem from an existing image
@@ -128,7 +159,7 @@ Note the following:
 - The path has to be a registry reference, and the image has to provide the platform you build for.
 - A container image still needs a BuildKit builder to flatten its layers.
 
-See the [Kraftfile reference](/kraftfile/v0.7) for the other source types.
+See the [Kraftfile reference](../kraftfile/v0.7.md) for the other source types.
 
 ## Platform kernel
 
@@ -142,7 +173,7 @@ A kernel-less image runs only in metros that have a platform kernel installed.
 Images that do ship a kernel keep working exactly as before.
 
 The platform kernel runs `micro` instances only.
-A kernel-less image can't run as a `full` instance, which [GPU instances](/platform/instances#gpus) require.
+A kernel-less image can't run as a `full` instance, which [GPU instances](./instances.mdx#gpus) require.
 To run as `full`, the image needs a kernel of its own built for full VMs.
 
 This decouples the guest kernel from your app.
@@ -151,7 +182,7 @@ You no longer rebuild and re-push every image to pick one up.
 Images also get smaller, which shortens image pull times.
 
 A new kernel on the node applies to the next instance that starts.
-Running instances keep the kernel they booted with until they fully shut down, and an instance resuming from a [snapshot](/features/snapshots) always boots the kernel that snapshot captured.
+Running instances keep the kernel they booted with until they fully shut down, and an instance resuming from a [snapshot](../features/snapshots.mdx) always boots the kernel that snapshot captured.
 
 ### Build from a `Dockerfile`
 
@@ -201,12 +232,14 @@ How the build resolves architectures depends on what the `Kraftfile` declares:
 |-------------|--------------------|
 | `runtime` with no `targets` or `--arch` | `x86_64` only, even when the runtime provides more. |
 | `runtime` with `targets` or `--arch` | Only the architectures listed in both `targets` and `--arch`, which must be ones the runtime provides. |
-| No `runtime`, as for a kernel-less image or [`roms`](/features/roms) | Only the architectures listed in both `targets` and `--arch`, and the build fails when you supply neither. |
+| No `runtime`, as for a kernel-less image or [`roms`](../features/roms.mdx) | Only the architectures listed in both `targets` and `--arch`, and the build fails when you supply neither. |
 
-:::caution
+<Warning>
+
 Multi-platform builds need a correctly configured BuildKit builder on the host.
 Learn more [here](https://docs.docker.com/build/building/multi-platform/)
-:::
+
+</Warning>
 
 ### Local outputs
 
@@ -217,7 +250,7 @@ A local path starts with `./`, `../`, or `/`, and the build saves the image ther
 unikraft build . --arch x86_64 -o ./app.tar
 ```
 
-```text title=""
+```text
 │ saved image output=oci-archive://./app.tar
 ```
 
@@ -225,14 +258,16 @@ The build prints where the image went.
 Add the `oci-archive://` or `oci-layout://` prefix to make the choice explicit.
 The same rule applies to `image get`, `image delete`, and `image copy`.
 
-:::caution
+<Warning>
+
 An output such as `app.tar` or `dist/` is an image reference, so the build pushes it to the registry instead of writing it locally.
 Add `./` to keep writing to a local path.
-:::
+
+</Warning>
 
 ## Example workflows
 
-This guide uses a Python [app](/guides/httpserver-python3.12) as an example to show three workflows:
+This guide uses a Python [app](../guides/httpserver-python3.12.mdx) as an example to show three workflows:
 
 1. How to create an image and launch an instance from it.
 2. How to create an image and launch many instances from it.
@@ -300,9 +335,11 @@ unikraft images rm <my-org>/httpserver-python312:latest
 
 Use the full `<my-org>/<name>` reference: a bare name such as `httpserver-python312` resolves to the `official/` namespace, not to your images.
 
-:::note
+<Note>
+
 There may be a delay of a few minutes between removing an image from the registry and the image list reflecting the change.
-:::
+
+</Note>
 
 ### Create an image and many instances from it
 
@@ -405,14 +442,16 @@ unikraft run --metro fra \
   --image <my-org>/httpserver-python312@sha256:1b815914eb568a06ca4bbfdfb7d6cf484a9e9a0947ba8e0e0f1664d972a25bca
 ```
 
-:::note
+<Note>
+
 Pinning the digest is optional.
 Providing the exact hash guarantees you deploy the exact same immutable image every time.
 This prevents unexpected behavior if a developer overwrites a standard tag like latest.
 If you omit the digest and the tag, the CLI uses the tag `latest`, and the platform gets the newest image of `latest` for each new instance.
 With another tag, a node that already has an image for that tag uses it.
 To get the newest image of such a tag, give `--pull-policy always`, as [Pull policy and fetch headers](#pull-policy-and-fetch-headers) describes.
-:::
+
+</Note>
 
 You now have a new instance created from the existing image.
 
@@ -437,7 +476,7 @@ In the API, give the image as an object instead of a reference string:
 
 Without a pull policy, the platform uses `always` for the tag `latest`, and `if_not_present` for all other tags.
 
-The image of an instance, a [ROM](/features/roms), and a [plugin](/plugins) all accept this object.
+The image of an instance, a [ROM](../features/roms.mdx), and a [plugin](../plugins.mdx) all accept this object.
 The CLI sets the same fields with these options:
 
 | Where | Pull policy | Headers |
@@ -457,9 +496,15 @@ For a header value that contains a comma, write `headers={"<key>":"a,b"}`.
 
 ## Learn more
 
-* The [CLI reference](/docs/cli/unikraft).
+* The [CLI reference](../cli/unikraft.mdx).
 * Unikraft Cloud's [REST API reference](/api/platform/v1).
-* [Porting an existing container app to Unikraft Cloud](/tutorials/docker-to-ukc).
-* [Tutorial](/tutorials/rootfs-volumes-roms) explaining the difference of storage media on Unikraft Cloud.
-* [Rootfs image formats](/tutorials/rootfs-formats).
-* [Rootfs image compression](/tutorials/rootfs-compression).
+* [Porting an existing container app to Unikraft Cloud](../tutorials/docker-to-ukc.mdx).
+* [Tutorial](../tutorials/rootfs-volumes-roms.mdx) explaining the difference of storage media on Unikraft Cloud.
+* [Rootfs image formats](../tutorials/rootfs-formats.mdx).
+* [Rootfs image compression](../tutorials/rootfs-compression.mdx).
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/platform/images.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

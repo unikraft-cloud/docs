@@ -3,11 +3,12 @@
 !.vale/styles/Unikraft/*
 !.vale/styles/config/vocabularies/Unikraft/accept.txt
 
-# Node/Zudoku
+# Node
 /node_modules
 /.pnp
 .pnp.*
 .yarn/*
+.pnpm-store/
 !.yarn/patches
 !.yarn/plugins
 !.yarn/releases
@@ -15,10 +16,6 @@
 
 # testing
 /coverage
-
-# zudoku
-/dist/
-/.zudoku/
 
 # misc
 .DS_Store
@@ -44,3 +41,5 @@ apis/platform.yaml
 build.log
 .examples/
 public/releases/rss.xml
+src/generated/
+pages/api/

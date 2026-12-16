@@ -1,8 +1,14 @@
 ---
-title: Commands
-description: Run commands inside a sandbox, wait for them, and read their output
-navigation_icon: terminal
+$schema: https://holocron.so/frontmatter.json
+title: "Commands"
+description: "Run commands inside a sandbox, wait for them, and read their output"
+icon: "lucide:terminal"
+prompt: |
+  Document how to run commands in a sandbox with the JavaScript SDK.
+  Cover exec, the working directory, the environment, the wait limit, and commands that you start and control.
 ---
+
+import { PageFooter } from "../../../../src/PageFooter";
 
 A sandbox runs commands in two ways.
 `exec` runs a command to completion and returns its output.
@@ -111,3 +117,9 @@ console.log(new TextDecoder().decode(tail));
 
 Every method on `Command`, except `wait`, is exactly one request, so you can see what a step costs.
 See [`Command`](https://github.com/unikraft-cloud/js-sdk/blob/HEAD/src/resources/sandboxes/command.ts) and [`ExecOptions`](https://github.com/unikraft-cloud/js-sdk/blob/HEAD/src/resources/sandboxes/types.ts) in the source for the complete list.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/sdks/js/sandboxes/commands.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

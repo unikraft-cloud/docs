@@ -1,6 +1,8 @@
 ---
-title: noVNC plugin
-navigation_icon: screen-share
+$schema: https://holocron.so/frontmatter.json
+title: "noVNC plugin"
+description: "Add a virtual desktop to any instance with the noVNC plugin. Open the desktop in a browser, protect it with a password, and control it through an API."
+icon: "lucide:screen-share"
 availability:
   hosting: { cloud: true, dedicated: true, byoc: true, on-prem: true }
   plan: enterprise
@@ -8,9 +10,35 @@ availability:
   since: 16
   notes:
     - text: Plugins are part of enterprise plans. Contact support to enable them for your account.
-      link: mailto:support@unikraft.com
+      link: "mailto:support@unikraft.com"
       linkText: support@unikraft.com
+prompt: |
+  Document the noVNC plugin, which adds a virtual desktop to an instance, from @/apis/plugins/novnc.yaml.
+  Cover the plugin config, the password, browser access, and the API that controls the screen, the pointer, and the keyboard.
 ---
+
+import { Availability } from "../../src/Availability";
+import { PageFooter } from "../../src/PageFooter";
+
+{/* AUTO-GENERATED:AVAILABILITY-START */}
+<Visibility for="humans">
+<Availability spec={{"hosting": {"cloud": true, "dedicated": true, "byoc": true, "on-prem": true}, "plan": "enterprise", "status": "ga", "since": {"number": 16, "name": "Praxidike", "href": "/releases/r16-praxidike"}, "notes": [{"text": "Plugins are part of enterprise plans. Contact support to enable them for your account.", "link": "mailto:support@unikraft.com", "linkText": "support@unikraft.com"}]}} />
+</Visibility>
+
+<Visibility for="agents">
+
+> **Availability**
+>
+> Available on Unikraft Cloud (enterprise plan), dedicated hosts, BYOC and on-prem.
+>
+> Introduced in [Release 16: Praxidike](https://unikraft.com/docs/releases/r16-praxidike).
+>
+> - Plugins are part of enterprise plans. Contact support to enable them for your account. [support@unikraft.com](mailto:support@unikraft.com)
+>
+> See [Hosting options](https://unikraft.com/docs/platform/hosting-options).
+
+</Visibility>
+{/* AUTO-GENERATED:AVAILABILITY-END */}
 
 The noVNC plugin adds a virtual desktop to an instance.
 You use the desktop in a browser through [noVNC](https://novnc.com), and a program drives it through the plugin endpoint.
@@ -21,7 +49,7 @@ The plugin brings its own root filesystem for the desktop, so the image of the i
 | `plugins/novnc:latest` | A desktop with a terminal, approximately 210 MiB. |
 | `plugins/novnc:firefox-latest` | A desktop with a terminal and the Extended Support Release of Firefox, approximately 510 MiB, for an instance with at least 2 GiB of memory. |
 
-The plugin serves the desktop on the destination port of its first [plugin service](/plugins#plugin-services):
+The plugin serves the desktop on the destination port of its first [plugin service](../plugins.mdx#plugin-services):
 
 ```bash
 unikraft api /v1/instances --metro fra \
@@ -44,12 +72,14 @@ unikraft api /v1/instances --metro fra \
 ```
 
 Open `https://novnc-<uuid>.api.fra.unikraft.cloud/` in a browser, and log in with the user `novnc` and the `password` of the configuration.
-With stateful [scale-to-zero](/features/scale-to-zero), the instance sleeps while nobody uses the desktop, and wakes with its windows still open.
+With stateful [scale-to-zero](../features/scale-to-zero.mdx), the instance sleeps while nobody uses the desktop, and wakes with its windows still open.
 
-:::caution
+<Warning>
+
 Always set a `password`.
 Without one, anyone who knows the address can control the desktop.
-:::
+
+</Warning>
 
 The plugin takes these keys in `config`, all optional:
 
@@ -101,7 +131,13 @@ unikraft api /v1/instances/<uuid>/plugins/novnc/screen -X PUT --metro fra \
 
 ## Learn more
 
-* [Plugins](/plugins): how plugins load, and how plugin services work.
+* [Plugins](../plugins.mdx): how plugins load, and how plugin services work.
 * [noVNC plugin API reference](/api/plugins/novnc): every request of the plugin.
-* [Remote desktops](/use-cases/remote-desktops): run a desktop on Unikraft Cloud.
-* [Scale-to-zero](/features/scale-to-zero): how an idle desktop sleeps and wakes.
+* [Remote desktops](../use-cases/remote-desktops.mdx): run a desktop on Unikraft Cloud.
+* [Scale-to-zero](../features/scale-to-zero.mdx): how an idle desktop sleeps and wakes.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/plugins/novnc.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

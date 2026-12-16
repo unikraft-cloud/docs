@@ -1,7 +1,17 @@
 ---
+$schema: https://holocron.so/frontmatter.json
 title: "Headless & Headful Browsers"
-navigation_icon: app-window
+description: "Run headless or headful browsers in disposable microVMs that start in milliseconds from a template, with a ROM for each session and GPU support."
+icon: "lucide:app-window"
+prompt: |
+  Document how to run headless and headful browsers as microVMs on Unikraft Cloud.
+  Explain how templates, ROMs, and GPU support make each browser session fast and different.
+  Cover branches, the network shield, and autokill.
 ---
+
+import { FeatureRow, FeatureTable, FlowArrow, FlowBox, FlowDiagram, FlowStack, FlowStackItem, UseCaseCta, ValueCard, ValueCards } from "../../src/DiagramComponents";
+import { UseCaseVideo } from "../../src/UseCaseMedia";
+import { PageFooter } from "../../src/PageFooter";
 
 {/* vale off */}
 
@@ -10,14 +20,14 @@ Give every session, scrape or screenshot its own disposable browser microVM (hea
 <ValueCards>
   <ValueCard title="Start heavy browsers in milliseconds" metric="cold start < 10 ms">
     Bring any browser you like; the platform is browser-agnostic.
-    Its long startup happens once: snapshot the initialised browser into a [template](/platform/instances#instance-templates) and boot every session from there.
+    Its long startup happens once: snapshot the initialised browser into a [template](../platform/instances.mdx#instance-templates) and boot every session from there.
   </ValueCard>
   <ValueCard title="Fast to start and still customizable" metric="templates + ROMs, no rebuild">
     Templates alone would give you identical browsers.
-    A [ROM](/features/roms) mounted at boot carries that session's own profile, cookies, proxy or script, so one warm template serves many distinct sessions.
+    A [ROM](../features/roms.mdx) mounted at boot carries that session's own profile, cookies, proxy or script, so one warm template serves many distinct sessions.
   </ValueCard>
   <ValueCard title="Headful sessions, GPU-accelerated" metric="GPU rendering">
-    Run browsers with a real display and [GPU](/platform/instances#gpus)-backed rendering (for video, WebGL and canvas-heavy pages that a headless, software-rendered browser can't handle).
+    Run browsers with a real display and [GPU](../platform/instances.mdx#gpus)-backed rendering (for video, WebGL and canvas-heavy pages that a headless, software-rendered browser can't handle).
   </ValueCard>
 </ValueCards>
 
@@ -83,3 +93,9 @@ The platform features this use case is built on.
 </UseCaseCta>
 
 {/* vale on */}
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/use-cases/headless-browsers.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

@@ -1,31 +1,30 @@
 ---
-title: Tagging
-navigation_icon: tag
+$schema: https://holocron.so/frontmatter.json
+title: "Tagging"
+description: "Attach tags to instances, volumes, and their templates to organize resources. See the tag format and limits, and add, remove, or filter by tags."
+icon: "lucide:tag"
+prompt: |
+  Document how tags label instances, volumes, instance templates, and volume templates.
+  Cover the tag format and limits, and how to add tags, remove tags, and filter resources by tag.
 ---
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "zudoku/ui/Tabs"
+import { PageFooter } from "../../src/PageFooter";
 
 Tags are labels that you can attach to instances, volumes, instance templates, and volume templates to organize and filter your resources.
-Don't confuse them with [image](/platform/images) tags which serve a different purpose.
+Don't confuse them with [image](./images.mdx) tags which serve a different purpose.
 
 ## Tag format
 
 Tags can be up to 256 characters long and may contain alphanumeric characters plus `-`, `+`, `_`, `.`, `:`, and `=`.
-Each resource ([instance](/platform/instances), [volume](/platform/volumes), [instance template](/platform/instances#instance-templates), [volume template](/platform/volumes#volume-templates)) can have up to 16 tags.
+Each resource ([instance](./instances.mdx), [volume](./volumes.mdx), [instance template](./instances.mdx#instance-templates), [volume template](./volumes.mdx#volume-templates)) can have up to 16 tags.
 
 ## Adding tags
 
 Add tags to a resource at creation time:
 
-<Tabs defaultValue="instance">
-  <TabsList>
-    <TabsTrigger value="instance">Instance</TabsTrigger>
-    <TabsTrigger value="instance-tpl">Instance Template</TabsTrigger>
-    <TabsTrigger value="volume">Volume</TabsTrigger>
-    <TabsTrigger value="volume-tpl">Volume Template</TabsTrigger>
-  </TabsList>
-  <TabsContent value="instance">
-  <CodeTabs syncKey="cli">
+<Tabs>
+  <Tab title="Instance">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft instance create \
   --metro fra \
@@ -45,13 +44,13 @@ curl -X POST \
     "tags": ["production", "customer_A"]
   }'
 ```
-  </CodeTabs>
-  </TabsContent>
-  <TabsContent value="instance-tpl">
+  </CodeGroup>
+  </Tab>
+  <Tab title="Instance Template">
 Converting an instance relabels it in place, so the template keeps the instance's tags.
 Tag the instance first, then convert it:
 
-  <CodeTabs syncKey="cli">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft instance template create <instance-name>
 ```
@@ -64,10 +63,10 @@ curl -X POST \
     "name": "<instance-name>"
   }'
 ```
-  </CodeTabs>
-  </TabsContent>
-  <TabsContent value="volume">
-  <CodeTabs syncKey="cli">
+  </CodeGroup>
+  </Tab>
+  <Tab title="Volume">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft volume create \
   --metro fra \
@@ -85,13 +84,13 @@ curl -X POST \
     "tags": ["production", "customer_A"]
   }'
 ```
-  </CodeTabs>
-  </TabsContent>
-  <TabsContent value="volume-tpl">
+  </CodeGroup>
+  </Tab>
+  <Tab title="Volume Template">
 Converting a volume relabels it in place, so the template keeps the volume's tags.
 Tag the volume first, then convert it:
 
-  <CodeTabs syncKey="cli">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft volume template create <volume-name>
 ```
@@ -104,21 +103,15 @@ curl -X POST \
     "name": "<volume-name>"
   }'
 ```
-  </CodeTabs>
-  </TabsContent>
+  </CodeGroup>
+  </Tab>
 </Tabs>
 
 Add tags to an existing resource (`"op": "set"` will replace all existing tags):
 
-<Tabs defaultValue="instance">
-  <TabsList>
-    <TabsTrigger value="instance">Instance</TabsTrigger>
-    <TabsTrigger value="instance-tpl">Instance Template</TabsTrigger>
-    <TabsTrigger value="volume">Volume</TabsTrigger>
-    <TabsTrigger value="volume-tpl">Volume Template</TabsTrigger>
-  </TabsList>
-  <TabsContent value="instance">
-  <CodeTabs syncKey="cli">
+<Tabs>
+  <Tab title="Instance">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft instance edit <instance-name> \
   --tag testsystem \
@@ -136,10 +129,10 @@ curl -X PATCH \
     "value": ["testsystem", "customer_B"]
   }]'
 ```
-  </CodeTabs>
-  </TabsContent>
-  <TabsContent value="instance-tpl">
-  <CodeTabs syncKey="cli">
+  </CodeGroup>
+  </Tab>
+  <Tab title="Instance Template">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft instance template edit <instance-template-name> \
   --tag testsystem \
@@ -157,10 +150,10 @@ curl -X PATCH \
     "value": ["testsystem", "customer_B"]
   }]'
 ```
-  </CodeTabs>
-  </TabsContent>
-  <TabsContent value="volume">
-  <CodeTabs syncKey="cli">
+  </CodeGroup>
+  </Tab>
+  <Tab title="Volume">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft volume edit <volume-name> \
   --tag testsystem \
@@ -178,10 +171,10 @@ curl -X PATCH \
     "value": ["testsystem", "customer_B"]
   }]'
 ```
-  </CodeTabs>
-  </TabsContent>
-  <TabsContent value="volume-tpl">
-  <CodeTabs syncKey="cli">
+  </CodeGroup>
+  </Tab>
+  <Tab title="Volume Template">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft volume template edit <volume-template-name> \
   --tag testsystem \
@@ -199,21 +192,15 @@ curl -X PATCH \
     "value": ["testsystem", "customer_B"]
   }]'
 ```
-  </CodeTabs>
-  </TabsContent>
+  </CodeGroup>
+  </Tab>
 </Tabs>
 
 Add tags to a resource without replacing existing ones (`"op": "add"`):
 
-<Tabs defaultValue="instance">
-  <TabsList>
-    <TabsTrigger value="instance">Instance</TabsTrigger>
-    <TabsTrigger value="instance-tpl">Instance Template</TabsTrigger>
-    <TabsTrigger value="volume">Volume</TabsTrigger>
-    <TabsTrigger value="volume-tpl">Volume Template</TabsTrigger>
-  </TabsList>
-  <TabsContent value="instance">
-  <CodeTabs syncKey="cli">
+<Tabs>
+  <Tab title="Instance">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft instance edit <instance-name> --add tags=legacy
 ```
@@ -230,10 +217,10 @@ curl -X PATCH \
   }]'
 
 ```
-  </CodeTabs>
-  </TabsContent>
-  <TabsContent value="instance-tpl">
-  <CodeTabs syncKey="cli">
+  </CodeGroup>
+  </Tab>
+  <Tab title="Instance Template">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft instance template edit <instance-template-name> --add tags=legacy
 ```
@@ -249,10 +236,10 @@ curl -X PATCH \
     "value": ["legacy"]
   }]'
 ```
-  </CodeTabs>
-  </TabsContent>
-  <TabsContent value="volume">
-  <CodeTabs syncKey="cli">
+  </CodeGroup>
+  </Tab>
+  <Tab title="Volume">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft volume edit <volume-name> --add tags=legacy
 ```
@@ -268,10 +255,10 @@ curl -X PATCH \
     "value": ["legacy"]
   }]'
 ```
-  </CodeTabs>
-  </TabsContent>
-  <TabsContent value="volume-tpl">
-  <CodeTabs syncKey="cli">
+  </CodeGroup>
+  </Tab>
+  <Tab title="Volume Template">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft volume template edit <volume-template-name> --add tags=legacy
 ```
@@ -287,28 +274,24 @@ curl -X PATCH \
     "value": ["legacy"]
   }]'
 ```
-  </CodeTabs>
-  </TabsContent>
+  </CodeGroup>
+  </Tab>
 </Tabs>
 
-:::note
+<Note>
+
 Tags are automatically deduplicated.
 Adding a tag already attached to a resource has no effect.
-:::
+
+</Note>
 
 ## Removing tags
 
 Remove specific tags from a resource (`"op": "del"`):
 
-<Tabs defaultValue="instance">
-  <TabsList>
-    <TabsTrigger value="instance">Instance</TabsTrigger>
-    <TabsTrigger value="instance-tpl">Instance Template</TabsTrigger>
-    <TabsTrigger value="volume">Volume</TabsTrigger>
-    <TabsTrigger value="volume-tpl">Volume Template</TabsTrigger>
-  </TabsList>
-  <TabsContent value="instance">
-  <CodeTabs syncKey="cli">
+<Tabs>
+  <Tab title="Instance">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft instance edit <instance-name> --del tags=legacy
 ```
@@ -324,10 +307,10 @@ curl -X PATCH \
     "value": ["legacy"]
   }]'
 ```
-  </CodeTabs>
-  </TabsContent>
-  <TabsContent value="instance-tpl">
-  <CodeTabs syncKey="cli">
+  </CodeGroup>
+  </Tab>
+  <Tab title="Instance Template">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft instance template edit <instance-template-name> --del tags=legacy
 ```
@@ -343,10 +326,10 @@ curl -X PATCH \
     "value": ["legacy"]
   }]'
 ```
-  </CodeTabs>
-  </TabsContent>
-  <TabsContent value="volume">
-  <CodeTabs syncKey="cli">
+  </CodeGroup>
+  </Tab>
+  <Tab title="Volume">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft volume edit <volume-name> --del tags=legacy
 ```
@@ -362,10 +345,10 @@ curl -X PATCH \
     "value": ["legacy"]
   }]'
 ```
-  </CodeTabs>
-  </TabsContent>
-  <TabsContent value="volume-tpl">
-  <CodeTabs syncKey="cli">
+  </CodeGroup>
+  </Tab>
+  <Tab title="Volume Template">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft volume template edit <volume-template-name> --del tags=legacy
 ```
@@ -381,8 +364,8 @@ curl -X PATCH \
     "value": ["legacy"]
   }]'
 ```
-  </CodeTabs>
-  </TabsContent>
+  </CodeGroup>
+  </Tab>
 </Tabs>
 
 ## Filtering by tag
@@ -390,15 +373,9 @@ curl -X PATCH \
 Filter the [instance list](/api/platform/v1/instances#list-instances), [volume list](/api/platform/v1/volumes#list-volumes), [instance template list](/api/platform/v1/instances#list-template-instances), or [volume template list](/api/platform/v1/volumes#list-template-volumes) by one or more tags.
 Only resources that have _all_ the specified tags appear in the results.
 
-<Tabs defaultValue="instance">
-  <TabsList>
-    <TabsTrigger value="instance">Instance</TabsTrigger>
-    <TabsTrigger value="instance-tpl">Instance Template</TabsTrigger>
-    <TabsTrigger value="volume">Volume</TabsTrigger>
-    <TabsTrigger value="volume-tpl">Volume Template</TabsTrigger>
-  </TabsList>
-  <TabsContent value="instance">
-  <CodeTabs syncKey="cli">
+<Tabs>
+  <Tab title="Instance">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft instance list --field +tags --filter 'tags.*==production,tags.*==customer_A'
 ```
@@ -406,10 +383,10 @@ unikraft instance list --field +tags --filter 'tags.*==production,tags.*==custom
 curl -H "Authorization: Bearer ${UKC_TOKEN}" \
   "https://api.fra.unikraft.cloud/v1/instances?tags=production,customer_A"
 ```
-  </CodeTabs>
-  </TabsContent>
-  <TabsContent value="instance-tpl">
-  <CodeTabs syncKey="cli">
+  </CodeGroup>
+  </Tab>
+  <Tab title="Instance Template">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft instance template list --field +tags --filter 'tags.*==production,tags.*==customer_A'
 ```
@@ -417,10 +394,10 @@ unikraft instance template list --field +tags --filter 'tags.*==production,tags.
 curl -H "Authorization: Bearer ${UKC_TOKEN}" \
   "https://api.fra.unikraft.cloud/v1/instances/templates?tags=production,customer_A"
 ```
-  </CodeTabs>
-  </TabsContent>
-  <TabsContent value="volume">
-  <CodeTabs syncKey="cli">
+  </CodeGroup>
+  </Tab>
+  <Tab title="Volume">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft volume list --field +tags --filter 'tags.*==production,tags.*==customer_A'
 ```
@@ -428,10 +405,10 @@ unikraft volume list --field +tags --filter 'tags.*==production,tags.*==customer
 curl -H "Authorization: Bearer ${UKC_TOKEN}" \
   "https://api.fra.unikraft.cloud/v1/volumes?tags=production,customer_A"
 ```
-  </CodeTabs>
-  </TabsContent>
-  <TabsContent value="volume-tpl">
-  <CodeTabs syncKey="cli">
+  </CodeGroup>
+  </Tab>
+  <Tab title="Volume Template">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft volume template list --field +tags --filter 'tags.*==production,tags.*==customer_A'
 ```
@@ -439,8 +416,8 @@ unikraft volume template list --field +tags --filter 'tags.*==production,tags.*=
 curl -H "Authorization: Bearer ${UKC_TOKEN}" \
   "https://api.fra.unikraft.cloud/v1/volumes/templates?tags=production,customer_A"
 ```
-  </CodeTabs>
-  </TabsContent>
+  </CodeGroup>
+  </Tab>
 </Tabs>
 
 In the API, separate tags by commas (`,`) in the `tags` query parameter.
@@ -452,3 +429,9 @@ Elsewhere, pass one tag per `--tag` flag—the CLI no longer splits a flag value
 ## Learn more
 
 * Unikraft Cloud's [REST API reference](/api/platform/v1).
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/platform/tagging.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

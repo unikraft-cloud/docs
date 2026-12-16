@@ -1,13 +1,43 @@
 ---
-title: Network Shield and Relay
-navigation_icon: shield
+$schema: https://holocron.so/frontmatter.json
+title: "Network Shield and Relay"
+description: "A relay sends all the traffic of a network interface through another instance. The network shield uses a relay to filter sandbox traffic and inject secrets."
+icon: "lucide:shield"
 availability:
   hosting: { cloud: false, dedicated: true, byoc: true, on-prem: true }
   plan: enterprise
   status: ga
   since: 11
   interfaces: { api: true, cli: true, sdk: true }
+prompt: |
+  Document how a relay sends all the traffic of a network interface through the interface of another instance.
+  Use the network shield as the example: a microVM that filters the traffic of sandboxes and injects secrets.
+  Cover the relay status, the relay notes, the errors, and the limitations.
 ---
+
+import { Availability } from "../../src/Availability";
+import { FlowArrow, FlowBox, FlowDiagram, FlowStack, FlowStackItem } from "../../src/DiagramComponents";
+import { PageFooter } from "../../src/PageFooter";
+
+{/* AUTO-GENERATED:AVAILABILITY-START */}
+<Visibility for="humans">
+<Availability spec={{"hosting": {"cloud": false, "dedicated": true, "byoc": true, "on-prem": true}, "plan": "enterprise", "status": "ga", "since": {"number": 11, "name": "Metis", "href": "/releases/r11-metis"}, "interfaces": {"api": true, "cli": true, "sdk": true}}} />
+</Visibility>
+
+<Visibility for="agents">
+
+> **Availability**
+>
+> Available on dedicated hosts, BYOC and on-prem. Not available on Unikraft Cloud.
+>
+> Exposed by the API, the CLI and the SDKs.
+>
+> Introduced in [Release 11: Metis](https://unikraft.com/docs/releases/r11-metis).
+>
+> See [Hosting options](https://unikraft.com/docs/platform/hosting-options).
+
+</Visibility>
+{/* AUTO-GENERATED:AVAILABILITY-END */}
 
 A relay redirects all network traffic to and from a network interface toward another network interface.
 You can set up a relay VM and configure its interface as the relay for another VM's interface, so that all its traffic transparently passes through the relay.
@@ -40,17 +70,17 @@ This is useful in sandbox environments, as it means the sandbox won't need unfil
 Each shield runs as its own microVM.
 This means each shield:
 
-- Can be [scaled to zero](/features/scale-to-zero) and woken up when it receives traffic.
+- Can be [scaled to zero](./scale-to-zero.mdx) and woken up when it receives traffic.
 - Is strongly isolated from the microVMs running the workloads, and also from other network shields.
 - Is fully flexible and extensible in the capabilities it provides.
   The image it uses determines its behavior.
 
-The official shield runs the [`netshield` plugin](/plugins/netshield), which serves an API for its policies.
+The official shield runs the [`netshield` plugin](../plugins/netshield.mdx), which serves an API for its policies.
 A policy allows traffic by host (wildcards included), network, port, or protocol.
 It can also intercept TLS, rate-limit requests and connections, and inject secrets into outgoing headers, so a sandbox sends `{{GITHUB_TOKEN}}` and never sees the real value.
-The shield needs a [certificate authority](/plugins/netshield#certificate-authority) in `CA_CERT` and `CA_KEY` for TLS interception, which every sandbox behind it has to trust.
+The shield needs a [certificate authority](../plugins/netshield.mdx#certificate-authority) in `CA_CERT` and `CA_KEY` for TLS interception, which every sandbox behind it has to trust.
 It starts closed, and a shield whose policy fails to apply stays closed, so replace it.
-On Kubernetes, Kraftlet [runs a shield as a sidecar container](/integrations/kubernetes#egress-filtering-with-a-network-shield) of a Pod.
+On Kubernetes, Kraftlet [runs a shield as a sidecar container](../integrations/kubernetes.mdx#egress-filtering-with-a-network-shield) of a Pod.
 
 ## Relay
 
@@ -62,14 +92,14 @@ The following example puts a sandbox behind the official network shield, which t
   The `sandbox_iface` setting of the `netshield` plugin names it `eth1`.
 
 The shield runs a proxy, a DNS resolver, and its API, so it needs more than the default 128 MB of memory, and the example gives it 1024 MB.
-The shield reads its [certificate authority](/plugins/netshield#certificate-authority) from `ca.crt` and `ca.key`.
+The shield reads its [certificate authority](../plugins/netshield.mdx#certificate-authority) from `ca.crt` and `ca.key`.
 `jq` puts both files in the request with their line breaks, and `@-` makes `unikraft api` read the request from standard input.
 
-The sandbox runs the official Debian image, with the [sandbox plugin](/plugins/sandbox) so that you can run commands in it.
-An inline ROM puts `ca.crt` at `/usr/local/share/ca-certificates/shield/ca.crt`, so that the sandbox can [trust the CA](/plugins/netshield#trust-the-ca-in-a-sandbox).
+The sandbox runs the official Debian image, with the [sandbox plugin](../plugins/sandbox.mdx) so that you can run commands in it.
+An inline ROM puts `ca.crt` at `/usr/local/share/ca-certificates/shield/ca.crt`, so that the sandbox can [trust the CA](../plugins/netshield.mdx#trust-the-ca-in-a-sandbox).
 The sandbox gets 512 MB of memory, which `apt-get` needs.
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 
 ```bash title="Network shield (relay)"
 jq -n --rawfile cert ca.crt --rawfile key ca.key \
@@ -137,10 +167,10 @@ jq -n --rawfile cert ca.crt \
   }' | unikraft api /v1/instances --metro fra @-
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 The shield starts closed, so the sandbox can't reach anything yet.
-To let traffic out, send [policies](/plugins/netshield#policies) to the `netshield` plugin of the shield.
+To let traffic out, send [policies](../plugins/netshield.mdx#policies) to the `netshield` plugin of the shield.
 These policies allow the following traffic:
 
 - `allow-debian`: plain HTTP to the Debian package mirror, for `apt-get`.
@@ -194,11 +224,11 @@ curl then trusts the certificate that the shield shows for GitHub:
 unikraft instance exec my-sandbox -- curl -sS -o /dev/null -w '%{http_code}\n' https://github.com
 ```
 
-```text title=""
+```text
 200
 ```
 
-Relay builds on [custom network configuration](/features/custom-network-configuration): the `relay` object is a field of a `network_interfaces` entry, so the same permission and limitations apply.
+Relay builds on [custom network configuration](./custom-network-configuration.mdx): the `relay` object is a field of a `network_interfaces` entry, so the same permission and limitations apply.
 
 The `relay` object accepts the following fields:
 
@@ -208,7 +238,7 @@ The `relay` object accepts the following fields:
 | `uuid` | `name` or `uuid` | The UUID of that interface, in place of its name. |
 | `relay_dns` | No | Whether the relay forwards DNS requests, `true` by default, with `false` leaving them to the default DNS server. |
 
-With the CLI, set the relay with the `relay.name`, `relay.uuid`, and `relay.dns` keys of [`--network`](/features/custom-network-configuration#with-the-cli):
+With the CLI, set the relay with the `relay.name`, `relay.uuid`, and `relay.dns` keys of [`--network`](./custom-network-configuration.mdx#with-the-cli):
 
 ```bash
 unikraft instance create --metro fra \
@@ -296,19 +326,25 @@ The API reports the same in `network_interfaces`:
 
 ## Limitations
 
-- The feature requires the `net_manager` permission, so it's only available on [dedicated, BYOC, and on-prem installations](/platform/hosting-options#dedicated-byoc-and-on-prem-installations).
-- Creating a [template](/platform/instances#instance-templates) from an instance **drops** its network configuration, since binding a template to a specific TAP device or IP defeats the purpose of cloning many instances from it.
+- The feature requires the `net_manager` permission, so it's only available on [dedicated, BYOC, and on-prem installations](../platform/hosting-options.mdx#dedicated-byoc-and-on-prem-installations).
+- Creating a [template](../platform/instances.mdx#instance-templates) from an instance **drops** its network configuration, since binding a template to a specific TAP device or IP defeats the purpose of cloning many instances from it.
 - The create call sets the configuration once, and **no** PATCH support exists yet.
 - Both ends of a relay have to be interfaces that Unikraft Cloud allocates, meaning entries where you set no `ip`, `mac`, or `tap_name` of your own.
 - Neither direction of a relay chain works.
   An interface that already relays can't serve as a relay, and one serving as a relay for others can't take a relay itself.
-- Every [custom network configuration](/features/custom-network-configuration#limitations) limitation applies here too, since relay is part of that feature.
+- Every [custom network configuration](./custom-network-configuration.mdx#limitations) limitation applies here too, since relay is part of that feature.
 
 ## Learn more
 
-* [Network shield plugin](/plugins/netshield): the policies, secrets, and limits of the official shield, and its certificate authority.
-* [Custom network configuration](/features/custom-network-configuration): the interface, gateway, and nameserver settings that relay builds on.
-* [Instances](/platform/instances): how instances work, from their lifecycle to their configuration.
-* [Sandboxes](/use-cases/sandboxes): run untrusted code in a hardware-isolated microVM.
-* [Kubernetes](/integrations/kubernetes#egress-filtering-with-a-network-shield): a shield per Pod on a Kraftlet node.
+* [Network shield plugin](../plugins/netshield.mdx): the policies, secrets, and limits of the official shield, and its certificate authority.
+* [Custom network configuration](./custom-network-configuration.mdx): the interface, gateway, and nameserver settings that relay builds on.
+* [Instances](../platform/instances.mdx): how instances work, from their lifecycle to their configuration.
+* [Sandboxes](../use-cases/sandboxes.mdx): run untrusted code in a hardware-isolated microVM.
+* [Kubernetes](../integrations/kubernetes.mdx#egress-filtering-with-a-network-shield): a shield per Pod on a Kraftlet node.
 * Unikraft Cloud's [REST API reference](/api/platform/v1), in particular the section on [instances](/api/platform/v1/instances).
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/features/network-shield.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

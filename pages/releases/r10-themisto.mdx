@@ -1,8 +1,16 @@
 ---
+$schema: https://holocron.so/frontmatter.json
 title: "Release 10: Themisto"
-description: Unikraft Cloud Release 10 (Themisto) release notes.
+description: "Unikraft Cloud Release 10 (Themisto) release notes."
 date: "2026-06-05"
+prompt: |
+  Write the release notes for Unikraft Cloud Release 10 (Themisto).
+  Cover the instance lifecycle changes: runtime user management, annotations, hotplug volumes, indefinite retention, metrics for retained instances, and TAP wake-up.
+  Cover the new `unikraft api` CLI command, EROFS as the default rootfs, and the Kraftlet CSI integration.
 ---
+
+import { PageFooter } from "../../src/PageFooter";
+
 **Released:** 2026-06-05
 
 ---
@@ -37,12 +45,12 @@ Deployments must now run with authorization enabled.
 
 ### Instance annotations
 
-[Instances](/platform/instances) can now carry user-defined [annotations](/features/annotations), which you can also include in the instance log output.
+[Instances](../platform/instances.mdx) can now carry user-defined [annotations](../features/annotations.mdx), which you can also include in the instance log output.
 This makes it easier to correlate instance behavior with deployment-specific metadata such as environment, tenant, or release identifiers.
 
 ### Hotplug volumes for scale-to-zero and template-derived instances
 
-You can now hotplug new [volumes](/platform/volumes) to instances during [scale-to-zero](/features/scale-to-zero) cycles and add volumes to instances created from [templates](/features/on-demand-templates).
+You can now hotplug new [volumes](../platform/volumes.mdx) to instances during [scale-to-zero](../features/scale-to-zero.mdx) cycles and add volumes to instances created from [templates](../features/on-demand-templates.mdx).
 This allows storage configuration to evolve over the lifetime of an instance without recreating it.
 
 ### Indefinite retention of instances
@@ -56,7 +64,7 @@ This gives operators a direct way to reclaim resources held by retained instance
 ### Metrics endpoint available for retained instances
 
 You can now query the `/v1/instances/metrics` endpoint for retained instances.
-Operators can continue to export [metrics](/platform/metrics) for instances that the platform still retains after removal, which is useful for debugging and accounting.
+Operators can continue to export [metrics](../platform/metrics.mdx) for instances that the platform still retains after removal, which is useful for debugging and accounting.
 
 ### Image pull policy forwarding
 
@@ -261,7 +269,7 @@ kraft cloud image list --metro fra
 
 ### Kraftlet
 
-Kraftlet is the Unikraft Cloud [integration for Kubernetes](/integrations/kubernetes), allowing you to run microVMs as Kubernetes pods.
+Kraftlet is the Unikraft Cloud [integration for Kubernetes](../integrations/kubernetes.mdx), allowing you to run microVMs as Kubernetes pods.
 
 #### CSI integration
 
@@ -295,4 +303,10 @@ This underpins the CSI controller-managed-attach annotation and allows operators
 
 ---
 
-[Back to all releases](/releases)
+[Back to all releases](./index.mdx)
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/releases/r10-themisto.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

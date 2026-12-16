@@ -1,6 +1,8 @@
 ---
-title: Vertical scaling
-navigation_icon: move-vertical
+$schema: https://holocron.so/frontmatter.json
+title: "Vertical scaling"
+description: "Vertical scaling grows and shrinks the memory and the vCPUs of an instance while it runs. You set the minimum and the maximum at creation."
+icon: "lucide:move-vertical"
 availability:
   hosting: { cloud: soon, dedicated: true, byoc: true, on-prem: true }
   plan: enterprise
@@ -10,16 +12,45 @@ availability:
   notes:
     - target: cloud
       text: Vertical scaling is coming soon to Unikraft Cloud. Without it, an instance with a range boots and runs at its initial size.
-      link: mailto:support@unikraft.com
+      link: "mailto:support@unikraft.com"
       linkText: Contact support to try it
     - target: cli
       text: The CLI and the SDKs do not expose the range fields yet. Use the API, for example through the unikraft api command.
       link: /cli/unikraft/api
       linkText: unikraft api
+prompt: |
+  Document how vertical scaling changes the memory and the vCPU count of an instance while it runs, within a range.
+  Cover the range fields in the API, how the platform scales memory and vCPUs, quotas, inspection, and the guest kernel requirements.
 ---
 
+import { Availability } from "../../src/Availability";
+import { PageFooter } from "../../src/PageFooter";
+
+{/* AUTO-GENERATED:AVAILABILITY-START */}
+<Visibility for="humans">
+<Availability spec={{"hosting": {"cloud": "soon", "dedicated": true, "byoc": true, "on-prem": true}, "plan": "enterprise", "status": "preview", "since": {"number": 14, "name": "Harpalyke", "href": "/releases/r14-harpalyke"}, "interfaces": {"api": true, "cli": false, "sdk": false}, "notes": [{"target": "cloud", "text": "Vertical scaling is coming soon to Unikraft Cloud. Without it, an instance with a range boots and runs at its initial size.", "link": "mailto:support@unikraft.com", "linkText": "Contact support to try it"}, {"target": "cli", "text": "The CLI and the SDKs do not expose the range fields yet. Use the API, for example through the unikraft api command.", "link": "/cli/unikraft/api", "linkText": "unikraft api"}]}} />
+</Visibility>
+
+<Visibility for="agents">
+
+> **Availability**
+>
+> Available on dedicated hosts, BYOC and on-prem. Coming soon on Unikraft Cloud. Status: Preview.
+>
+> Exposed by the API. Not exposed by the CLI and the SDKs yet.
+>
+> Introduced in [Release 14: Harpalyke](https://unikraft.com/docs/releases/r14-harpalyke).
+>
+> - Unikraft Cloud: Vertical scaling is coming soon to Unikraft Cloud. Without it, an instance with a range boots and runs at its initial size. [Contact support to try it](mailto:support@unikraft.com)
+> - CLI: The CLI and the SDKs do not expose the range fields yet. Use the API, for example through the unikraft api command. [unikraft api](https://unikraft.com/docs/cli/unikraft/api)
+>
+> See [Hosting options](https://unikraft.com/docs/platform/hosting-options).
+
+</Visibility>
+{/* AUTO-GENERATED:AVAILABILITY-END */}
+
 Vertical scaling lets an instance grow and shrink its memory and its number of vCPUs while it runs.
-Where [autoscale](/features/autoscale) changes the *number of instances* behind a service, vertical scaling changes the *size of a single instance*.
+Where [autoscale](./autoscale.mdx) changes the *number of instances* behind a service, vertical scaling changes the *size of a single instance*.
 The platform watches the instance's memory utilization and CPU pressure and adjusts its resources within a range you define.
 You don't have to size the instance for its peak load up front.
 
@@ -32,13 +63,15 @@ Vertical scaling is active only for a resource with at least one bound.
 An instance without a range keeps a fixed size.
 
 {/* vale off */}
-:::caution
+<Warning>
+
 The `unikraft` CLI and the SDKs don't expose the range fields yet.
-In the meantime, set them through the [API](/api/platform/v1/instances#create-instance), which you can invoke with `curl` or the [`unikraft api`](/cli/unikraft/api) command.
-:::
+In the meantime, set them through the [API](/api/platform/v1/instances#create-instance), which you can invoke with `curl` or the [`unikraft api`](../cli/unikraft/api.mdx) command.
+
+</Warning>
 {/* vale on */}
 
-This request gives the image that the [Nginx guide](/guides/nginx) builds a memory range and a vCPU range:
+This request gives the image that the [Nginx guide](../guides/nginx.mdx) builds a memory range and a vCPU range:
 
 ```bash title="POST /instances"
 unikraft api /v1/instances --metro=fra \
@@ -64,7 +97,7 @@ If you set only one bound of a resource, the platform fills in the other:
 
 | You set | Minimum | Maximum |
 |---------|---------|---------|
-| Only the minimum | The value you set | Your per-instance limit, `limits.max_memory_mb` or `limits.max_vcpus` in your [quotas](/platform/quotas) |
+| Only the minimum | The value you set | Your per-instance limit, `limits.max_memory_mb` or `limits.max_vcpus` in your [quotas](../platform/quotas.mdx) |
 | Only the maximum | `memory_mb` or `vcpus`, or the platform default when unset | The value you set |
 
 ## How the platform scales an instance
@@ -91,7 +124,7 @@ The thresholds, intervals, and cooldowns for both memory and vCPU scaling are co
 
 ## Quotas
 
-Added memory and vCPUs count against your account's live limits, `hard.live_memory_mb` and `hard.live_vcpus` in your [quotas](/platform/quotas).
+Added memory and vCPUs count against your account's live limits, `hard.live_memory_mb` and `hard.live_vcpus` in your [quotas](../platform/quotas.mdx).
 When that budget runs out, the instance doesn't grow further.
 Once the instance reaches its maximum memory or the budget runs out, the guest's out-of-memory handling takes over, as on an instance of fixed size.
 The range itself must fit the per-instance limits in your quotas: `limits.min_memory_mb` to `limits.max_memory_mb` for memory, and `limits.min_vcpus` to `limits.max_vcpus` for vCPUs.
@@ -107,16 +140,22 @@ unikraft instance get my-instance
 
 ## Requirements and limitations
 
-- Only the default `micro` [instance type](/platform/instances#instance-types) supports vertical scaling, so a request that sets a range for a full VM fails.
+- Only the default `micro` [instance type](../platform/instances.mdx#instance-types) supports vertical scaling, so a request that sets a range for a full VM fails.
 - The guest kernel must support vertical scaling.
   The default guest kernel configuration and the platform's guest kernel support it.
   If the image lacks that support for a resource that has a range (for vCPUs, this includes ACPI), the create or start request fails with `the image does not support vertical scaling of memory` (or `of vCPUs`), and the stop cause is `no-mem-vscaling` or `no-cpu-vscaling`.
 - You can't change the range after you create the instance.
 - An instance created from an instance template that has a snapshot can't set its own range, because it inherits the range of its template.
-- Instance templates and [autoscale](/features/autoscale) templates accept the same fields and pass the range on to their clones, so for [on-demand templates](/features/on-demand-templates) you set the range inside `create_args`.
-- An instance that resumes from a snapshot, for example after [scale-to-zero](/features/scale-to-zero), keeps its current size.
+- Instance templates and [autoscale](./autoscale.mdx) templates accept the same fields and pass the range on to their clones, so for [on-demand templates](./on-demand-templates.mdx) you set the range inside `create_args`.
+- An instance that resumes from a snapshot, for example after [scale-to-zero](./scale-to-zero.mdx), keeps its current size.
 
 ## Learn more
 
 * Unikraft Cloud's [REST API reference](/api/platform/v1), in particular the [create instance endpoint](/api/platform/v1/instances#create-instance).
-* [Quotas](/platform/quotas), for the limits a range has to fit in.
+* [Quotas](../platform/quotas.mdx), for the limits a range has to fit in.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/features/vertical-scaling.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

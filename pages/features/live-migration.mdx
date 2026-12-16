@@ -1,6 +1,7 @@
 ---
-title: Live Migration
-navigation_icon: arrow-right-left
+$schema: https://holocron.so/frontmatter.json
+title: "Live Migration"
+icon: "lucide:arrow-right-left"
 description: |
   Move an instance to another node without restarting it.
 availability:
@@ -12,13 +13,42 @@ availability:
   notes:
     - target: cloud
       text: Live migration needs control of the nodes, so it is not available on Unikraft Cloud.
-      link: mailto:support@unikraft.com
+      link: "mailto:support@unikraft.com"
       linkText: Contact support
     - target: cli
       text: There is no dedicated CLI subcommand yet. The examples on this page use the unikraft api command.
       link: /cli/unikraft/api
       linkText: unikraft api
+prompt: |
+  Document how live migration moves an instance and its volumes to another node, and keeps its memory and state.
+  Cover the requirements, the token that the destination issues, the send step on the source, and how to follow or abort a migration.
 ---
+
+import { Availability } from "../../src/Availability";
+import { PageFooter } from "../../src/PageFooter";
+
+{/* AUTO-GENERATED:AVAILABILITY-START */}
+<Visibility for="humans">
+<Availability spec={{"hosting": {"cloud": false, "dedicated": true, "byoc": true, "on-prem": true}, "plan": "enterprise", "status": "ga", "since": {"number": 15, "name": "Isonoe", "href": "/releases/r15-isonoe"}, "interfaces": {"api": true, "cli": false, "sdk": false}, "notes": [{"target": "cloud", "text": "Live migration needs control of the nodes, so it is not available on Unikraft Cloud.", "link": "mailto:support@unikraft.com", "linkText": "Contact support"}, {"target": "cli", "text": "There is no dedicated CLI subcommand yet. The examples on this page use the unikraft api command.", "link": "/cli/unikraft/api", "linkText": "unikraft api"}]}} />
+</Visibility>
+
+<Visibility for="agents">
+
+> **Availability**
+>
+> Available on dedicated hosts, BYOC and on-prem. Not available on Unikraft Cloud.
+>
+> Exposed by the API. Not exposed by the CLI and the SDKs yet.
+>
+> Introduced in [Release 15: Isonoe](https://unikraft.com/docs/releases/r15-isonoe).
+>
+> - Unikraft Cloud: Live migration needs control of the nodes, so it is not available on Unikraft Cloud. [Contact support](mailto:support@unikraft.com)
+> - CLI: There is no dedicated CLI subcommand yet. The examples on this page use the unikraft api command. [unikraft api](https://unikraft.com/docs/cli/unikraft/api)
+>
+> See [Hosting options](https://unikraft.com/docs/platform/hosting-options).
+
+</Visibility>
+{/* AUTO-GENERATED:AVAILABILITY-END */}
 
 **Live migration** moves an instance from one node to another.
 A running instance keeps running while it moves, so it keeps its memory and its state.
@@ -39,10 +69,10 @@ A migration copies an instance from a source node to a destination node:
 
 On the destination, the instance keeps its UUID, name, configuration, and creation time.
 Its uptime, start counts, CPU time, and memory-time continue from their values on the source.
-Its volumes and its [service group](/platform/services) move with it, and keep their UUIDs and names.
+Its volumes and its [service group](../platform/services.mdx) move with it, and keep their UUIDs and names.
 
 The instance gets new network interfaces on the destination.
-Their private IP addresses and MAC addresses come from that node, so look the instance up through its [private FQDN](/platform/networking#internal-communication) rather than keeping its old private IP address.
+Their private IP addresses and MAC addresses come from that node, so look the instance up through its [private FQDN](../platform/networking.mdx#internal-communication) rather than keeping its old private IP address.
 
 Once the migration completes, the instance exists only on the destination.
 If a migration fails, or you abort it, the instance stays on the source node and resumes there.
@@ -60,19 +90,19 @@ If a migration fails, or you abort it, the instance stays on the source node and
 
 A migration takes two requests: one to the destination node, which issues a token, and one to the source node, which sends the instance.
 
-There's no dedicated `unikraft` CLI subcommand yet, so the examples use the [`unikraft api`](/cli/unikraft/api) command.
-In them, `node-a` and `node-b` are metros of a custom [profile](/tutorials/kraftkit-to-unikraft#profile-management) that point at the API endpoints of the source and destination nodes.
+There's no dedicated `unikraft` CLI subcommand yet, so the examples use the [`unikraft api`](../cli/unikraft/api.mdx) command.
+In them, `node-a` and `node-b` are metros of a custom [profile](../tutorials/kraftkit-to-unikraft.mdx#profile-management) that point at the API endpoints of the source and destination nodes.
 
 ### Issuing a token on the destination
 
 Ask the destination node for a token for the instance:
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 ```bash title="unikraft"
 unikraft api /v1/instances/migrate/accept -X PUT --metro node-b \
   '{"uuid": "<instance-uuid>"}'
 ```
-</CodeTabs>
+</CodeGroup>
 
 ```json title="Response"
 {
@@ -104,7 +134,7 @@ Treat the token as a secret, since it lets the holder create an instance on the 
 
 Pass the `url` and the `token` to the source node:
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 ```bash title="unikraft"
 unikraft api /v1/instances/migrate -X PUT --metro node-a \
   '{
@@ -115,7 +145,7 @@ unikraft api /v1/instances/migrate -X PUT --metro node-a \
     }
   }'
 ```
-</CodeTabs>
+</CodeGroup>
 
 You can name the instance by `name` instead of `uuid`, or use `/v1/instances/<instance-uuid>/migrate`.
 To move more than one instance, send an array of such objects, each with a token of its own.
@@ -180,12 +210,12 @@ The migration picks up where it stopped.
 
 Abort a migration on the source node:
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 ```bash title="unikraft"
 unikraft api /v1/instances/migrate/abort -X PUT --metro node-a \
   '{"uuid": "<instance-uuid>"}'
 ```
-</CodeTabs>
+</CodeGroup>
 
 You can also use `/v1/instances/<instance-uuid>/migrate/abort`.
 The request returns at once, and the platform rolls the migration back in the background.
@@ -216,28 +246,34 @@ You can abort a migration in every state before `committing`.
 
 The platform doesn't migrate the following instances yet:
 
-- Instances created with `"type": "full"` (full VMs, see [instance types](/platform/instances#instance-types)).
-- Instances with [vertical scaling](/features/vertical-scaling).
-- Instances of [kernel-less images](/platform/images#platform-kernel).
-- Instances with [inline ROMs](/features/roms#inline-roms).
-- [Templates](/platform/instances#instance-templates), and instances that are becoming one.
-- [Autoscale](/features/autoscale) instances, and instances in a service group with autoscale.
-- Instances with [autokill](/features/autokill), and instances that the platform deletes when they stop.
+- Instances created with `"type": "full"` (full VMs, see [instance types](../platform/instances.mdx#instance-types)).
+- Instances with [vertical scaling](./vertical-scaling.mdx).
+- Instances of [kernel-less images](../platform/images.mdx#platform-kernel).
+- Instances with [inline ROMs](./roms.mdx#inline-roms).
+- [Templates](../platform/instances.mdx#instance-templates), and instances that are becoming one.
+- [Autoscale](./autoscale.mdx) instances, and instances in a service group with autoscale.
+- Instances with [autokill](./autokill.mdx), and instances that the platform deletes when they stop.
 - Instances with dependencies, and instances that running instances depend on.
 - Instances with changes to volumes, ROMs, or dependencies that wait for the next restart.
-- Instances in a service group with custom certificates, or in a [persistent service group](/platform/services#persistent-service-groups).
-- Instances with a [custom TAP device](/features/custom-network-configuration), a [relay](/features/network-shield), or `autoconfig` turned off on an interface.
-- Instances with network interfaces on a node in [managed network mode](/features/custom-network-configuration#managed-network-mode), since each of those interfaces uses a custom TAP device.
+- Instances in a service group with custom certificates, or in a [persistent service group](../platform/services.mdx#persistent-service-groups).
+- Instances with a [custom TAP device](./custom-network-configuration.mdx), a [relay](./network-shield.mdx), or `autoconfig` turned off on an interface.
+- Instances with network interfaces on a node in [managed network mode](./custom-network-configuration.mdx#managed-network-mode), since each of those interfaces uses a custom TAP device.
 
 Instances cloned from a template can migrate once their template is ready.
 
 Every volume of the instance has to qualify, or the instance doesn't migrate.
-A volume qualifies when it has the same owner as the instance, no other instance has it attached, and it's neither a [managed volume](/features/managed-volumes) nor a [`virtiofs` volume](/platform/volumes#filesystems).
+A volume qualifies when it has the same owner as the instance, no other instance has it attached, and it's neither a [managed volume](./managed-volumes.mdx) nor a [`virtiofs` volume](../platform/volumes.mdx#filesystems).
 
 ## Learn more
 
-* [Instances](/platform/instances): how instances work, their states, and their configuration.
-* [Networking](/platform/networking): reach an instance through its private FQDN.
-* [Services](/platform/services): how service groups route traffic to instances.
-* [Volumes](/platform/volumes): persistent storage that moves with an instance.
-* The [CLI reference](/docs/cli/unikraft).
+* [Instances](../platform/instances.mdx): how instances work, their states, and their configuration.
+* [Networking](../platform/networking.mdx): reach an instance through its private FQDN.
+* [Services](../platform/services.mdx): how service groups route traffic to instances.
+* [Volumes](../platform/volumes.mdx): persistent storage that moves with an instance.
+* The [CLI reference](../cli/unikraft.mdx).
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/features/live-migration.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

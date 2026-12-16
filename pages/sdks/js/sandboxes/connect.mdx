@@ -1,8 +1,14 @@
 ---
-title: Existing sandboxes
-description: Reconnect to a sandbox from another process, list sandboxes, and wait for readiness
-navigation_icon: plug
+$schema: https://holocron.so/frontmatter.json
+title: "Existing sandboxes"
+description: "Reconnect to a sandbox from another process, list sandboxes, and wait for readiness"
+icon: "lucide:plug"
+prompt: |
+  Document how to reconnect to a sandbox from another process with the JavaScript SDK.
+  Cover connect, the list of sandboxes, the wait after a restart, and delete.
 ---
+
+import { PageFooter } from "../../../../src/PageFooter";
 
 A sandbox outlives the process that created it.
 The UUID and the metro are all that a later process needs to attach again.
@@ -68,3 +74,9 @@ for await (const sandbox of ukc.metro("fra").sandboxes.list({ tags: ["ci"] })) {
 ## Reference
 
 See [`ConnectSandboxOptions` and `ListSandboxesOptions`](https://github.com/unikraft-cloud/js-sdk/blob/HEAD/src/resources/sandboxes/types.ts) in the source for the complete list of options.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/sdks/js/sandboxes/connect.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

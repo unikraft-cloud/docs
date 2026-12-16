@@ -1,9 +1,14 @@
 ---
-title: Environment Variables
-navigation_icon: cog
+$schema: https://holocron.so/frontmatter.json
+title: "Environment Variables"
+description: "Set environment variables for Unikraft Cloud instances with Dockerfile ENV, the Kraftfile env field, the CLI --env flag, or a wrapper script."
+icon: "lucide:cog"
+prompt: |
+  Write a tutorial about the ways to set environment variables for a Unikraft Cloud instance.
+  Cover the Dockerfile `ENV` instruction, the Kraftfile `env` field, the CLI `--env` flag, and a wrapper script, in order of precedence.
 ---
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "zudoku/ui/Tabs"
+import { PageFooter } from "../../src/PageFooter";
 
 Environment variables are a common way to configure applications at runtime.
 Unikraft Cloud supports passing environment variables to instances during deployment through many methods.
@@ -35,10 +40,12 @@ env:
   MY_ENV_VAR: my_value
 ```
 
-:::tip
+<Tip>
+
 This method takes precedence over the `Dockerfile`.
 It will override environment variables with the same name set in the `Dockerfile`.
-:::
+
+</Tip>
 
 ## CLI flags
 
@@ -52,10 +59,12 @@ unikraft run --metro fra \
   --image <my-org>/my-app:latest
 ```
 
-:::tip
+<Tip>
+
 This method takes precedence over the `Dockerfile` and `Kraftfile`.
 It will override environment variables with the same name set in the previous two methods.
-:::
+
+</Tip>
 
 ## Wrapper script
 
@@ -75,34 +84,38 @@ Then you change either your `Dockerfile` or `Kraftfile` to start this wrapper sc
 Unikraft Cloud starts the image's `CMD` (or the Kraftfile `cmd`) and ignores the Dockerfile `ENTRYPOINT`, so set the wrapper as the command.
 To pass arguments on to the app, list them after the wrapper, for example `CMD ["/wrapper.sh", "--port", "8080"]`:
 
-<Tabs defaultValue="dockerfile">
-    <TabsList>
-    <TabsTrigger value="dockerfile">Dockerfile</TabsTrigger>
-    <TabsTrigger value="kraftfile">Kraftfile</TabsTrigger>
-    </TabsList>
-    <TabsContent value="dockerfile">
+<Tabs>
+    <Tab title="Dockerfile">
     ```dockerfile title="Dockerfile"
     # ...
     COPY wrapper.sh /wrapper.sh
     RUN chmod +x /wrapper.sh
     CMD ["/wrapper.sh"]
     ```
-    </TabsContent>
-    <TabsContent value="kraftfile">
+    </Tab>
+    <Tab title="Kraftfile">
     ```yaml title="Kraftfile"
     # ...
     cmd: "/wrapper.sh"
     ```
-    </TabsContent>
+    </Tab>
 </Tabs>
 
-:::tip
+<Tip>
+
 This method has the highest precedence and will override environment variables set in the CLI, `Dockerfile`, or `Kraftfile` as it hardcodes them in the script.
 Thus it's recommended to do this only for variables that you set and don't change.
-:::
+
+</Tip>
 
 ## Learn more
 
-* The [CLI reference](/docs/cli/unikraft).
+* The [CLI reference](../cli/unikraft.mdx).
 * The [`Dockerfile` reference](https://docs.docker.com/reference/dockerfile/) for understanding how to set environment variables in `Dockerfile`s.
-* The [`Kraftfile` reference](/docs/kraftfile/v0.7) for understanding how to set environment variables in `Kraftfile`s.
+* The [`Kraftfile` reference](../kraftfile/v0.7.md) for understanding how to set environment variables in `Kraftfile`s.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/tutorials/environment-variables.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

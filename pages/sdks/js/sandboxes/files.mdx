@@ -1,8 +1,14 @@
 ---
-title: Files
-description: Read, write, and upload files, and create directories in a sandbox
-navigation_icon: folder
+$schema: https://holocron.so/frontmatter.json
+title: "Files"
+description: "Read, write, and upload files, and create directories in a sandbox"
+icon: "lucide:folder"
+prompt: |
+  Document the file methods of a sandbox in the JavaScript SDK.
+  Cover how to read, write, append, and upload files, and how to create directories.
 ---
+
+import { PageFooter } from "../../../../src/PageFooter";
 
 A sandbox exposes its filesystem through four methods: `readFile`, `writeFile`, `mkdir`, and `upload`.
 Every path is absolute, inside the sandbox.
@@ -54,5 +60,11 @@ await sandbox.mkdir("/work/out/reports");
 
 ## Reference
 
-Every method also accepts `signal` and `headers`, as the [client](/sdks/js/client) does.
+Every method also accepts `signal` and `headers`, as the [client](../client.mdx) does.
 See [`Sandbox`](https://github.com/unikraft-cloud/js-sdk/blob/HEAD/src/resources/sandboxes/sandbox.ts) in the source for the complete list.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/sdks/js/sandboxes/files.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

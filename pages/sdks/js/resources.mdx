@@ -1,8 +1,14 @@
 ---
-title: Resources
-description: Refs, handles, updates, the method list, and the raw API
-navigation_icon: boxes
+$schema: https://holocron.so/frontmatter.json
+title: "Resources"
+description: "Refs, handles, updates, the method list, and the raw API"
+icon: "lucide:boxes"
+prompt: |
+  Document what the resource clients of the JavaScript SDK have in common.
+  Cover refs, handles, updates, the method list, and the raw API.
 ---
+
+import { PageFooter } from "../../../src/PageFooter";
 
 Every resource of the platform API has an idiomatic client on `ukc`: `ukc.instances`, `ukc.volumes`, `ukc.services`, `ukc.certificates`, and `ukc.users`.
 This page covers what they have in common.
@@ -44,7 +50,7 @@ await ukc.metro("fra").instances
 await ukc.volumes.get({ name: "data" }).attach({ attach_to: { name: "web" }, at: "/data" });
 ```
 
-The `<my-org>/nginx:latest` image is the one that the [Nginx guide](/guides/nginx) builds.
+The `<my-org>/nginx:latest` image is the one that the [Nginx guide](../../guides/nginx.mdx) builds.
 
 A handle sends nothing until you await it or chain onto it.
 Each step runs at most once, even when you await it many times.
@@ -132,7 +138,7 @@ The API models an update as a list of `{ prop, op, value }` triples, and the raw
 | `ukc.services`              | `create`, `get`, `each`, `list`, `update`, `edit`, `delete`                                                                   |
 | `ukc.certificates`          | `create`, `get`, `each`, `list`, `update`, `delete`                                                                           |
 | `ukc.users`                 | `quotas`, `quotasByUuid`                                                                                                      |
-| `ukc.metro("fra").sandboxes` | `create`, `get`, `list`. See [Sandboxes](/sdks/js/sandboxes).                                                                |
+| `ukc.metro("fra").sandboxes` | `create`, `get`, `list`. See [Sandboxes](./sandboxes.mdx).                                                                |
 
 A handle adds the operations of its resource:
 
@@ -192,3 +198,9 @@ await api.instances.getInstances({ count: 10 });
 A raw client belongs to one metro.
 It talks to its `baseUrl`, and one call can go elsewhere with `{ baseUrl }`.
 The fan-out across metros is the job of the idiomatic layer.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/sdks/js/resources.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

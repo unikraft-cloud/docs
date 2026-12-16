@@ -1,0 +1,192 @@
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&display=swap");
+@reference "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --font-code: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* The diagrams in src/DiagramComponents.tsx switch to a horizontal layout
+     at 44rem (704px), and Holocron caps the content column at 720px. The
+     patch in patches/ reads this variable in place of that cap. Keep it in
+     sync with layout.maxWidth in docs.jsonc. */
+  --grid-content-max-width: 768px;
+
+  --background: #ffffff;
+  --foreground: #020817;
+  --card: #ffffff;
+  --card-foreground: #020817;
+  --popover: #ffffff;
+  --popover-foreground: #020817;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --destructive: #ef4444;
+  --ring: #0284c7;
+
+  @variant dark {
+    --background: #000000;
+    --foreground: #dbeafe;
+    --card: #000000;
+    --card-foreground: #dbeafe;
+    --primary: #2563eb;
+    --primary-foreground: #ffffff;
+    --border: #1e293b;
+    --input: #334155;
+    --ring: var(--color-amber-500);
+  }
+}
+
+/* Pagefind defines its own light palette on :root. These values on the modal
+   take priority, so the search modal follows the site theme in both modes. */
+pagefind-modal {
+  --pf-text: var(--foreground);
+  --pf-text-secondary: var(--muted-foreground);
+  --pf-text-muted: var(--muted-foreground);
+  --pf-background: var(--background);
+  --pf-border: var(--border);
+  --pf-border-focus: var(--ring);
+  --pf-outline-focus: var(--ring);
+  --pf-hover: var(--muted);
+  --pf-skeleton: var(--muted);
+  --pf-skeleton-shine: var(--accent);
+  --pf-mark: var(--foreground);
+  --pf-font: var(--font-sans);
+}
+
+/* Holocron colors dark code with the GitHub dark theme. These are the same
+   tokens in the GitHub dark high-contrast theme, which the API reference
+   also uses, so code looks the same in both parts of the site. */
+:root {
+  @variant dark {
+    --prism-fg: #f0f3f6;
+    --prism-keyword: #ff9492;
+    --prism-string: #addcff;
+    --prism-function: #dbb7ff;
+    --prism-property: #ffb757;
+    --prism-tag: #72f088;
+    --prism-attr: #91cbff;
+    --prism-number: #91cbff;
+    --prism-operator: #ff9492;
+    --prism-punctuation: #f0f3f6;
+    --prism-builtin: #91cbff;
+    --prism-comment: #bdc4cc;
+    --prism-spread: #ff9492;
+    --prism-regex: #addcff;
+    --prism-bash-fn: #91cbff;
+  }
+}
+
+/* The API reference renders Zudoku components, and the site does not load
+   the Zudoku stylesheet. These rules copy the parts of that stylesheet that
+   the components need. The layout variables point at the Holocron header, so
+   the sticky request panels stop below it. */
+.api-reference {
+  --padding-content-top: 0px;
+  --padding-content-bottom: 0px;
+  --scroll-padding: var(--sticky-top);
+  --top-nav-height: var(--header-height);
+  --sidecar-grid-cols: 1fr minmax(200px, 260px);
+}
+
+/* Each operation has a Holocron heading above it, which carries the anchor
+   and the sidebar entry. This hides the second heading that Zudoku renders,
+   and pulls the operation up to its heading. */
+.api-reference[data-api-view="operation"] {
+  margin-top: calc(var(--prose-gap) - var(--section-gap));
+}
+.api-reference[data-api-view="operation"] .grid > h2:first-child {
+  display: none;
+}
+
+/* Zudoku opens its dialogs and menus in portals at the end of the body, with
+   z-index 50. The Holocron header has z-index 100, so these layers move above
+   it. Radix copies the z-index of a menu onto an inline style of its wrapper,
+   so the wrapper rule needs !important. */
+:is(
+    [data-slot="dialog-overlay"],
+    [data-slot="dialog-content"],
+    [data-slot="alert-dialog-overlay"],
+    [data-slot="alert-dialog-content"]
+  ) {
+  z-index: 200;
+}
+[data-radix-popper-content-wrapper] {
+  z-index: 200 !important;
+}
+
+.api-reference :is(code, pre, .shiki, .shiki span) {
+  font-variant-ligatures: none;
+}
+.api-reference .shiki {
+  counter-reset: line;
+  line-height: 1.5;
+  background-color: var(--shiki-light-bg) !important;
+}
+.dark .api-reference .shiki {
+  background-color: var(--shiki-dark-bg) !important;
+}
+.api-reference .code-block .shiki {
+  display: grid;
+  align-content: start;
+  grid-auto-rows: 1lh;
+  white-space: pre;
+}
+.api-reference :is(.shiki, .shiki span) {
+  color: var(--shiki-light);
+  font-style: var(--shiki-light-font-style) !important;
+  font-weight: var(--shiki-light-font-weight) !important;
+  text-decoration: var(--shiki-light-text-decoration) !important;
+}
+.dark .api-reference :is(.shiki, .shiki span) {
+  color: var(--shiki-dark);
+  font-style: var(--shiki-dark-font-style) !important;
+  font-weight: var(--shiki-dark-font-weight) !important;
+  text-decoration: var(--shiki-dark-text-decoration) !important;
+}
+.api-reference .line-numbers .shiki .line::before {
+  counter-increment: line;
+  content: counter(line);
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  width: 0.75rem;
+  margin-inline-end: 1rem;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in oklab, var(--muted-foreground) 25%, transparent);
+}
+.api-reference .shiki.not-inline .line {
+  display: block;
+  width: calc(100% + 1.75rem);
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+}
+
+.api-reference .CollapsibleContent[data-state="open"] {
+  animation: api-slide-down 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.api-reference .CollapsibleContent[data-state="closed"] {
+  animation: api-slide-up 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes api-slide-down {
+  from {
+    height: 0;
+    opacity: 0;
+    transform: translateY(-0.75rem);
+  }
+  to {
+    height: var(--radix-collapsible-content-height);
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes api-slide-up {
+  from {
+    height: var(--radix-collapsible-content-height);
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    height: 0;
+    opacity: 0;
+    transform: translateY(-0.75rem);
+  }
+}

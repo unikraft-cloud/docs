@@ -1,9 +1,15 @@
 ---
-title: Registries
-navigation_icon: package
+$schema: https://holocron.so/frontmatter.json
+title: "Registries"
+description: "Push, list, and remove images in the Unikraft Cloud OCI registry and in node registries, with image names, authentication, and kernel layer deduplication."
+icon: "lucide:package"
+prompt: |
+  Document how the unikraft CLI from @https://github.com/unikraft-cloud/cli works with the central OCI registry and the node registries.
+  Explain image names, images served over HTTP, authentication, external registries, and how to push, list, and remove images.
+  Explain kernel layer deduplication and how to create an instance from an image tag or digest.
 ---
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "zudoku/ui/Tabs"
+import { PageFooter } from "../../src/PageFooter";
 
 Unikraft Cloud uses a central OCI registry at `index.unikraft.io` to store images.
 Every image you build and push lands in this registry under your account's namespace.
@@ -17,29 +23,33 @@ This speeds up deployments and reduces bandwidth usage.
 Directly pushing to a node's registry or using the central registry is interchangeable.
 The platform handles synchronization between them.
 
-:::caution[**Limited Access**]
+<Warning title="Limited Access">
+
 The local registry is only available in BYOC or on-prem Unikraft Cloud installations.
-:::
+
+</Warning>
 
 {/* vale off */}
-:::caution[**Temporary storage**]
+<Warning title="Temporary storage">
+
 Do not treat a node's local registry as permanent storage.
 The platform cleans up its images over time, so push anything you need to keep to the central registry at `index.unikraft.io`.
-:::
+
+</Warning>
 {/* vale on */}
 
 ## Image naming
 
 The platform addresses images using the standard OCI reference format:
 
-```text title=""
+```text
 index.unikraft.io/<my-org>/<name>:<tag>
 index.<node-name>.unikraft.cloud/<my-org>/<name>:<tag>
 ```
 
 For example:
 
-<CodeTabs syncKey="registry">
+<CodeGroup sync>
 
 ```text title="central registry"
 index.unikraft.io/alice/http-python312:latest
@@ -51,7 +61,7 @@ index.node1.unikraft.cloud/alice/http-python312:latest
 index.node1.unikraft.cloud/alice/http-python312@sha256:278cb8b1...
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 The `<my-org>` segment is your Unikraft Cloud organization.
 Tags are arbitrary strings.
@@ -63,7 +73,7 @@ You can also refer to images by digest to pin to an exact version.
 The platform can also run an image from an [OCI image layout](https://github.com/opencontainers/image-spec/blob/main/image-layout.md) that a plain HTTP or HTTPS server serves as a tarball, without a registry.
 Such a reference works anywhere the CLI takes an image:
 
-```text title=""
+```text
 http+oci://<host>/<repository>/<tag>
 https+oci://<host>/<repository>/<tag>
 https+oci://<host>/<repository>/@<digest>
@@ -79,7 +89,7 @@ The server has to answer with the layout tarball and a `Content-Type` of `applic
 ## Authentication
 
 Registry authentication uses the same API token as the rest of the platform.
-The `unikraft` CLI uses [profiles](/tutorials/kraftkit-to-unikraft#profile-management) to manage the token.
+The `unikraft` CLI uses [profiles](../tutorials/kraftkit-to-unikraft.mdx#profile-management) to manage the token.
 
 ```bash
 unikraft login
@@ -99,7 +109,7 @@ You don't need to login to the central or node registries.
 
 The simplest way to push an image is to use the CLI to build, package, push, and start an instance in one flow:
 
-<CodeTabs syncKey="registry">
+<CodeGroup sync>
 
 ```bash title="central registry"
 # the index.unikraft.io domain can be omitted as it's the default
@@ -120,18 +130,20 @@ unikraft run --metro fra \
   --image index.<node-name>.unikraft.cloud/<my-org>/<image-name>:latest
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 ### External registries
 
 `unikraft build` can also push to an external OCI registry, meaning registries other than `index.unikraft.io` or a node's local registry.
 
 {/* vale off */}
-:::caution[**Limited Access**]
+<Warning title="Limited Access">
+
 External registries are only available in BYOC or on-prem Unikraft Cloud installations.
 Each host supports one external registry at a time through host-level configuration.
 To explore such a deal - reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
-:::
+
+</Warning>
 {/* vale on */}
 
 To work with Unikraft Cloud, a registry must:
@@ -156,7 +168,7 @@ If you run into issues with a registry or want support for one not listed here, 
 Log in to the registry first, as shown in [Authentication](#authentication), then pass the full image reference.
 For example, with GitHub Container Registry and a personal access token that has the `write:packages` scope:
 
-```bash title=""
+```bash
 echo <token> | docker login ghcr.io -u <github-username> --password-stdin
 unikraft build . --output ghcr.io/<github-username>/my-app:latest
 ```
@@ -167,7 +179,7 @@ unikraft build . --output ghcr.io/<github-username>/my-app:latest
 unikraft images list
 ```
 
-<CodeTabs syncKey="registry">
+<CodeGroup sync>
 
 ```ansi title="central registry"
 [1mNAME[0m                  [1mVERSION[0m  [1mSIZE[0m
@@ -181,11 +193,13 @@ alice/http-python312                           latest   77 MB
 index.<node-name>.unikraft.cloud/alice/my-app  latest   42 MB
 ```
 
-</CodeTabs>
+</CodeGroup>
 
-:::note
+<Note>
+
 There may be a delay of a few minutes between pushing or removing an image and the image list reflecting the change.
-:::
+
+</Note>
 
 ## Removing images
 
@@ -206,10 +220,10 @@ When you push an update to an existing image, the CLI checks whether the kernel 
 Only the rootfs layer travels over the wire.
 This makes iterative pushes faster and cheaper on bandwidth.
 
-[ROMs](/features/roms) follow the same packaging system but go out without a kernel layer.
+[ROMs](../features/roms.mdx) follow the same packaging system but go out without a kernel layer.
 They only have a rootfs.
 They appear in the image list alongside regular images.
-Images that boot on the [platform kernel](/platform/images#platform-kernel) carry a rootfs layer alone in the same way.
+Images that boot on the [platform kernel](../platform/images.mdx#platform-kernel) carry a rootfs layer alone in the same way.
 
 ## Instance creation
 
@@ -231,6 +245,12 @@ unikraft run --metro fra \
 
 ## Learn more
 
-* [Images](/platform/images): build, package, and deploy workflow.
-* The [CLI reference](/docs/cli/unikraft).
+* [Images](../platform/images.mdx): build, package, and deploy workflow.
+* The [CLI reference](./unikraft.mdx).
 * Unikraft Cloud's [REST API reference](/api/platform/v1).
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/cli/registries.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

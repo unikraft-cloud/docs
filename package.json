@@ -4,27 +4,30 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "make generate && zudoku dev --port 3131",
-    "build": "make generate && zudoku build && node scripts/inject-availability.mjs",
-    "preview": "zudoku preview",
+    "dev": "make generate && pnpm run build:api && vite dev --port 3131",
+    "build": "make generate && pnpm run build:api && pnpm run build:docs && pnpm run build:assemble",
+    "build:api": "node scripts/build_api_reference.mjs",
+    "build:docs": "vite build",
+    "build:assemble": "node scripts/assemble_dist.mjs",
+    "start": "node dist/rsc/index.js",
     "lint": "eslint"
   },
   "dependencies": {
-    "@shikijs/vscode-textmate": "^10.0.2",
-    "hast-util-to-html": "^9.0.5",
-    "oniguruma-parser": "^0.12.1",
-    "react": ">=19.0.0",
-    "react-dom": ">=19.0.0",
-    "regex-utilities": "^2.3.0",
-    "yaml": "^2.9.1",
+    "@holocron.so/vite": "0.39.2",
+    "lucide-react": "^1.90.0",
+    "pagefind": "1.5.2",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "spiceflow": "1.26.0-rsc.22",
+    "vite": "^8.3.4",
     "zudoku": "^0.93.2"
   },
   "devDependencies": {
-    "@types/mdast": "^4.0.4",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
     "@typescript-eslint/eslint-plugin": "^8.0.0",
     "@typescript-eslint/parser": "^8.0.0",
-    "eslint": "^9.14.0"
+    "eslint": "^9.14.0",
+    "typescript": "^5.9.3"
   }
 }

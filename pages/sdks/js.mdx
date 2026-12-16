@@ -1,9 +1,15 @@
 ---
-title: JavaScript SDK
-description: Install the @unikraft/cloud package and make your first request
-navigation_label: Getting started
-navigation_icon: code
+$schema: https://holocron.so/frontmatter.json
+title: "JavaScript SDK"
+description: "Install the @unikraft/cloud package and make your first request"
+sidebarTitle: "Getting started"
+icon: "lucide:code"
+prompt: |
+  Document how to install and start with the Unikraft Cloud JavaScript SDK from @https://github.com/unikraft-cloud/js-sdk.
+  Cover the quickstart, authentication, and the two layers of the SDK.
 ---
+
+import { PageFooter } from "../../src/PageFooter";
 
 `@unikraft/cloud` is the official JavaScript and TypeScript SDK for the [Unikraft Cloud](https://unikraft.com) API.
 The package is fully typed, and it covers the per-metro [platform API](/api/platform/v1) and the global control plane API.
@@ -44,11 +50,11 @@ await fra.instances.delete([{ uuid: instance.uuid! }]);
 
 Three ideas from this example come back on every page of this section:
 
-- `ukc.metro("fra")` limits the client to one [metro](/sdks/js/metros).
+- `ukc.metro("fra")` limits the client to one [metro](./js/metros.mdx).
   Without a limit, a read covers every metro of the account.
-- `fra.instances.get(...)` returns a [handle](/sdks/js/resources#handles).
+- `fra.instances.get(...)` returns a [handle](./js/resources.mdx#handles).
   A handle sends nothing until you await it, and every operation on it returns a new handle, so `.wait(...)` chains.
-- `{ uuid }` is a [ref](/sdks/js/resources#refs).
+- `{ uuid }` is a [ref](./js/resources.mdx#refs).
   A ref is `{ name }` or `{ uuid }`, and it names one resource.
 
 ## Authentication
@@ -81,17 +87,17 @@ The SDK has two layers, and you choose the layer per call.
 
 Use the idiomatic layer by default.
 The raw layer is one property away, as `ukc.api`, for every operation that the idiomatic layer doesn't cover yet.
-See [the raw API](/sdks/js/resources#the-raw-api).
+See [the raw API](./js/resources.mdx#the-raw-api).
 
 ## Pages in this section
 
 | Page                             | Content                                                                          |
 | -------------------------------- | -------------------------------------------------------------------------------- |
-| [Client](/sdks/js/client)        | Constructor options, endpoints, self-hosted deployments, runtime, proxy support  |
-| [Metros](/sdks/js/metros)        | How one client covers many metros, and how names behave across them              |
-| [Resources](/sdks/js/resources)  | Refs, handles, updates, the method list, and the raw API                         |
-| [Errors](/sdks/js/errors)        | The error classes, the error kinds, and how waits behave                         |
-| [Sandboxes](/sdks/js/sandboxes)  | Run commands and move files inside a microVM                                     |
+| [Client](./js/client.mdx)        | Constructor options, endpoints, self-hosted deployments, runtime, proxy support  |
+| [Metros](./js/metros.mdx)        | How one client covers many metros, and how names behave across them              |
+| [Resources](./js/resources.mdx)  | Refs, handles, updates, the method list, and the raw API                         |
+| [Errors](./js/errors.mdx)        | The error classes, the error kinds, and how waits behave                         |
+| [Sandboxes](./js/sandboxes.mdx)  | Run commands and move files inside a microVM                                     |
 
 ## Source
 
@@ -101,7 +107,13 @@ See [the raw API](/sdks/js/resources#the-raw-api).
 
 ## Learn more
 
-* [Python SDK](/sdks/python): the client library for the same platform API in Python.
-* [Ruby SDK](/sdks/ruby): the client library for the same platform API in Ruby.
-* [Go SDK](/sdks/go): the client library for the same platform API in Go.
+* [Python SDK](./python.mdx): the client library for the same platform API in Python.
+* [Ruby SDK](./ruby.mdx): the client library for the same platform API in Ruby.
+* [Go SDK](./go.mdx): the client library for the same platform API in Go.
 * [REST API reference](/api/platform/v1): the platform API that the raw layer mirrors.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/sdks/js.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

@@ -1,6 +1,9 @@
 ---
-title: Plugins
-navigation_icon: puzzle
+$schema: https://holocron.so/frontmatter.json
+title: "Plugins"
+sidebarTitle: "Overview"
+description: "Plugins add helper programs to an instance behind an authenticated HTTP endpoint. Load them with the CLI or the API, and set authorization and services."
+icon: "lucide:puzzle"
 availability:
   hosting: { cloud: true, dedicated: true, byoc: true, on-prem: true }
   plan: enterprise
@@ -9,9 +12,38 @@ availability:
   interfaces: { api: true, cli: true, sdk: true }
   notes:
     - text: Plugins are part of enterprise plans. Contact support to enable them for your account.
-      link: mailto:support@unikraft.com
+      link: "mailto:support@unikraft.com"
       linkText: support@unikraft.com
+prompt: |
+  Document how plugins attach helper programs to an instance on Unikraft Cloud.
+  Cover the plugin image, the endpoint, authorization, plugin services, names, and changes to the plugins of an instance that already exists.
+  Use the plugin fields of @/apis/platform.yaml.
 ---
+
+import { Availability } from "../src/Availability";
+import { PageFooter } from "../src/PageFooter";
+
+{/* AUTO-GENERATED:AVAILABILITY-START */}
+<Visibility for="humans">
+<Availability spec={{"hosting": {"cloud": true, "dedicated": true, "byoc": true, "on-prem": true}, "plan": "enterprise", "status": "ga", "since": {"number": 11, "name": "Metis", "href": "/releases/r11-metis"}, "interfaces": {"api": true, "cli": true, "sdk": true}, "notes": [{"text": "Plugins are part of enterprise plans. Contact support to enable them for your account.", "link": "mailto:support@unikraft.com", "linkText": "support@unikraft.com"}]}} />
+</Visibility>
+
+<Visibility for="agents">
+
+> **Availability**
+>
+> Available on Unikraft Cloud (enterprise plan), dedicated hosts, BYOC and on-prem.
+>
+> Exposed by the API, the CLI and the SDKs.
+>
+> Introduced in [Release 11: Metis](https://unikraft.com/docs/releases/r11-metis).
+>
+> - Plugins are part of enterprise plans. Contact support to enable them for your account. [support@unikraft.com](mailto:support@unikraft.com)
+>
+> See [Hosting options](https://unikraft.com/docs/platform/hosting-options).
+
+</Visibility>
+{/* AUTO-GENERATED:AVAILABILITY-END */}
 
 Plugins let you attach small helper programs to an instance and reach each one over a direct, authenticated HTTP endpoint.
 A plugin runs inside the instance next to your main app, loads from its own image, and answers requests that the Unikraft Cloud API forwards to it.
@@ -27,16 +59,16 @@ Unikraft Cloud provides these plugins:
 
 | Plugin | Image | Description |
 |--------|-------|-------------|
-| [Sandbox](/plugins/sandbox) | `plugins/sandbox:latest` | Runs commands, and reads and writes files, inside the instance, for example for `unikraft instance exec` and `unikraft instance shell`. |
-| [noVNC](/plugins/novnc) | `plugins/novnc:latest` | Adds a virtual desktop that you use in a browser, and that a program drives through the plugin endpoint. |
-| [Network shield](/plugins/netshield) | `plugins/netshield:latest` | Serves the API that sets the policies, secrets, and limits of a [network shield](/features/network-shield). |
+| [Sandbox](./plugins/sandbox.mdx) | `plugins/sandbox:latest` | Runs commands, and reads and writes files, inside the instance, for example for `unikraft instance exec` and `unikraft instance shell`. |
+| [noVNC](./plugins/novnc.mdx) | `plugins/novnc:latest` | Adds a virtual desktop that you use in a browser, and that a program drives through the plugin endpoint. |
+| [Network shield](./plugins/netshield.mdx) | `plugins/netshield:latest` | Serves the API that sets the policies, secrets, and limits of a [network shield](./features/network-shield.mdx). |
 
 Each official plugin has an API reference: [sandbox](/api/plugins/sandbox), [noVNC](/api/plugins/novnc), and [network shield](/api/plugins/netshield).
-To build a plugin of your own, use the [Plugin SDK](/sdks/plugin).
+To build a plugin of your own, use the [Plugin SDK](./sdks/plugin.mdx).
 
 ## How it works
 
-Each plugin loads from its own [ROM image](/features/roms).
+Each plugin loads from its own [ROM image](./features/roms.mdx).
 When the instance boots, the platform mounts every plugin at `/uk/plugins/<plugin_name>` and starts its `init` program.
 The platform hands each plugin a socket to accept connections on, so every plugin has its own private channel.
 
@@ -53,9 +85,9 @@ This design has a few notable properties:
 
 - **Authorized before it reaches the plugin.** By default the platform checks the request against your account and confirms your access to the target instance.
   A plugin can carry [a token of its own](#authorization) instead, which lets callers without a platform account in.
-  Either method settles the request before the plugin sees it, which sets plugins apart from running an HTTP server as a regular [service](/platform/services).
-- **A direct line to one instance.** You talk to a single instance, so no [load balancing](/features/load-balancing) or [autoscale](/features/autoscale) sits in the path, and the instance needs no [service group](/platform/services).
-- **Works with scale-to-zero.** When [scale-to-zero](/features/scale-to-zero) has put the instance to sleep, the platform wakes it to serve the request and keeps it up for the duration, the same way a normal request does.
+  Either method settles the request before the plugin sees it, which sets plugins apart from running an HTTP server as a regular [service](./platform/services.mdx).
+- **A direct line to one instance.** You talk to a single instance, so no [load balancing](./features/load-balancing.mdx) or [autoscale](./features/autoscale.mdx) sits in the path, and the instance needs no [service group](./platform/services.mdx).
+- **Works with scale-to-zero.** When [scale-to-zero](./features/scale-to-zero.mdx) has put the instance to sleep, the platform wakes it to serve the request and keeps it up for the duration, the same way a normal request does.
 - **Works while draining.** A plugin request also reaches an instance in the `draining` state, and doesn't stop the drain.
 
 ## The plugin image
@@ -82,7 +114,7 @@ It gives each plugin the next free port, and skips any port that the guest alrea
 
 ## Adding plugins when you create an instance
 
-Pass `--plugin` to [`unikraft instance create`](/cli/unikraft/instances/create) or [`unikraft instance run`](/cli/unikraft/instances/run), once for each plugin:
+Pass `--plugin` to [`unikraft instance create`](./cli/unikraft/instances/create.mdx) or [`unikraft instance run`](./cli/unikraft/instances/run.mdx), once for each plugin:
 
 ```bash
 unikraft instance create \
@@ -93,7 +125,7 @@ unikraft instance create \
 ```
 
 The flag takes `name`, `image`, and an optional `config`, which must be valid JSON.
-It also takes the [`pull-policy` and `headers.<key>`](/platform/images#pull-policy-and-fetch-headers) options of the image.
+It also takes the [`pull-policy` and `headers.<key>`](./platform/images.mdx#pull-policy-and-fetch-headers) options of the image.
 The CLI sends these in the `plugins` field of a [`POST /instances`](/api/platform/v1/instances#create-instance) request.
 
 In the API, each entry in the `plugins` array accepts these fields.
@@ -102,7 +134,7 @@ The `--plugin` column shows which of them the CLI flag can set:
 | Field | Required | `--plugin` | Description |
 |-------|----------|------------|-------------|
 | `name` | Yes | Yes | The plugin name. It becomes the `<plugin_name>` segment in the plugin endpoint. See [Plugin names](#plugin-names) for the allowed format. |
-| `image` | Yes | Yes | The plugin's ROM image, given as an image reference string such as `user/myplugin:latest`, or as an [image object](/platform/images#pull-policy-and-fetch-headers) with a `url` and optional `headers` and `pull_policy`; the [deprecated `rom` field](#the-deprecated-rom-field) still works in its place. |
+| `image` | Yes | Yes | The plugin's ROM image, given as an image reference string such as `user/myplugin:latest`, or as an [image object](./platform/images.mdx#pull-policy-and-fetch-headers) with a `url` and optional `headers` and `pull_policy`; the [deprecated `rom` field](#the-deprecated-rom-field) still works in its place. |
 | `config` | No | Yes | Arbitrary JSON that the platform passes to the plugin's `init` on `STDIN`. Any JSON value works, including a string, a number, or an object. |
 | `authorization` | No | No | How the platform authorizes requests to this plugin, as described under [authorization](#authorization). |
 | `services` | No | No | The services that the plugin publishes, as described under [plugin services](#plugin-services). |
@@ -151,7 +183,7 @@ The token has to belong to a platform user with access to the instance, so the t
 ### A token of the plugin's own
 
 With `"type": "bearer"` the platform compares the supplied token against the plugin's own token and consults no user account.
-Send the request with [`unikraft api`](/cli/unikraft/api), because the `--plugin` flag can't set `authorization`:
+Send the request with [`unikraft api`](./cli/unikraft/api.mdx), because the `--plugin` flag can't set `authorization`:
 
 ```bash
 unikraft api /v1/instances --metro fra \
@@ -202,7 +234,7 @@ https://<plugin_name>-<uuid>.api.<metro>.unikraft.cloud
 
 The platform sends each connection to the `destination_port` of the service inside the instance.
 Set the services in the `services` array of the plugin entry.
-Send the request with [`unikraft api`](/cli/unikraft/api), because the `--plugin` flag can't set `services`:
+Send the request with [`unikraft api`](./cli/unikraft/api.mdx), because the `--plugin` flag can't set `services`:
 
 ```bash
 unikraft api /v1/instances --metro fra \
@@ -229,12 +261,14 @@ Each service takes these fields:
 |-------|----------|-------------|
 | `port` | Yes | The public port on the plugin's domain. |
 | `destination_port` | Yes | The port inside the instance that the plugin listens on. |
-| `handlers` | Yes | The [handlers](/platform/services#handlers) of the port, with the same port rules as other services but without `redirect`. |
+| `handlers` | Yes | The [handlers](./platform/services.mdx#handlers) of the port, with the same port rules as other services but without `redirect`. |
 
-:::caution
+<Warning>
+
 The platform doesn't authenticate connections to plugin services.
 The plugin must authenticate its clients.
-:::
+
+</Warning>
 
 A connection to a plugin service wakes an instance in standby, the same as for other services.
 An instance in the `draining` state takes no new connections to plugin services.
@@ -249,14 +283,14 @@ A plugin name has a maximum length of 63 characters and contains only these char
 - Digits (`0`–`9`)
 - Hyphen (`-`) and underscore (`_`)
 
-A plugin can't share its name with a [ROM](/features/roms#rom-names-and-mount-points) of the same instance.
+A plugin can't share its name with a [ROM](./features/roms.mdx#rom-names-and-mount-points) of the same instance.
 
 The name of a plugin that publishes [services](#plugin-services) is part of a domain.
 It has a maximum length of 26 characters, and contains only lowercase letters, digits, and hyphens.
 
 ## Changing plugins on an existing instance
 
-Use [`unikraft instance edit`](/cli/unikraft/instances/edit) to change the plugins of an existing instance.
+Use [`unikraft instance edit`](./cli/unikraft/instances/edit.mdx) to change the plugins of an existing instance.
 `--plugin` replaces the instance's plugin list, `--add plugins=...` appends to it, and `--del plugins=<name>` removes one plugin:
 
 ```bash
@@ -282,31 +316,33 @@ On a running instance, the platform queues the change and applies it the next ti
 A restart and a scale-to-zero both count as a stop.
 Until then, the instance keeps its current plugins, and a removed plugin still answers requests.
 
-:::caution
+<Warning>
+
 The `--plugin` flag doesn't carry `authorization` or `services`.
 Thus, `unikraft instance edit --plugin` turns every `bearer` plugin on the instance back into a `userdb` plugin, and removes all plugin services.
 `--add` leaves the existing plugins as they are.
-To replace the list and keep these settings, send the `set` request with [`unikraft api`](/cli/unikraft/api).
-:::
+To replace the list and keep these settings, send the `set` request with [`unikraft api`](./cli/unikraft/api.mdx).
+
+</Warning>
 
 ## Reloading across the instance lifecycle
 
-The platform treats plugins like [ROMs](/features/roms) across state changes.
+The platform treats plugins like [ROMs](./features/roms.mdx) across state changes.
 It reloads them whenever the instance goes through a scale-to-zero, suspend, or restart cycle, so a plugin returns with the instance each time it comes back up.
 
 ## Inherited when you clone an instance
 
 Plugins belong to the instance definition, so an instance that comes from another one keeps the same plugins.
-This applies when you use [branching](/features/branching), restore a [checkpoint](/features/checkpoints), [fork](/features/forking) an instance, or start from an [on-demand template](/features/on-demand-templates).
+This applies when you use [branching](./features/branching.mdx), restore a [checkpoint](./features/checkpoints.mdx), [fork](./features/forking.mdx) an instance, or start from an [on-demand template](./features/on-demand-templates.mdx).
 
 ## Use cases
 
 The first use case for plugins is a native sandbox.
-The [sandbox plugin](/plugins/sandbox) runs a small HTTP server that runs commands inside the instance and serves its filesystem, over the authenticated plugin endpoint.
+The [sandbox plugin](./plugins/sandbox.mdx) runs a small HTTP server that runs commands inside the instance and serves its filesystem, over the authenticated plugin endpoint.
 
 Plugins fit other patterns too. A few ideas:
 
-- **Admin and debug endpoints** that stay separate from your app's public [services](/platform/services) and stay reachable only through the authenticated API.
+- **Admin and debug endpoints** that stay separate from your app's public [services](./platform/services.mdx) and stay reachable only through the authenticated API.
 - **Health and inspection probes** that read state from inside the instance on demand.
 - **Sidecar utilities** such as a metrics collector, a log tailer, or a configuration reloader.
 - **Per-instance tooling** that you attach to one instance without a change to its base image.
@@ -320,14 +356,20 @@ Plugins fit other patterns too. A few ideas:
 - A plugin can publish at most 4 services, and only over TCP.
 - The name of a plugin that publishes services has a maximum length of 26 characters and uses only lowercase letters, digits, and `-`.
 - The platform tracks up to 64 ports that an instance listens on, including the ports of its plugins and plugin services.
-  Once an instance listens on 64 ports, a plugin service doesn't reach a port that the instance opens after that, see [Services](/platform/services).
+  Once an instance listens on 64 ports, a plugin service doesn't reach a port that the instance opens after that, see [Services](./platform/services.mdx).
 
 ## Learn more
 
-* [Plugin SDK](/sdks/plugin): build a plugin in Go without hand-rolling the platform contract.
-* [Sandboxes](/use-cases/sandboxes): run untrusted code in a hardware-isolated microVM.
-* [ROMs](/features/roms): the image format that plugins build on.
-* [Instances](/platform/instances): create and manage the instances that host plugins.
-* [Scale-to-zero](/features/scale-to-zero): how an idle instance wakes to serve a plugin request.
-* [Services](/platform/services): the regular way to expose an HTTP server, for contrast with the authenticated plugin endpoint.
+* [Plugin SDK](./sdks/plugin.mdx): build a plugin in Go without hand-rolling the platform contract.
+* [Sandboxes](./use-cases/sandboxes.mdx): run untrusted code in a hardware-isolated microVM.
+* [ROMs](./features/roms.mdx): the image format that plugins build on.
+* [Instances](./platform/instances.mdx): create and manage the instances that host plugins.
+* [Scale-to-zero](./features/scale-to-zero.mdx): how an idle instance wakes to serve a plugin request.
+* [Services](./platform/services.mdx): the regular way to expose an HTTP server, for contrast with the authenticated plugin endpoint.
 * Unikraft Cloud's [REST API reference](/api/platform/v1), in particular the [create instance endpoint](/api/platform/v1/instances#create-instance).
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/plugins.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

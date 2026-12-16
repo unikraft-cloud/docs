@@ -1,8 +1,14 @@
 ---
-title: Metros
-description: How one client covers many metros, and how names behave across them
-navigation_icon: earth
+$schema: https://holocron.so/frontmatter.json
+title: "Metros"
+description: "How one client covers many metros, and how names behave across them"
+icon: "lucide:earth"
+prompt: |
+  Document how the JavaScript SDK treats the metros of an account as one namespace.
+  Cover the metro scope, how each operation behaves in a scope, and names that exist in more than one metro.
 ---
+
+import { PageFooter } from "../../../src/PageFooter";
 
 The platform API is per metro, but the instances of one account live in more than one metro.
 The SDK treats the metros in scope as one namespace.
@@ -39,7 +45,7 @@ for (const { metro, baseUrl } of await ukc.availableMetros()) {
 ```
 
 The client discovers the metros once, and it caches the result.
-It asks the control plane and trusts the endpoint that the control plane reports, so a new [metro](/platform/metros) works without an SDK upgrade.
+It asks the control plane and trusts the endpoint that the control plane reports, so a new [metro](../../platform/metros.mdx) works without an SDK upgrade.
 `KNOWN_METROS` lists the metros known at the release of this version:
 
 | Code  | Location            |
@@ -140,3 +146,9 @@ try {
 
 A bulk operation can't yield results as it goes, so the error carries the results that did succeed as `err.results`.
 The same rule applies to a set from `each()`.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/sdks/js/metros.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

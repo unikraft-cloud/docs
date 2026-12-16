@@ -1,22 +1,31 @@
 ---
-title: Build and Test Environments
-navigation_icon: tool-case
+$schema: https://holocron.so/frontmatter.json
+title: "Build and Test Environments"
+description: "Run each build or test job in its own microVM. Boot the toolchain from a template in milliseconds, and mount the code of the job as a ROM."
+icon: "lucide:tool-case"
+prompt: |
+  Document how to run build and test jobs in microVMs on Unikraft Cloud.
+  Explain how templates, ROMs, and scale-to-zero give each job a fast and isolated environment.
 ---
+
+import { FeatureRow, FeatureTable, FlowArrow, FlowBox, FlowDiagram, FlowStack, FlowStackItem, UseCaseCta, ValueCard, ValueCards } from "../../src/DiagramComponents";
+import { UseCaseCast } from "../../src/UseCaseMedia";
+import { PageFooter } from "../../src/PageFooter";
 
 {/* vale off */}
 
-Give every build or test job its own microVM. Start your full toolchain from a [snapshot](/features/snapshots) in milliseconds, and inject that job's code at boot time.
+Give every build or test job its own microVM. Start your full toolchain from a [snapshot](../features/snapshots.mdx) in milliseconds, and inject that job's code at boot time.
 
 <ValueCards>
   <ValueCard title="Start chunky environments fast" metric="boots in < 10 ms">
-    Pack the whole environment (compilers, deps, warm caches) into a [template](/platform/instances#instance-templates): a snapshot with all that state already initialized.
+    Pack the whole environment (compilers, deps, warm caches) into a [template](../platform/instances.mdx#instance-templates): a snapshot with all that state already initialized.
     Size stops mattering.
   </ValueCard>
   <ValueCard title="Run as many as you need" metric="100K+ microVMs / server">
     Run thousands of instances with minimal memory footprints on a platform built for scale, all on the same server.
   </ValueCard>
   <ValueCard title="Inject the code to build, instantly" metric="no image rebuild">
-    The code under test arrives as a [ROM](/features/roms), a small read-only image mounted at start.
+    The code under test arrives as a [ROM](../features/roms.mdx), a small read-only image mounted at start.
     Same environment, different payload per job, no rebuild.
   </ValueCard>
 </ValueCards>
@@ -73,3 +82,9 @@ The platform features this use case is built on.
 </UseCaseCta>
 
 {/* vale on */}
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/use-cases/build-test-environments.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

@@ -1,7 +1,14 @@
 ---
-title: Troubleshooting
-navigation_icon: circle-check
+$schema: https://holocron.so/frontmatter.json
+title: "Troubleshooting"
+description: "Debug apps with the console output, and fix build and push errors, stuck filesystem builds, gateway errors, non-TLS apps, and apps absent from the list."
+icon: "lucide:circle-check"
+prompt: |
+  Document how to debug apps with the console output, and how to collect information for support.
+  Cover build and push problems, the filesystem cache, stuck builds, gateway errors, non-TLS apps, and apps that the list does not show.
 ---
+
+import { PageFooter } from "../../src/PageFooter";
 
 This guide explains how to debug apps on Unikraft Cloud so you can fix issues or collect enough information for the support team to help you.
 It follows platform best practices and supports efficient troubleshooting.
@@ -18,7 +25,7 @@ unikraft instances logs <instance_name>
 
 In case of a crash, you'll see a full crash output:
 
-```ansi title=""
+```ansi
 Powered by Unikraft Telesto (0.16.2~9c264902)
 [    0.066949] CRIT: [libukvmem] Cannot handle write page fault at 0x1000bb8024 (ec: 0x2): -12
 [    0.067680] CRIT: [libkvmplat] page fault handler returned error: -12
@@ -48,7 +55,7 @@ Powered by Unikraft Telesto (0.16.2~9c264902)
 
 or even
 
-```ansi title=""
+```ansi
 [    0.850992] Initramfs unpacking failed: write error
 ```
 
@@ -88,7 +95,7 @@ This yields output like:
 [3m  reason[23m:        kernel crash: out of memory (ENOMEM)
 ```
 
-This output shows the [stop reason](/platform/instances#stop-reason).
+This output shows the [stop reason](./instances.mdx#stop-reason).
 Here the cause is insufficient memory.
 
 If the stop reason lacks detail, enable debug tracing for the instance.
@@ -131,9 +138,10 @@ unikraft instances logs http-go-strace
 ```
 
 This mechanism works for all apps and runtimes.
-Contact Unikraft Cloud on the [Discord server](/discord) and include this output if you need more detail.
+Contact Unikraft Cloud on the [Discord server](https://unikraft.com/discord) and include this output if you need more detail.
 
-:::tip
+<Tip>
+
 While you debug an issue you can mitigate crashes by setting a restart policy.
 For example, use the CLI to set `--restart on-failure` so the platform restarts the app if it crashes.
 
@@ -141,7 +149,7 @@ For example, use the CLI to set `--restart on-failure` so the platform restarts 
 unikraft run --metro fra --restart on-failure --image my-app:latest
 ```
 
-:::
+</Tip>
 
 ## Debugging the build and push steps
 
@@ -184,7 +192,7 @@ export BUILDKIT_HOST=docker-container://buildkitd
 The approach above caches builds in the BuildKit container filesystem.
 Another approach saves the cache in a local host directory:
 
-```bash title=""
+```bash
 docker run -d --name buildkitd --privileged -v $HOME/.buildkit-cache:/var/lib/buildkit moby/buildkit:latest
 export BUILDKIT_HOST=docker-container://buildkitd
 ```
@@ -210,7 +218,7 @@ curl https://frosty-bobo-zeev783o.fra.unikraft.app
 
 you may get a `Bad Gateway` response:
 
-```html title=""
+```html
 <html>
 <head><title>502 Bad Gateway</title></head>
 <body>
@@ -224,7 +232,7 @@ This happens when you specify the wrong internal app port (for example, the app 
 
 Another error response you may get is:
 
-```html title=""
+```html
 <!doctype html>
 <html lang="en">
 <head>
@@ -241,23 +249,23 @@ There is no service on this URL.
 ```
 
 This happens when you connect with an HTTPS client (port `443`) and the app doesn't expose that port.
-Database services such as [MongoDB](/guides/mongodb) or [MariaDB](/guides/mariadb) use different ports (for example, `27017`, `3306`).
+Database services such as [MongoDB](../guides/mongodb.mdx) or [MariaDB](../guides/mariadb.mdx) use different ports (for example, `27017`, `3306`).
 
 Use the correct exposed port.
 You may need a TLS tunnel (see below).
 
 If you still have issues, it might mean that the app fails to start or crashes immediately.
-In that case, inspect the [app logs](/platform/troubleshooting#debugging-running-apps) first.
+In that case, inspect the [app logs](./troubleshooting.mdx#debugging-running-apps) first.
 
 
 ## Connecting to a non-TLS app
 
 Unikraft Cloud uses TLS to expose services to the outside world.
-Some apps (such as [MongoDB](/guides/mongodb) or [MariaDB](/guides/mariadb)) don't use TLS.
+Some apps (such as [MongoDB](../guides/mongodb.mdx) or [MariaDB](../guides/mariadb.mdx)) don't use TLS.
 
-Create a TLS tunnel with the [`unikraft instances tunnel`](/cli/unikraft/instances/tunnel) command or with `socat`.
+Create a TLS tunnel with the [`unikraft instances tunnel`](../cli/unikraft/instances/tunnel.mdx) command or with `socat`.
 Both open a local endpoint (`localhost` / `127.0.0.1`) and forward the traffic over TLS.
-See the [MariaDB guide](/guides/mariadb) for an example.
+See the [MariaDB guide](../guides/mariadb.mdx) for an example.
 
 ## Launched app not visible in list
 
@@ -274,6 +282,12 @@ unikraft instances list --filter metro==<metro_name>
 
 ## Learn more
 
-* The [CLI reference](/docs/cli/unikraft).
+* The [CLI reference](../cli/unikraft.mdx).
 * Unikraft Cloud's [REST API reference](/api/platform/v1).
-* Many more guides [here](/guides/overview).
+* Many more guides [here](../guides/overview.mdx).
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/platform/troubleshooting.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

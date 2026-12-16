@@ -1,13 +1,23 @@
 ---
+$schema: https://holocron.so/frontmatter.json
 title: "Release 16: Praxidike"
-description: Unikraft Cloud Release 16 (Praxidike) release notes.
+description: "Unikraft Cloud Release 16 (Praxidike) release notes."
 date: "2026-12-02"
+prompt: |
+  Write the release notes for Unikraft Cloud Release 16 (Praxidike).
+  Cover shared GPUs on newer NVIDIA cards, desktops for any instance, forks and the timeline in the dashboard, and the MCP server in the CLI.
+  Cover plugin services, lifecycle and domain events, remote builds, rollouts, live migration for Kraftlet pods, and the changes that break compatibility.
 ---
+
+import { PageFooter } from "../../src/PageFooter";
+
 **Released:** 2026-12-02
 
-:::note
+<Note>
+
 Read the [Release 16: Praxidike announcement](https://unikraft.com/blog/praxidike-16-release) on the Unikraft blog.
-:::
+
+</Note>
 
 ---
 
@@ -25,7 +35,7 @@ NVIDIA GPUs of the Ada generation and later can now split into vGPUs, so several
 These GPUs create their vGPUs as SR-IOV virtual functions, which the platform didn't support until now.
 The NVIDIA L4, L40S, and H200 NVL work out of the box.
 
-See [GPUs](/platform/instances#gpus).
+See [GPUs](../platform/instances.mdx#gpus).
 
 **Breaking changes:** None.
 vGPUs on older GPUs and whole passthrough GPUs work as before.
@@ -47,7 +57,7 @@ People use it from a browser, and programs drive it through an API: they read an
 The plugin brings its own root filesystem, so it works with any base image.
 With stateful scale-to-zero, the desktop sleeps when nobody uses it, and wakes up with its windows still open.
 
-See [plugins](/plugins).
+See [plugins](../plugins.mdx).
 
 **Breaking changes:** None.
 
@@ -107,7 +117,7 @@ A plugin can now publish up to 4 services of its own, next to the app of the ins
 Clients reach them on a subdomain of the API domain, and a connection wakes an instance in standby, as for any other service.
 The desktop plugin uses this.
 
-See [plugins](/plugins).
+See [plugins](../plugins.mdx).
 
 **Requirements and limitations:** TCP only.
 The platform doesn't authenticate connections to plugin services, so the plugin must do it.
@@ -119,7 +129,7 @@ The event stream and log sinks now report when instances, volumes, service group
 They also report when a service group gets or releases a domain.
 Each event carries a revision, so subscribers can apply events in the right order.
 
-See [audit events](/platform/audit-events).
+See [audit events](../platform/audit-events.mdx).
 
 **Why it matters:** Inventory and monitoring systems can follow every object on a node from the event stream, without polling the API.
 
@@ -163,7 +173,7 @@ Each organization gets builders with their own cache, and `unikraft builder` man
 
 The dashboard has a new **Builds** page, which builds from a public git repository or a tarball, into an image or straight into a volume.
 
-See [remote builds](/cli/remote-builds).
+See [remote builds](../cli/remote-builds.mdx).
 
 **Why it matters:** Docker on a laptop is a nuisance, and in CI or inside an agent's sandbox it's worse.
 In the dashboard, a git URL is now enough to get from source to a running instance.
@@ -177,7 +187,7 @@ By default it's a rolling update of the service: start a new instance, drain and
 Options choose a full recreate, the batch size, and how long new instances must stay healthy.
 If a rollout fails, the old instances start again and the new ones go away.
 
-See [rollouts](/features/rollouts).
+See [rollouts](../features/rollouts.mdx).
 
 **Requirements and limitations:** Needs `--autostart`, and doesn't work with autoscaled service groups.
 
@@ -212,10 +222,10 @@ Kraftlet can now live-migrate the instances of a pod to another node.
 When a pod fails for quota or gets evicted, its running instances move to the pod that replaces it, instead of starting from scratch.
 Your own logic can also start a migration through the Kraftlet API.
 
-See [Kubernetes](/integrations/kubernetes).
+See [Kubernetes](../integrations/kubernetes.mdx).
 
 **Requirements and limitations:** Off by default.
-Needs a platform with [live migration](/features/live-migration).
+Needs a platform with [live migration](../features/live-migration.mdx).
 
 **Why it matters:** Rescheduling a pod used to lose everything in memory.
 Now the workload keeps running somewhere else.
@@ -262,4 +272,10 @@ All Kraftlet changes are enterprise only.
 
 ---
 
-[Back to all releases](/releases)
+[Back to all releases](./index.mdx)
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/releases/r16-praxidike.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

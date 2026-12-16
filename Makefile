@@ -20,6 +20,8 @@ RELEASES_DIR      ?= $(WORKDIR)/pages/releases
 .PHONY: generate
 generate:
 	$(WORKDIR)/scripts/generate_releases_rss.py "$(RELEASES_DIR)" "$(WORKDIR)/public/releases/rss.xml"
+	$(WORKDIR)/scripts/sync_availability.py "$(WORKDIR)/pages"
+	$(WORKDIR)/scripts/sync_page_footer.py "$(WORKDIR)/pages"
 
 .PHONY: lint
 lint: $(VALE)
@@ -74,8 +76,9 @@ sync:
 			rm -f "$$guide"; \
 		fi; \
 	done; \
-	$(WORKDIR)/scripts/update_zudoku_guides.py "$(GUIDES_DIR)" "$(WORKDIR)/zudoku.config.tsx"
+	$(WORKDIR)/scripts/update_guides_nav.py "$(GUIDES_DIR)" "$(WORKDIR)/docs.jsonc"; \
+	$(WORKDIR)/scripts/sync_page_footer.py "$(WORKDIR)/pages"
 
 .PHONY: sync-list
 sync-list:
-	$(WORKDIR)/scripts/update_zudoku_guides.py "$(GUIDES_DIR)" "$(WORKDIR)/zudoku.config.tsx"
+	$(WORKDIR)/scripts/update_guides_nav.py "$(GUIDES_DIR)" "$(WORKDIR)/docs.jsonc"

@@ -1,17 +1,24 @@
 ---
-title: Metrics
-navigation_icon: chart-bar
+$schema: https://holocron.so/frontmatter.json
+title: "Metrics"
+icon: "lucide:chart-bar"
 description: |
   Retrieve runtime statistics for your Unikraft Cloud instances.
+prompt: |
+  Document the metrics endpoints that return runtime statistics for instances in JSON or in the Prometheus text format.
+  Cover the Prometheus labels and each response field: identity, lifecycle, boot time, resource use, network throughput, connections, and wakeup latency.
+  Use @/apis/platform.yaml as the source for the endpoints and the fields.
 ---
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "zudoku/ui/Tabs"
+import { PageFooter } from "../../src/PageFooter";
 
 Unikraft Cloud exposes runtime metrics for each instance: CPU time, memory usage, network I/O, connection counts, and scale-to-zero wakeup latencies.
 
-:::caution
-You can currently only view metrics via the [API](/api/platform/v1/instances#get-instances-metrics) or [`unikraft api`](/cli/unikraft/api).
-:::
+<Warning>
+
+You can currently only view metrics via the [API](/api/platform/v1/instances#get-instances-metrics) or [`unikraft api`](../cli/unikraft/api.mdx).
+
+</Warning>
 
 ## Endpoints
 
@@ -46,7 +53,7 @@ Each sample in the Prometheus format carries these labels:
 A Prometheus server also adds its own `instance` label, the address of the scrape target.
 By default, Prometheus stores the instance name in `exported_instance`.
 Don't set `honor_labels: true` to change that, because the instance name then replaces the address of the scrape target.
-To rename the label, see [what to watch out for](/guides/prometheus-grafana#what-to-watch-out-for) in the Prometheus guide.
+To rename the label, see [what to watch out for](../guides/prometheus-grafana.mdx#what-to-watch-out-for) in the Prometheus guide.
 
 ## Response fields
 
@@ -87,7 +94,7 @@ Each entry in the `instances` array contains the following fields:
 | `mem_mb_ms` | int64 | Memory-time consumed since last start, in mebibyte-milliseconds. |
 
 Memory-time is the memory of the instance integrated over the time the instance runs.
-It follows the current size of an instance with [vertical scaling](/features/vertical-scaling), and a stopped instance or one in standby consumes none.
+It follows the current size of an instance with [vertical scaling](../features/vertical-scaling.mdx), and a stopped instance or one in standby consumes none.
 
 ### Network throughput
 
@@ -111,7 +118,7 @@ These fields reflect the view from the Unikraft Cloud load balancer, not the ins
 
 ### Wakeup latency histogram
 
-For instances with [scale-to-zero](/features/scale-to-zero) enabled, the `wakeup_latency` field contains a histogram of the time between an incoming connection and the instance resuming execution.
+For instances with [scale-to-zero](../features/scale-to-zero.mdx) enabled, the `wakeup_latency` field contains a histogram of the time between an incoming connection and the instance resuming execution.
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -120,14 +127,10 @@ For instances with [scale-to-zero](/features/scale-to-zero) enabled, the `wakeup
 
 ## Example
 
-<Tabs defaultValue="json">
-  <TabsList>
-    <TabsTrigger value="json">JSON output</TabsTrigger>
-    <TabsTrigger value="prometheus">Prometheus output</TabsTrigger>
-  </TabsList>
-  <TabsContent value="json">
+<Tabs>
+  <Tab title="JSON output">
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 
 ```bash title="unikraft"
 unikraft api /v1/instances/metrics?uuid=f31c1fa8-6188-4ebe-b6e0-b2de063ad7ea -X GET --metro fra
@@ -140,7 +143,7 @@ curl -X GET \
   "https://api.fra.unikraft.cloud/v1/instances/metrics?uuid=f31c1fa8-6188-4ebe-b6e0-b2de063ad7ea"
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 ```json title="JSON"
 {
@@ -234,10 +237,10 @@ curl -X GET \
 }
 ```
 
-  </TabsContent>
-  <TabsContent value="prometheus">
+  </Tab>
+  <Tab title="Prometheus output">
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 
 ```bash title="unikraft"
 unikraft api /v1/instances/metrics?uuid=f31c1fa8-6188-4ebe-b6e0-b2de063ad7ea -X GET --metro fra \
@@ -251,7 +254,7 @@ curl -X GET \
   "https://api.fra.unikraft.cloud/v1/instances/metrics?uuid=f31c1fa8-6188-4ebe-b6e0-b2de063ad7ea"
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 ```text title="Prometheus"
 # HELP instance_state 0=stopped,1=starting,2=running,3=draining,4=stopping,5=standby,6=template,7=deleted
@@ -354,12 +357,18 @@ instance_wakeup_latency_seconds_sum{instance_uuid="f31c1fa8-6188-4ebe-b6e0-b2de0
 instance_wakeup_latency_seconds_count{instance_uuid="f31c1fa8-6188-4ebe-b6e0-b2de063ad7ea",instance="httpserver-go1.21-wf9iz"} 1
 ```
 
-  </TabsContent>
+  </Tab>
 </Tabs>
 
 ## Learn more
 
-* [Audit events](/platform/audit-events): follow changes to your instances and other objects live, and see who or what caused them.
+* [Audit events](./audit-events.mdx): follow changes to your instances and other objects live, and see who or what caused them.
 * Unikraft Cloud's [REST API reference](/api/platform/v1).
-* [Instance states](/platform/instances#instance-states).
-* [Scale-to-zero](/features/scale-to-zero) feature.
+* [Instance states](./instances.mdx#instance-states).
+* [Scale-to-zero](../features/scale-to-zero.mdx) feature.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/platform/metrics.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

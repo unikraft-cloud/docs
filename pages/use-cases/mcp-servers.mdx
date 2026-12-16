@@ -1,7 +1,15 @@
 ---
-title: MCP Servers
-navigation_icon: tool-case
+$schema: https://holocron.so/frontmatter.json
+title: "MCP Servers"
+description: "Run MCP servers as microVMs that wake in milliseconds on a tool call and cost nothing between calls. A network shield injects the secrets."
+icon: "lucide:tool-case"
+prompt: |
+  Document how to run MCP servers as microVMs on Unikraft Cloud.
+  Explain how stateful scale-to-zero and templates start bulky tools fast, and how the network shield injects secrets.
 ---
+
+import { FeatureRow, FeatureTable, FlowArrow, FlowBox, FlowDiagram, FlowStack, FlowStackItem, UseCaseCta, ValueCard, ValueCards } from "../../src/DiagramComponents";
+import { PageFooter } from "../../src/PageFooter";
 
 {/* vale off */}
 
@@ -9,7 +17,7 @@ Run MCP servers as microVMs that wake in milliseconds when an agent calls them, 
 
 <ValueCards>
   <ValueCard title="Start bulky tools in milliseconds" metric="wakes in < 10 ms">
-    Tools with expensive initialisation (indexes, model loads, browsers) are [snapshotted](/features/snapshots) warm and resumed on the call.
+    Tools with expensive initialisation (indexes, model loads, browsers) are [snapshotted](../features/snapshots.mdx) warm and resumed on the call.
   </ValueCard>
   <ValueCard title="Costs nothing between calls" metric="zero idle cost">
     Agent traffic is bursty and mostly idle.
@@ -65,3 +73,9 @@ The platform features this use case is built on.
 </UseCaseCta>
 
 {/* vale on */}
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/use-cases/mcp-servers.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

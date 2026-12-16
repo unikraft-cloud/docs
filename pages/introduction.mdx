@@ -1,8 +1,14 @@
 ---
-title: Introduction
-navigation_icon: book-check
+$schema: https://holocron.so/frontmatter.json
+title: "Introduction"
+description: "Unikraft Cloud runs apps in microVMs with hardware isolation, millisecond cold starts, and stateful scale-to-zero. Install the CLI and deploy a first app."
+icon: "lucide:book-check"
+prompt: |
+  Document an introduction to Unikraft Cloud and its microVM platform.
+  Give a quick start that creates an account, installs the CLI, logs in, and deploys a first app.
 ---
 
+import { PageFooter } from "../src/PageFooter";
 
 Unikraft Cloud is a from-first-principles virtualization solution and cloud platform based on **MicroVMs** which provides best-in-class performance, security, and scalability.
 
@@ -10,91 +16,108 @@ Running your app on Unikraft Cloud is like running a container but with hardware
 
 Expect higher server density, cost-savings, I/O performance boosts, active vCPU pricing and _much more_.
 
-<Callout type="tip">
+<Tip>
 
-New: GPU support in enterprise preview - read more [here](/platform/instances#gpus).
+New: GPU support in enterprise preview - read more [here](./platform/instances.mdx#gpus).
 
-</Callout>
+</Tip>
 
 ## Quick start
 
-<Stepper toc={false}>
+<Steps>
+<Step title="Create an account">
 
-1. [Create a free account](https://console.unikraft.cloud/signup).
+[Create a free account](https://console.unikraft.cloud/signup).
 
-1. Install the Unikraft CLI.
+</Step>
+<Step title="Install the Unikraft CLI">
 
-   <CodeTabs>
+Install the Unikraft CLI.
 
-   ```bash title="1-liner (macOS & Linux)"
-   curl --proto '=https' --tlsv1.2 -fsSL https://unikraft.com/cli/install.sh | sh
-   ```
+<CodeGroup>
 
-   ```bash title="macOS"
-   brew install unikraft/cli/unikraft
-   ```
+```bash title="1-liner (macOS & Linux)"
+curl --proto '=https' --tlsv1.2 -fsSL https://unikraft.com/cli/install.sh | sh
+```
 
-   ```powershell title="Windows (PowerShell)"
-   irm https://unikraft.com/cli/install.ps1 | iex
-   ```
+```bash title="macOS"
+brew install unikraft/cli/unikraft
+```
 
-   ```bash title="Debian/Ubuntu"
-   # Update and install dependencies
-   sudo apt update
-   sudo apt install ca-certificates curl
+```powershell title="Windows (PowerShell)"
+irm https://unikraft.com/cli/install.ps1 | iex
+```
 
-   # Download and add the GPG key
-   sudo install -d -m 0755 /etc/apt/keyrings
+```bash title="Debian/Ubuntu"
+# Update and install dependencies
+sudo apt update
+sudo apt install ca-certificates curl
 
-   sudo curl -fsSL \
-     -o /etc/apt/keyrings/unikraft-cli.gpg \
-     https://pkg.unikraft.com/debian/cli-apt/keys/cli-apt.gpg
+# Download and add the GPG key
+sudo install -d -m 0755 /etc/apt/keyrings
 
-   sudo tee /etc/apt/sources.list.d/unikraft-cli.sources <<EOF
-   Types: deb
-   URIs: https://pkg.unikraft.com/debian/cli-apt/
-   Suites: $(. /etc/os-release && echo "$VERSION_CODENAME")
-   Components: stable
-   Signed-By: /etc/apt/keyrings/unikraft-cli.gpg
-   EOF
+sudo curl -fsSL \
+  -o /etc/apt/keyrings/unikraft-cli.gpg \
+  https://pkg.unikraft.com/debian/cli-apt/keys/cli-apt.gpg
 
-   # Update and install
-   sudo apt-get update
-   sudo apt-get install unikraft-cli
-   ```
+sudo tee /etc/apt/sources.list.d/unikraft-cli.sources <<EOF
+Types: deb
+URIs: https://pkg.unikraft.com/debian/cli-apt/
+Suites: $(. /etc/os-release && echo "$VERSION_CODENAME")
+Components: stable
+Signed-By: /etc/apt/keyrings/unikraft-cli.gpg
+EOF
 
-   ```bash title="Fedora/RHEL/Rocky/Alma"
-   # Add the Unikraft CLI repository
-   sudo tee /etc/yum.repos.d/unikraft-cli-rpm.repo <<EOF
-   [unikraft-cli]
-   name=unikraft-cli
-   baseurl=https://pkg.unikraft.com/rpm/cli-rpm/
-   gpgcheck=0
-   enabled=1
-   EOF
+# Update and install
+sudo apt-get update
+sudo apt-get install unikraft-cli
+```
 
-   # Install the CLI at the specific pre-release version
-   yum install unikraft-cli
-   ```
+```bash title="Fedora/RHEL/Rocky/Alma"
+# Add the Unikraft CLI repository
+sudo tee /etc/yum.repos.d/unikraft-cli-rpm.repo <<EOF
+[unikraft-cli]
+name=unikraft-cli
+baseurl=https://pkg.unikraft.com/rpm/cli-rpm/
+gpgcheck=0
+enabled=1
+EOF
 
-   </CodeTabs>
+# Install the CLI at the specific pre-release version
+yum install unikraft-cli
+```
 
-   See [alternative installation instructions](https://github.com/unikraft-cloud/cli/?tab=readme-ov-file#installation) for other platforms.
+</CodeGroup>
 
-1. Authenticate with your account.
+See [alternative installation instructions](https://github.com/unikraft-cloud/cli/?tab=readme-ov-file#installation) for other platforms.
 
-   ```bash
-   unikraft login
-   ```
+</Step>
+<Step title="Log in">
 
-1. Deploy your first scale-to-zero, serverless app with Unikraft Cloud.
+Authenticate with your account.
 
-   ```bash
-   unikraft run \
-    --metro fra \
-    --publish 443:8080/http+tls \
-    --scale-to-zero policy=on,cooldown-time=1000 \
-    --image nginx:latest
-   ```
+```bash
+unikraft login
+```
 
-</Stepper>
+</Step>
+<Step title="Deploy your first app">
+
+Deploy your first scale-to-zero, serverless app with Unikraft Cloud.
+
+```bash
+unikraft run \
+ --metro fra \
+ --publish 443:8080/http+tls \
+ --scale-to-zero policy=on,cooldown-time=1000 \
+ --image nginx:latest
+```
+
+</Step>
+</Steps>
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/introduction.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

@@ -1,7 +1,16 @@
 ---
-title: Remote Desktops
-navigation_icon: screen-share
+$schema: https://holocron.so/frontmatter.json
+title: "Remote Desktops"
+description: "Run full cloud desktops as microVMs that resume in milliseconds, clone into identical sessions, and scale to zero when the user disconnects."
+icon: "lucide:screen-share"
+prompt: |
+  Document how to run remote desktops as microVMs on Unikraft Cloud.
+  Explain how templates, stateful scale-to-zero, the noVNC plugin, the network shield, and autokill support each desktop session.
 ---
+
+import { FeatureRow, FeatureTable, FlowArrow, FlowBox, FlowDiagram, FlowStack, FlowStackItem, UseCaseCta, ValueCard, ValueCards } from "../../src/DiagramComponents";
+import { UseCaseVideo } from "../../src/UseCaseMedia";
+import { PageFooter } from "../../src/PageFooter";
 
 {/* vale off */}
 
@@ -9,10 +18,10 @@ Provide a full cloud desktop environment that starts in milliseconds.
 
 <ValueCards>
   <ValueCard title="Start bulky desktops in milliseconds" metric="cold start < 10 ms">
-    A whole desktop session (window manager, apps, browser) [snapshotted](/features/snapshots) after login and resumed on connect.
+    A whole desktop session (window manager, apps, browser) [snapshotted](../features/snapshots.mdx) after login and resumed on connect.
   </ValueCard>
   <ValueCard title="Clone the environment" metric="clone in < 10 ms">
-    [Branch](/features/branching) a running desktop to hand someone an identical, already-configured session.
+    [Branch](../features/branching.mdx) a running desktop to hand someone an identical, already-configured session.
   </ValueCard>
   <ValueCard title="Run as many as you need" metric="100K+ microVMs / server">
     One desktop per user or per contractor, isolated as a VM, costing nothing while nobody is connected.
@@ -74,3 +83,9 @@ The platform features this use case is built on.
 </UseCaseCta>
 
 {/* vale on */}
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/use-cases/remote-desktops.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

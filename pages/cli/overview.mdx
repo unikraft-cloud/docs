@@ -1,8 +1,15 @@
 ---
-title: Unikraft CLI
-description: Command-line interfaces for Unikraft Cloud
-navigation_icon: book-open
+$schema: https://holocron.so/frontmatter.json
+title: "Unikraft CLI"
+description: "Command-line interfaces for Unikraft Cloud"
+icon: "lucide:book-open"
+prompt: |
+  Introduce the unikraft CLI from @https://github.com/unikraft-cloud/cli and list its main features.
+  Show how to install it on macOS, Linux, and Windows, and give a quick start that logs in, runs an instance, and lists instances.
+  Say that the `kraft cloud` CLI is deprecated.
 ---
+
+import { PageFooter } from "../../src/PageFooter";
 
 The **unikraft** CLI is the new, official command-line interface for [Unikraft Cloud](https://unikraft.cloud).
 It provides a modern, streamlined experience for deploying and managing unikernels globally.
@@ -19,7 +26,7 @@ It provides a modern, streamlined experience for deploying and managing unikerne
 
 ## Installation
 
-<CodeTabs>
+<CodeGroup>
 
 ```bash title="1-liner (macOS & Linux)"
 curl --proto '=https' --tlsv1.2 -fsSL https://unikraft.com/cli/install.sh | sh
@@ -80,7 +87,7 @@ docker run --rm \
   ghcr.io/unikraft-cloud/cli:latest instances list
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 The container image `ghcr.io/unikraft-cloud/cli` suits CI jobs and other places where you don't install the CLI.
 Each release has a tag with its version, and `latest` is the newest stable release.
@@ -93,7 +100,7 @@ Set `UNIKRAFT_CLI_INSTALL_BIN_DIR` to install somewhere else, or download the Wi
 A few limitations apply on Windows:
 
 - `unikraft build` needs a BuildKit that builds Linux images, either Docker Desktop's or one you name with `BUILDKIT_HOST`.
-  See [debugging the build and push steps](/platform/troubleshooting#debugging-the-build-and-push-steps).
+  See [debugging the build and push steps](../platform/troubleshooting.mdx#debugging-the-build-and-push-steps).
 - There's no Scoop or winget package yet.
 
 See [alternative installation instructions](https://github.com/unikraft-cloud/cli/?tab=readme-ov-file#installation) for other platforms.
@@ -111,13 +118,21 @@ unikraft run --metro fra -p 443:8080/http+tls --image nginx:latest
 unikraft instances list
 ```
 
-[View unikraft CLI documentation](/docs/cli/unikraft)
+[View unikraft CLI documentation](./unikraft.mdx)
 
 {/* vale off */}
 
-:::warning
+<Warning>
+
 The `kraft cloud` CLI is deprecated.
-To move your scripts to the `unikraft` CLI, see the [migration guide](/docs/tutorials/kraftkit-to-unikraft).
-:::
+To move your scripts to the `unikraft` CLI, see the [migration guide](../tutorials/kraftkit-to-unikraft.mdx).
+
+</Warning>
 
 {/* vale on */}
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/cli/overview.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

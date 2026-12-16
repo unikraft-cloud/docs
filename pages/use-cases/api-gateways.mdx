@@ -1,7 +1,15 @@
 ---
-title: API Gateways
-navigation_icon: door-open
+$schema: https://holocron.so/frontmatter.json
+title: "API Gateways"
+description: "Run an API gateway on Unikraft Cloud microVMs that autoscale in milliseconds, balance traffic across instances, and scale to zero when idle."
+icon: "lucide:door-open"
+prompt: |
+  Document how to run an API gateway on Unikraft Cloud microVMs.
+  Explain how autoscale, load balancing, and scale-to-zero handle traffic spikes and idle time.
 ---
+
+import { FeatureRow, FeatureTable, FlowArrow, FlowBox, FlowDiagram, FlowGroup, FlowStack, FlowStackItem, UseCaseCta, ValueCard, ValueCards } from "../../src/DiagramComponents";
+import { PageFooter } from "../../src/PageFooter";
 
 {/* vale off */}
 
@@ -9,13 +17,13 @@ Deploy your API gateway on ultra low-latency microVMs that scale up when require
 
 <ValueCards>
   <ValueCard title="Scale up in milliseconds during a spike" metric="scale up in < 10 ms">
-    [Autoscale](/features/autoscale) adds gateway instances as traffic climbs and removes them as it subsides, [down to zero](/features/scale-to-zero) when nothing is arriving.
+    [Autoscale](../features/autoscale.mdx) adds gateway instances as traffic climbs and removes them as it subsides, [down to zero](../features/scale-to-zero.mdx) when nothing is arriving.
   </ValueCard>
   <ValueCard title="VM-level isolation" metric="own kernel per instance">
     Each gateway is a hardware-isolated microVM with its own kernel, not a process sharing a host runtime.
   </ValueCard>
   <ValueCard title="Low latency at the edge" metric="ultra-low latency">
-    Millisecond cold starts, minimal memory footprints and transparent [load balancing](/features/load-balancing) within a service group results in ultra-low latency.
+    Millisecond cold starts, minimal memory footprints and transparent [load balancing](../features/load-balancing.mdx) within a service group results in ultra-low latency.
   </ValueCard>
 </ValueCards>
 
@@ -69,3 +77,9 @@ The platform features this use case is built on.
 </UseCaseCta>
 
 {/* vale on */}
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/use-cases/api-gateways.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

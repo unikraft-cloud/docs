@@ -26,19 +26,21 @@ RUN set -xe; \
         ca-certificates \
         git \
         make \
+        py3-yaml \
         python3 \
         wget \
     ;
 
 RUN set -xe; \
     corepack enable; \
-    corepack prepare pnpm@latest --activate
+    corepack prepare pnpm@10.33.0 --activate
 
+# pnpm applies the files in patches/ during the install.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY patches ./patches
 
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-    pnpm install --prefer-frozen-lockfile; \
-    pnpm install --prod --prefer-frozen-lockfile
+    pnpm install --frozen-lockfile
 
 COPY . .
 
@@ -56,13 +58,21 @@ ADD https://raw.githubusercontent.com/unikraft-cloud/x/refs/heads/prod-${CHANNEL
 COPY --from=build-cli-docs /cli/dist/docs/mdx/unikraft/ /docs/pages/cli/unikraft/
 COPY --from=build-cli-docs /cli/dist/docs/mdx/unikraft.mdx /docs/pages/cli/unikraft.mdx
 
-RUN python3 scripts/update_zudoku_cli.py pages/cli/unikraft zudoku.config.tsx
+RUN python3 scripts/update_cli_nav.py pages/cli/unikraft docs.jsonc
 
 RUN pnpm run build
 
 ################################################################################
 # Production filesystem
 ################################################################################
-FROM caddy:2.10.2-alpine AS prod
-COPY Caddyfile /etc/caddy/Caddyfile
-COPY --from=build /docs/dist/docs /var/www/docs
+FROM node:24-alpine AS prod
+
+# The build bundles every runtime dependency into dist/, so the image needs
+# no node_modules.
+COPY --from=build /docs/dist /docs/dist
+
+ENV NODE_ENV=production
+ENV PORT=2015
+EXPOSE 2015
+
+CMD ["node", "/docs/dist/rsc/index.js"]

@@ -1,12 +1,38 @@
 ---
-title: Scale-to-Zero
-navigation_icon: arrow-down-1-0
+$schema: https://holocron.so/frontmatter.json
+title: "Scale-to-Zero"
+description: "Scale-to-zero puts an idle instance into standby and cold boots it in milliseconds on the next request. Set the policy, the cooldown, and stateful mode."
+icon: "lucide:arrow-down-1-0"
 availability:
   hosting: { cloud: true, dedicated: true, byoc: true, on-prem: true }
   plan: all
   status: ga
   interfaces: { api: true, cli: true, sdk: true }
+prompt: |
+  Document how scale-to-zero puts idle instances into standby and wakes them on the next request.
+  Cover the policies, the app support, the notification signal, stateful scale-to-zero, the cooldown time, and continuous connections.
 ---
+
+import { Availability } from "../../src/Availability";
+import { PageFooter } from "../../src/PageFooter";
+
+{/* AUTO-GENERATED:AVAILABILITY-START */}
+<Visibility for="humans">
+<Availability spec={{"hosting": {"cloud": true, "dedicated": true, "byoc": true, "on-prem": true}, "plan": "all", "status": "ga", "interfaces": {"api": true, "cli": true, "sdk": true}}} />
+</Visibility>
+
+<Visibility for="agents">
+
+> **Availability**
+>
+> Available on Unikraft Cloud, dedicated hosts, BYOC and on-prem.
+>
+> Exposed by the API, the CLI and the SDKs.
+>
+> See [Hosting options](https://unikraft.com/docs/platform/hosting-options).
+
+</Visibility>
+{/* AUTO-GENERATED:AVAILABILITY-END */}
 
 With conventional cloud platforms you need to keep at least one instance running always to be able to respond to incoming requests.
 Performing a just-in-time cold boot is too time-consuming and would create a response latency of many seconds or worse.
@@ -21,13 +47,15 @@ All within a negligible amount of time compared to Internet round-trip times, an
 
 By default, Unikraft Cloud reduces network and cloud stack cold start time to a minimum.
 Some apps take a while to initialize (for example, Spring Boot, Puppeteer, etc).
-If you need to deploy such an app and still want millisecond cold starts, Unikraft Cloud offers a [*stateful*](/features/scale-to-zero#stateful-scale-to-zero) feature.
+If you need to deploy such an app and still want millisecond cold starts, Unikraft Cloud offers a [*stateful*](./scale-to-zero.mdx#stateful-scale-to-zero) feature.
 
-:::tip
-If you add instances to a [service](/platform/services), the service will load balance traffic across them and Unikraft Cloud will wake up each instance as needed.
-This differs from [autoscale](/features/autoscale), in which you *don't* specify the number of instances.
+<Tip>
+
+If you add instances to a [service](../platform/services.mdx), the service will load balance traffic across them and Unikraft Cloud will wake up each instance as needed.
+This differs from [autoscale](./autoscale.mdx), in which you *don't* specify the number of instances.
 The platform does this for you based on traffic load.
-:::
+
+</Tip>
 
 ## Policies
 
@@ -39,13 +67,15 @@ Unikraft Cloud currently supports the following scale-to-zero policies:
 |--------|-------------|
 | `off`  | Disables scale-to-zero. The instance keeps on running until manually stopped. |
 | `on`   | Enables scale-to-zero. When there are no TCP connections or HTTP requests during the cooldown time, the instance goes into standby. |
-| `idle` | Same as `on`, but also puts the instance into standby when there are TCP connections established that have been inactive during the cooldown time. The connections remain established and incoming packets wake up the instance. Scale-to-zero doesn't happen while there are active HTTP requests (that is, traffic on ports which use the `http` [handler](/platform/services#handlers)). |
+| `idle` | Same as `on`, but also puts the instance into standby when there are TCP connections established that have been inactive during the cooldown time. The connections remain established and incoming packets wake up the instance. Scale-to-zero doesn't happen while there are active HTTP requests (that is, traffic on ports which use the `http` [handler](../platform/services.mdx#handlers)). |
 
-:::info
+<Info>
+
 Any network traffic that reaches a `standby` instance wakes it up, also when it doesn't come through the proxy.
-This includes [internal traffic](/platform/networking#internal-communication) from other instances to its private IP or private FQDN.
+This includes [internal traffic](../platform/networking.mdx#internal-communication) from other instances to its private IP or private FQDN.
 An instance that you stop or suspend yourself doesn't wake up on traffic.
-:::
+
+</Info>
 
 
 ## Application support for scale-to-zero
@@ -94,11 +124,13 @@ You can use the following strings:
 Any attempt to write an invalid string to the file returns an `EINVAL` error.
 Any attempt to set a count less than `0` or larger than `2^64` returns an `ERANGE` error.
 
-:::caution
+<Warning>
+
 Writing to the file to disable scale-to-zero doesn't atomically disable scale-to-zero.
 There can be a short delay (a few milliseconds) until the Unikraft Cloud controller receives the changed value and makes scale-to-zero decisions accordingly.
 Ensure you configure a cooldown time large enough to accommodate for potential signal delay.
-:::
+
+</Warning>
 
 ## Notification signal
 
@@ -116,7 +148,7 @@ Your app can listen on vsock port `138` and use the signal to:
 
 When creating or updating an instance, you can specify the number of milliseconds before the scaletozero event when the platform should send the notification signal:
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 ```bash title="unikraft"
 unikraft run --metro fra \
   -p 443:8080/http+tls \
@@ -151,21 +183,23 @@ curl -X POST \
   }'
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 This sends the notification 1 second before the cooldown expires and suspension begins.
 
-:::note
+<Note>
+
 `notify_time_ms` must be less than `cooldown_time_ms`.
 If `notify_time_ms` is `0` (the default), the platform skips the notification and suspends the instance immediately when the cooldown expires, without informing the guest.
-:::
+
+</Note>
 
 ## Stateful scale-to-zero
 
 Some apps have a long cold boot phase or experience large first response latency.
 For example, to run just-in-time compilation and fill caches.
 Using stateful scale-to-zero can dramatically reduce the response time of your service.
-With stateful scale-to-zero Unikraft Cloud takes a [snapshot](/features/snapshots) of the instance state before putting it into standby.
+With stateful scale-to-zero Unikraft Cloud takes a [snapshot](./snapshots.mdx) of the instance state before putting it into standby.
 When incoming network traffic triggers a wake-up, Unikraft Cloud loads the snapshot in milliseconds.
 The instance resumes execution where it left off—with caches already warm.
 
@@ -173,7 +207,8 @@ Stateful scale-to-zero can also enable scale-to-zero for apps that need to keep 
 This works even if cold boot times are no concern.
 If your app doesn't require maintaining state and has a satisfactorily short boot time, you might prefer to disable stateful scale-to-zero to save disk space.
 
-:::info
+<Info>
+
 The time to load an instance snapshot is constant and in the order of a few milliseconds.
 This is what the boot time metrics report.
 The system loads the actual memory contents from the snapshot only at first access.
@@ -181,7 +216,8 @@ This reduces response latency by loading only what's necessary to process the re
 This means that the first few requests might take longer until all required memory comes back.
 
 The time to take an instance snapshot during scale-to-zero depends on the amount of memory touched by the app since the last start.
-:::
+
+</Info>
 
 
 ## Best practices
@@ -318,21 +354,29 @@ unikraft instances list --watch=0.5s
 
 If you `curl` enough, you should see the `STATE` turn to a green `running` from time to time.
 
-:::note
-You can use scale-to-zero *in conjunction with* [autoscale](/features/autoscale).
+<Note>
+
+You can use scale-to-zero *in conjunction with* [autoscale](./autoscale.mdx).
 This ensures that as you scale back down, if traffic dies, your last instance gets removed.
 You're not charged for the service in this state.
-:::
+
+</Note>
 
 
 ## Learn more
 
-* The [CLI reference](/docs/cli/unikraft).
+* The [CLI reference](../cli/unikraft.mdx).
 * Unikraft Cloud's [REST API reference](/api/platform/v1).
-* Instance [snapshots](/features/snapshots).
-* Service [autoscaling](/features/autoscale).
+* Instance [snapshots](./snapshots.mdx).
+* Service [autoscaling](./autoscale.mdx).
 
 
 
-[^1]: This is never the case for ports of your service that have the `http` [handler](/platform/services#handlers) set.
+[^1]: This is never the case for ports of your service that have the `http` [handler](../platform/services.mdx#handlers) set.
 [^2]: If it's actually enabled, depends on the instance configuration.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/features/scale-to-zero.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

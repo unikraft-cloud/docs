@@ -1,7 +1,16 @@
 ---
-title: Serverless Databases
-navigation_icon: database-zap
+$schema: https://holocron.so/frontmatter.json
+title: "Serverless Databases"
+description: "Run any database engine as a microVM that scales to zero when idle, branches into a full clone for migration tests, and restores from checkpoints."
+icon: "lucide:database-zap"
+prompt: |
+  Document how to run serverless databases as microVMs on Unikraft Cloud.
+  Explain how branches, checkpoints, stateful scale-to-zero, and private networks let a database clone, restore, and stay idle at no cost.
 ---
+
+import { CheckpointTimeline, FeatureRow, FeatureTable, FlowArrow, FlowBox, FlowDiagram, FlowRow, UseCaseCta, ValueCard, ValueCards } from "../../src/DiagramComponents";
+import { UseCaseCast } from "../../src/UseCaseMedia";
+import { PageFooter } from "../../src/PageFooter";
 
 {/* vale off */}
 
@@ -9,13 +18,13 @@ Run whichever database you already use, and start, clone and restore it in milli
 
 <ValueCards>
   <ValueCard title="Test migrations on a clone of production" metric="few ms downtime on the original">
-    [Branch](/features/branching) a running database (memory and [volume](/platform/volumes) state included) and run the risky migration against the copy.
+    [Branch](../features/branching.mdx) a running database (memory and [volume](../platform/volumes.mdx) state included) and run the risky migration against the copy.
   </ValueCard>
   <ValueCard title="Restore from a known good snapshot" metric="restore in < 10 ms">
-    [Checkpoints](/features/checkpoints) keep a history of full instance state, so rolling back is a restore rather than a rebuild.
+    [Checkpoints](../features/checkpoints.mdx) keep a history of full instance state, so rolling back is a restore rather than a rebuild.
   </ValueCard>
   <ValueCard title="Idle databases cost nothing" metric="zero idle cost">
-    State is [snapshotted](/features/snapshots) when the database goes quiet and restored on the next query.
+    State is [snapshotted](../features/snapshots.mdx) when the database goes quiet and restored on the next query.
     Per-tenant databases stop being expensive.
   </ValueCard>
 </ValueCards>
@@ -94,3 +103,9 @@ The platform features this use case is built on.
 </UseCaseCta>
 
 {/* vale on */}
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/use-cases/serverless-databases.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

@@ -1,7 +1,16 @@
 ---
-title: Serverless Functions
-navigation_icon: function-square
+$schema: https://holocron.so/frontmatter.json
+title: "Serverless Functions"
+description: "Deploy hardware-isolated serverless functions as microVMs that boot in milliseconds from a warm template, with the code of each function in a ROM."
+icon: "lucide:function-square"
+prompt: |
+  Document how to run serverless functions as microVMs on Unikraft Cloud.
+  Explain how templates and ROMs start bulky runtimes fast, and how autoscale and load balancing absorb traffic spikes.
 ---
+
+import { FeatureRow, FeatureTable, FlowArrow, FlowBox, FlowDiagram, FlowStack, FlowStackItem, UseCaseCta, ValueCard, ValueCards } from "../../src/DiagramComponents";
+import { UseCaseCast } from "../../src/UseCaseMedia";
+import { PageFooter } from "../../src/PageFooter";
 
 {/* vale off */}
 
@@ -14,11 +23,11 @@ Deploy hardware-isolated serverless functions that boot and respond in milliseco
   </ValueCard>
   <ValueCard title="Start bulky runtimes in milliseconds" metric="cold start < 10 ms">
     Bring your own runtime, however heavy.
-    Snapshot it warm into a [template](/platform/instances#instance-templates): no warm pool to keep paying for.
+    Snapshot it warm into a [template](../platform/instances.mdx#instance-templates): no warm pool to keep paying for.
   </ValueCard>
   <ValueCard title="Fast to start and still customizable" metric="templates + ROMs, no rebuild">
     Templates alone would give you identical runtimes.
-    The function's own code arrives as a [ROM](/features/roms) mounted at boot, so one warm template serves many different functions, and shipping a new one is a few KB, not an image build.
+    The function's own code arrives as a [ROM](../features/roms.mdx) mounted at boot, so one warm template serves many different functions, and shipping a new one is a few KB, not an image build.
   </ValueCard>
 </ValueCards>
 
@@ -79,3 +88,9 @@ The platform features this use case is built on.
 </UseCaseCta>
 
 {/* vale on */}
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/use-cases/serverless-functions.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

@@ -1,13 +1,23 @@
 ---
+$schema: https://holocron.so/frontmatter.json
 title: "Release 15: Isonoe"
-description: Unikraft Cloud Release 15 (Isonoe) release notes.
+description: "Unikraft Cloud Release 15 (Isonoe) release notes."
 date: "2026-11-04"
+prompt: |
+  Write the release notes for Unikraft Cloud Release 15 (Isonoe).
+  Cover live migration, Windows VMs, template updates, account suspension, CPU time and memory-time accounting, and NVIDIA vGPU license management.
+  Cover the Windows CLI, the CLI terminal and self-service billing in the dashboard, and network shields for Kraftlet pods.
 ---
+
+import { PageFooter } from "../../src/PageFooter";
+
 **Released:** 2026-11-04
 
-:::note
+<Note>
+
 Read the [Release 15: Isonoe announcement](https://unikraft.com/blog/isonoe-15-release) on the Unikraft blog.
-:::
+
+</Note>
 
 ---
 
@@ -32,11 +42,11 @@ An instance keeps its UUID, its name, and its configuration on the new node.
 Its block volumes and its service group move along with it.
 If a migration fails, the instance stays on its original node.
 
-See [live migration](/features/live-migration).
+See [live migration](../features/live-migration.mdx).
 
 **Breaking changes:** Release 15 reserves port 45235 on the public addresses of each node for migrations, so guests can no longer publish a service on that port.
 Some nodes need extra configuration before the controller starts.
-See [live migration](/features/live-migration) for the details.
+See [live migration](../features/live-migration.mdx) for the details.
 
 **Requirements and limitations:** Requires the new migration permission, which root users have.
 Give it only to trusted users.
@@ -82,7 +92,7 @@ An instance with its own snapshot, such as a suspended instance, keeps its versi
 Templates created from the updated template follow too, and autoscale uses the new version for new instances.
 The instance status now shows which template a clone came from.
 
-See [updating a template](/platform/instances#updating-a-template).
+See [updating a template](../platform/instances.mdx#updating-a-template).
 
 **Breaking changes:** None.
 
@@ -121,7 +131,7 @@ Stopped instances and instances in standby use no memory-time.
 The user totals include deleted instances and carry on across controller restarts.
 CPU time no longer loses precision on long-running instances, and full VMs now report their CPU time and memory use as well.
 
-See [metrics](/platform/metrics).
+See [metrics](../platform/metrics.mdx).
 
 **Breaking changes:** None.
 
@@ -158,7 +168,7 @@ The default guest kernel configuration now supports vertical scaling on both arc
 An instance whose image can't scale a resource you set a range for now fails to start with a clear error.
 When the guest reaches its maximum memory or its quota, it now handles running out of memory as usual instead of stalling.
 
-See [vertical scaling](/features/vertical-scaling).
+See [vertical scaling](../features/vertical-scaling.mdx).
 
 **Breaking changes:** On x86-64, images built with the default kernel configuration now boot with Advanced Configuration and Power Interface (ACPI) enabled.
 
@@ -174,7 +184,7 @@ The guest now applies the DNS settings from the CNI network configuration of an 
 The settings apply at boot and again when the instance resumes from a snapshot.
 Without nameservers in the settings, the instance keeps the nameserver from the platform configuration.
 
-See [guest network configuration with CNI](/features/annotations#guest-network-configuration-with-cni).
+See [guest network configuration with CNI](../features/annotations.mdx#guest-network-configuration-with-cni).
 
 **Breaking changes:** The guest ignored DNS settings before this release.
 Invalid DNS settings now stop the instance at boot.
@@ -207,7 +217,7 @@ Remove it from your configuration before updating.
 The guest accepts IPv6 router advertisements again for its default router and its Maximum Transmission Unit (MTU).
 It still doesn't configure addresses from them.
 
-See [writing the CNI document](/features/annotations#writing-the-document).
+See [writing the CNI document](../features/annotations.mdx#writing-the-document).
 
 **Breaking changes:** A router advertisement on the guest network can again set the IPv6 default router and the MTU of the guest.
 
@@ -273,7 +283,7 @@ With a reusable token in the image, every machine built from it enrolls itself o
 The CLI now runs on Windows, on both amd64 and arm64, alongside Linux and macOS.
 A PowerShell installer matches the existing shell installer, the release downloads include Windows builds, and `unikraft upgrade` works on Windows too.
 
-See [CLI overview](/cli/overview).
+See [CLI overview](../cli/overview.mdx).
 
 **Breaking changes:** None.
 
@@ -289,7 +299,7 @@ A Kraftfile's root filesystem can now come straight from an existing image.
 Both regular container images and Unikraft images work.
 The image's command, environment, and labels carry over, with anything set in the Kraftfile on top.
 
-See [root filesystem from an existing image](/platform/images#root-filesystem-from-an-existing-image).
+See [root filesystem from an existing image](../platform/images.mdx#root-filesystem-from-an-existing-image).
 
 **Breaking changes:** None.
 
@@ -306,7 +316,7 @@ Regular container images need a BuildKit builder.
 The platform can run images served over plain HTTP or HTTPS, without a registry.
 The CLI now understands these image references anywhere it takes an image.
 
-See [images served over HTTP](/cli/registries#images-served-over-http).
+See [images served over HTTP](../cli/registries.mdx#images-served-over-http).
 
 **Breaking changes:** None.
 
@@ -324,7 +334,7 @@ The same builtins also work in the dashboard's instance terminal.
 The sandbox commands also check for the sandbox plugin first.
 If it's missing, they offer to attach it and restart the instance, instead of failing.
 
-See [shell builtins](/plugins/sandbox#shell-builtins).
+See [shell builtins](../plugins/sandbox.mdx#shell-builtins).
 
 **Breaking changes:** The `--plugin` option of `shell`, `exec`, `copy`, `read`, and `write` becomes `--plugin-name`, with a new `--plugin-image` option alongside it.
 
@@ -342,7 +352,7 @@ Two more instance fields from the platform are now in the CLI:
 - The full breakdown of boot timing, from start to ready.
   Checkpoints and templates get their own timing fields too.
 
-See [fields](/cli/fields).
+See [fields](../cli/fields.mdx).
 
 **Breaking changes:** None.
 
@@ -453,7 +463,7 @@ Nodes no longer have to belong to a metro.
 Kraftlet now updates a pod's status as soon as its instance stops, fails, or errors, instead of waiting for the next status check.
 Regular status checks stay in place as a backstop.
 
-See [pod status](/integrations/kubernetes#pod-status).
+See [pod status](../integrations/kubernetes.mdx#pod-status).
 
 **Breaking changes:** None.
 The feature is on by default, and you can turn it off.
@@ -473,7 +483,7 @@ Without one, the instance uses the DNS from the CNI result.
 The Karpenter provider can now also skip DNS entirely.
 New machines then get no DNS records, and the cluster reaches them at their cloud provider's internal hostname instead.
 
-See [custom networking with CNI](/integrations/kubernetes#custom-networking-with-cni) and [Karpenter](/integrations/kubernetes#autoscaling-the-cluster).
+See [custom networking with CNI](../integrations/kubernetes.mdx#custom-networking-with-cni) and [Karpenter](../integrations/kubernetes.mdx#autoscaling-the-cluster).
 
 **Breaking changes:** None.
 
@@ -494,7 +504,7 @@ Policies can inspect TLS traffic, rate-limit requests and connections, and add s
 In Kraftlet, a pod can now get its own shield that comes and goes with the pod.
 Pods can also share one shield.
 
-See [egress filtering with a network shield](/integrations/kubernetes#egress-filtering-with-a-network-shield).
+See [egress filtering with a network shield](../integrations/kubernetes.mdx#egress-filtering-with-a-network-shield).
 
 **Breaking changes:** None.
 Requires Kraftlet chart 0.11.0.
@@ -512,4 +522,10 @@ Now it comes and goes with the pod it protects.
 
 ---
 
-[Back to all releases](/releases)
+[Back to all releases](./index.mdx)
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/releases/r15-isonoe.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

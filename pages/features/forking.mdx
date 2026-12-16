@@ -1,15 +1,41 @@
 ---
-title: Instance Forking
-navigation_icon: git-fork
+$schema: https://holocron.so/frontmatter.json
+title: "Instance Forking"
+description: "An app forks its instance through files in /uk/libukp, like fork(2) in a POSIX process. The parent and the child resume from the same memory state."
+icon: "lucide:git-fork"
 availability:
   hosting: { cloud: soon, dedicated: soon, byoc: soon, on-prem: soon }
   plan: all
   status: preview
   notes:
     - text: Instance forking is a preview feature and is not on the stable release yet. The interface can change before general availability.
-      link: mailto:support@unikraft.com
+      link: "mailto:support@unikraft.com"
       linkText: Contact support to try it
+prompt: |
+  Document how an app forks its instance through the FUSE filesystem at /uk/libukp, like fork(2) for a POSIX process.
+  Cover how to start a fork, concurrent fork requests, how to track and wait for child instances, the child lifecycle, and the errors.
 ---
+
+import { Availability } from "../../src/Availability";
+import { PageFooter } from "../../src/PageFooter";
+
+{/* AUTO-GENERATED:AVAILABILITY-START */}
+<Visibility for="humans">
+<Availability spec={{"hosting": {"cloud": "soon", "dedicated": "soon", "byoc": "soon", "on-prem": "soon"}, "plan": "all", "status": "preview", "notes": [{"text": "Instance forking is a preview feature and is not on the stable release yet. The interface can change before general availability.", "link": "mailto:support@unikraft.com", "linkText": "Contact support to try it"}]}} />
+</Visibility>
+
+<Visibility for="agents">
+
+> **Availability**
+>
+> Coming soon on Unikraft Cloud, dedicated hosts, BYOC and on-prem. Status: Preview.
+>
+> - Instance forking is a preview feature and is not on the stable release yet. The interface can change before general availability. [Contact support to try it](mailto:support@unikraft.com)
+>
+> See [Hosting options](https://unikraft.com/docs/platform/hosting-options).
+
+</Visibility>
+{/* AUTO-GENERATED:AVAILABILITY-END */}
 
 Instance forking lets a running instance create an independent copy of itself at a snapshot boundary.
 Both the original instance (the **parent**) and the copy (the **child**) resume execution from the same memory state.
@@ -111,7 +137,7 @@ Possible states and their numeric values:
 
 ## Child lifecycle
 
-- Children have [`delete-on-stop`](/platform/instances#delete-on-stop) enabled automatically.
+- Children have [`delete-on-stop`](../platform/instances.mdx#delete-on-stop) enabled automatically.
   The platform removes them when they stop.
 - The child's `/uk/libukp/vm/` directory starts empty.
   The child doesn't inherit any children from the parent—it only sees children from forks it starts itself.
@@ -128,5 +154,11 @@ Possible states and their numeric values:
 
 ## Learn more
 
-* [Instance templates](/platform/instances#instance-templates): a related snapshot-based feature for creating instances from a stopped template.
+* [Instance templates](../platform/instances.mdx#instance-templates): a related snapshot-based feature for creating instances from a stopped template.
 * Unikraft Cloud's [REST API reference](/api/platform/v1), in particular the section on [instances](/api/platform/v1/instances).
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/features/forking.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

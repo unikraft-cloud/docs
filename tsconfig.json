@@ -1,16 +1,28 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ESNext", "DOM", "DOM.Iterable", "WebWorker"],
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "useDefineForClassFields": true,
     "skipLibCheck": true,
-    "skipDefaultLibCheck": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "useUnknownInCatchVariables": false,
-    "jsx": "react-jsx"
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "types": ["vite/client"],
+    "allowImportingTsExtensions": true,
+    // src/api imports Zudoku modules that the package exports do not list,
+    // and packages that only Zudoku depends on. vite.config.ts resolves both
+    // for Vite. These paths give tsc the same modules: the Zudoku type
+    // declarations, and the copies that pnpm hoists into
+    // node_modules/.pnpm/node_modules.
+    "paths": {
+      "zudoku-lib/*": ["./node_modules/zudoku/dist/declarations/lib/*"],
+      "@mdx-js/react": ["./node_modules/.pnpm/node_modules/@mdx-js/react"],
+      "@unhead/react/*": ["./node_modules/.pnpm/node_modules/@unhead/react/*"],
+      "@shikijs/langs/*": ["./node_modules/.pnpm/node_modules/@shikijs/langs/dist/*.d.mts"],
+      "@shikijs/themes/*": ["./node_modules/.pnpm/node_modules/@shikijs/themes/dist/*.d.mts"]
+    }
   },
-  "include": ["src", "zudoku.config.tsx"]
+  "include": ["src", "vite.config.ts"]
 }

@@ -3,7 +3,7 @@
 !.vale/styles/Unikraft/*
 !.vale/styles/config/vocabularies/Unikraft/accept.txt
 
-# Node/Zudoku
+# Node
 /node_modules
 /.pnp
 .pnp.*
@@ -16,10 +16,6 @@
 
 # testing
 /coverage
-
-# zudoku
-/dist/
-/.zudoku/
 
 # misc
 .DS_Store
@@ -48,6 +44,7 @@ build.log
 .examples/
 pages/cli/unikraft/
 pages/cli/unikraft.mdx
-pages/kraftfile/
+pages/kraftfile/v0.7.md
 public/releases/rss.xml
-public/pagefind
+src/generated/
+pages/api/

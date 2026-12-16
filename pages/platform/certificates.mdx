@@ -1,22 +1,31 @@
 ---
-title: Certificates
-navigation_icon: shield-check
+$schema: https://holocron.so/frontmatter.json
+title: "Certificates"
+description: "The platform issues a TLS certificate for each service domain automatically. Upload your own custom certificate, replace it, and attach it to a service."
+icon: "lucide:shield-check"
+prompt: |
+  Document how the platform issues TLS certificates for service domains, and how to manage custom certificates.
+  Cover the upload, the replacement, the attachment to services, and the certificate API in the SDKs.
 ---
 
-When attaching a [service](/platform/services) to an instance, Unikraft Cloud exposes the instance on a subdomain of `unikraft.app` by default.
+import { PageFooter } from "../../src/PageFooter";
+
+When attaching a [service](./services.mdx) to an instance, Unikraft Cloud exposes the instance on a subdomain of `unikraft.app` by default.
 It automatically issues a certificate for the domain from a public certificate authority.
 
 {/* vale off */}
-:::tip[Drive certificates from your own code]
-The [SDKs](/sdks/overview) wrap the certificate API, so renewals are a job
+<Tip title="Drive certificates from your own code">
+
+The [SDKs](../sdks/overview.mdx) wrap the certificate API, so renewals are a job
 your own code can run:
 
 ```python
 await ukc.certificates.get(name="tls").update(chain=chain_pem, pkey=key_pem)
 ```
 
-See the [JavaScript](/sdks/js), [Python](/sdks/python), [Ruby](/sdks/ruby) and [Go](/sdks/go) SDKs.
-:::
+See the [JavaScript](../sdks/js.mdx), [Python](../sdks/python.mdx), [Ruby](../sdks/ruby.mdx) and [Go](../sdks/go.mdx) SDKs.
+
+</Tip>
 {/* vale on */}
 
 ## Custom certificates
@@ -31,16 +40,20 @@ unikraft certificates create --metro fra \
   --chain </path/to/chain.pem>
 ```
 
-:::caution
-Make sure that the common name given ends with a dot (`.`).
-:::
+<Warning>
 
-:::info
+Make sure that the common name given ends with a dot (`.`).
+
+</Warning>
+
+<Info>
+
 Unikraft Cloud checks both the `CN` and `SAN` fields of the certificate.
 The provided common name (CN) must match the one on the certificate file, and the certificate must be valid for the domain you want to use.
 It can also be a wildcard domain.
 Over TLS, a wildcard domain such as `*.example.com` matches one label, as its certificate does: `a.example.com`, but not `a.b.example.com`.
-:::
+
+</Info>
 
 Use the CLI to view and manage certificates.
 For example, to list certificates:
@@ -98,7 +111,7 @@ The CLI sends a [`PUT /certificates`](/api/platform/v1/certificates) request.
 ## Attaching certificates to services
 
 You attach the certificate to a service group implicitly.
-You do this by creating an instance with a [domain](/platform/domains) that matches the common name of the certificate:
+You do this by creating an instance with a [domain](./domains.mdx) that matches the common name of the certificate:
 
 ```bash
 unikraft run --metro fra \
@@ -142,6 +155,12 @@ unikraft certificates delete mydomain-cert
 
 ## Learn more
 
-* The [CLI reference](/docs/cli/unikraft).
+* The [CLI reference](../cli/unikraft.mdx).
 * Unikraft Cloud's [REST API reference](/api/platform/v1) and, in particular, the section on [certificates](/api/platform/v1/certificates).
-* The [domains documentation](/platform/domains) for more information on how to expose your services on custom domains.
+* The [domains documentation](./domains.mdx) for more information on how to expose your services on custom domains.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/platform/certificates.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

@@ -1,8 +1,16 @@
 ---
-title: What people build on Unikraft
-navigation_label: Overview
-navigation_icon: lightbulb
+$schema: https://holocron.so/frontmatter.json
+title: "What people build on Unikraft"
+sidebarTitle: "Overview"
+description: "See what people build on Unikraft microVMs: sandboxes, MCP servers, browsers, build environments, serverless functions, databases, and game servers."
+icon: "lucide:lightbulb"
+prompt: |
+  Document an overview of the common use cases for Unikraft Cloud.
+  Group the use cases by category, and link each one to its page and to the platform features that it uses.
 ---
+
+import { UseCaseCard, UseCaseGroup } from "../../src/DiagramComponents";
+import { PageFooter } from "../../src/PageFooter";
 
 {/* vale off */}
 
@@ -143,3 +151,9 @@ Follow the links below to learn more.
 </UseCaseGroup>
 
 {/* vale on */}
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/use-cases/overview.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

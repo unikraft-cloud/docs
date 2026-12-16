@@ -1,11 +1,20 @@
 ---
-title: Game Servers
-navigation_icon: gamepad-2
+$schema: https://holocron.so/frontmatter.json
+title: "Game Servers"
+description: "Run game servers as microVMs that stop when the last player leaves and resume in milliseconds, with the world state kept on persistent volumes."
+icon: "lucide:gamepad-2"
+prompt: |
+  Document how to run game servers as microVMs on Unikraft Cloud.
+  Explain how stateful scale-to-zero, templates, volumes, and the network shield keep each world ready at no idle cost.
 ---
+
+import { FeatureRow, FeatureTable, FlowArrow, FlowBox, FlowDiagram, FlowStack, FlowStackItem, UseCaseCta, ValueCard, ValueCards } from "../../src/DiagramComponents";
+import { UseCaseVideo } from "../../src/UseCaseMedia";
+import { PageFooter } from "../../src/PageFooter";
 
 {/* vale off */}
 
-Start heavy gaming workloads in milliseconds, and [scale them to zero](/features/scale-to-zero#stateful-scale-to-zero) when the session is empty.
+Start heavy gaming workloads in milliseconds, and [scale them to zero](../features/scale-to-zero.mdx#stateful-scale-to-zero) when the session is empty.
 
 <ValueCards>
   <ValueCard title="Empty session, no server" metric="restart in < 10 ms">
@@ -71,3 +80,9 @@ The platform features this use case is built on.
 </UseCaseCta>
 
 {/* vale on */}
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/use-cases/game-servers.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

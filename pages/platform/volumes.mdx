@@ -1,31 +1,42 @@
 ---
-title: Volumes
-navigation_icon: cylinder
+$schema: https://holocron.so/frontmatter.json
+title: "Volumes"
+description: "Volumes give instances persistent storage across restarts. Create volumes, import data, clone and warm-plug volumes, and set the filesystem and the access mode."
+icon: "lucide:cylinder"
+prompt: |
+  Document how a volume gives an instance persistent storage that stays across restarts and new deployments.
+  Cover the typical workflow, warm-plug attach and detach, volume templates, clones, free space, filesystems, and access modes.
 ---
+
+import { PageFooter } from "../../src/PageFooter";
 
 A volume is a persistent storage device that keeps data across restarts and even redeployments.
 
 {/* vale off */}
-:::tip[Drive volumes from your own code]
-The [SDKs](/sdks/overview) wrap the volume API, including attaching and detaching volumes:
+<Tip title="Drive volumes from your own code">
+
+The [SDKs](../sdks/overview.mdx) wrap the volume API, including attaching and detaching volumes:
 
 ```python
 await ukc.volumes.get(name="data").attach(to="web", at="/data")
 ```
 
-See the [JavaScript](/sdks/js), [Python](/sdks/python), [Ruby](/sdks/ruby) and [Go](/sdks/go) SDKs.
-:::
+See the [JavaScript](../sdks/js.mdx), [Python](../sdks/python.mdx), [Ruby](../sdks/ruby.mdx) and [Go](../sdks/go.mdx) SDKs.
+
+</Tip>
 {/* vale on */}
 
 ## Typical workflow
 
 ### Creating a persistent volume
 
-:::tip
+<Tip>
+
 You can create an instance with attached volumes in a single API operation.
 This ties the volumes' lifetimes to the instance - when you delete the instance, the volumes disappear.
 This use case is still valid, because an instance with no volumes attached will write all its files into RAM and eventually exhaust its memory.
-:::
+
+</Tip>
 
 To start, create the volume with the CLI, with size 100 MiB and name `my-volume`:
 
@@ -83,7 +94,7 @@ You should see output like:
 
 ### Creating an instance
 
-Start from [this guide](/guides/httpserver-python3.12-flask3.0) to create a simple Flask web server:
+Start from [this guide](../guides/httpserver-python3.12-flask3.0.mdx) to create a simple Flask web server:
 
 ```bash
 git clone https://github.com/unikraft-cloud/examples
@@ -180,10 +191,12 @@ You should see output like:
 fra    my-volume  [38;2;0;188;125mmounted[0m  100MiB  2 minutes ago
 ```
 
-:::note
-A volume can't mount at `/uk` or at any path below it, which the platform reserves in the guest for [plugins](/plugins#how-it-works).
+<Note>
+
+A volume can't mount at `/uk` or at any path below it, which the platform reserves in the guest for [plugins](../plugins.mdx#how-it-works).
 Such a mount point fails the request with `The mountpoint must not be '/uk' or a path below it`, whether you set it when you create the instance or when you attach the volume.
-:::
+
+</Note>
 
 ### Testing
 
@@ -217,23 +230,29 @@ unikraft instances delete httpserver-python312-flask30-bxwxm
 
 You should see that the volume is now `available` again.
 
-:::tip[Let the instance shut down before you delete it]
+<Tip title="Let the instance shut down before you delete it">
+
 `unikraft instances delete` lets the instance shut down cleanly, and waits up to the platform's API timeout, 60 seconds by default.
 When you call [`DELETE /instances`](/api/platform/v1/instances#delete-instances) yourself, set `timeout_s` in the request for the same behavior.
 Without `timeout_s`, the platform stops the instance at once, so the instance can lose data that it hasn't written to the volume yet.
 The volume then also stays in use for a short time after the request returns.
-:::
 
-:::info
+</Tip>
+
+<Info>
+
 While the instance is `stopped`, the volume is still attached to it, but **not** mounted.
 Mounting of an attached volume happens automatically when the instance starts.
-This is different from a [snapshotted](/features/snapshots/) instance, which is in `standby` state and has its volumes still mounted.
-:::
+This is different from a [snapshotted](../features/snapshots.mdx) instance, which is in `standby` state and has its volumes still mounted.
 
-:::note
+</Info>
+
+<Note>
+
 If you try to detach a volume while the instance is running, the platform will queue the operation.
 The detach operation will trigger when the instance goes into `stopped`.
-:::
+
+</Note>
 
 Now start another instance with the same volume:
 
@@ -273,11 +292,13 @@ This should output something like:
 [3m  created[23m:    just now
 ```
 
-:::note
+<Note>
+
 Mount the volume when you create the instance, as shown above.
 `unikraft volumes attach` on a running instance doesn't mount the volume right away.
 The platform queues the attach and applies it when the instance next stops, so the volume only appears after a restart.
-:::
+
+</Note>
 
 Run one final `curl` to this new address.
 You should see the previous contents plus a new entry at the bottom:
@@ -303,11 +324,13 @@ unikraft instances delete httpserver-python312-flask30-0s9c7
 unikraft instances delete httpserver-python312-flask30-bxwxm
 ```
 
-:::info
+<Info>
+
 If the instance is already in `stopped` state, the detach operation will trigger immediately.
 Otherwise, the platform will queue it and trigger when the instance fully stops.
-Do **not** confuse a `stopped` instance with a [snapshotted](/features/snapshots/) instance, which is in `standby` state and has its volumes still mounted.
-:::
+Do **not** confuse a `stopped` instance with a [snapshotted](../features/snapshots.mdx) instance, which is in `standby` state and has its volumes still mounted.
+
+</Info>
 
 ## Warm-plug volume operations
 
@@ -334,7 +357,7 @@ For now, volume attach and detach updates are available through dedicated endpoi
 - `/v1/volumes/attach`
 - `/v1/volumes/detach`
 
-You can invoke these endpoints via the CLI using [`unikraft volumes attach`](/cli/unikraft/volumes/attach) and [`unikraft volumes detach`](/cli/unikraft/volumes/detach).
+You can invoke these endpoints via the CLI using [`unikraft volumes attach`](../cli/unikraft/volumes/attach.mdx) and [`unikraft volumes detach`](../cli/unikraft/volumes/detach.mdx).
 
 The instance `PATCH` endpoint doesn't currently support volume operations.
 
@@ -343,16 +366,20 @@ The instance `PATCH` endpoint doesn't currently support volume operations.
 A volume template is a volume that you can use as a base to create new volumes with the same data.
 When you create a volume template, the platform converts the source volume to a template.
 
-:::caution
+<Warning>
+
 Once a volume transitions to template state, it's immutable: you can clone it but not write to it or delete it while active clones exist.
-:::
+
+</Warning>
 
 Volume templates have their own create, read, update, and delete endpoints at [`/volumes/templates`](/api/platform/v1/volumes#create-template-volume).
-They support [delete locks](/platform/delete-locks) and [tags](/platform/tagging).
+They support [delete locks](./delete-locks.mdx) and [tags](./tagging.mdx).
 
-:::tip
-Volume templates are useful because you can [clone](/platform/volumes#volume-cloning) them.
-:::
+<Tip>
+
+Volume templates are useful because you can [clone](./volumes.mdx#volume-cloning) them.
+
+</Tip>
 
 You can create volume templates from existing volumes using the CLI as well:
 
@@ -383,9 +410,11 @@ unikraft volume template list
 fra    my-volume  [38;2;43;127;255mtemplate[0m  100MiB  1 minute ago
 ```
 
-:::note
-The platform converts attached volumes to templates automatically when you convert an instance into an [instance template](/platform/instances#instance-templates).
-:::
+<Note>
+
+The platform converts attached volumes to templates automatically when you convert an instance into an [instance template](./instances.mdx#instance-templates).
+
+</Note>
 
 ## Volume cloning
 
@@ -413,18 +442,24 @@ unikraft volume clone my-volume --name my-volume-clone
 [3m  created[23m:    just now
 ```
 
-:::note
+<Note>
+
 The platform clones volumes implicitly when you clone an instance or create one from a template.
 It clones each attached volume and attaches the clone to the new instance.
-:::
 
-:::caution
+</Note>
+
+<Warning>
+
 You can't delete a source volume while it has active clones.
-:::
 
-:::caution
+</Warning>
+
+<Warning>
+
 You can't clone a volume template.
-:::
+
+</Warning>
 
 ## Free space
 
@@ -457,23 +492,27 @@ unikraft volume create --metro fra \
 ```
 
 {/* vale off */}
-:::tip
+<Tip>
+
 For BYOC or on-prem Unikraft Cloud installations, you can configure custom filesystems that can be backed by other media, such as S3 or network storage.
 Custom filesystem drivers support lifecycle hooks for `format`, `fscheck`, `mount`, `unmount`, and `delete`, so operators can control how storage is prepared, attached, and cleaned up.
 
 This is useful when you want shared storage semantics over non-block backends, for example exposing S3 through a POSIX layer such as JuiceFS while still integrating with the platform's volume lifecycle.
-:::
+
+</Tip>
 {/* vale on */}
 
 ### Managed volumes
 
-:::caution[**Limited Access**]
+<Warning title="Limited Access">
+
 Managed volumes are available as part of enterprise plans.
 To enable them for your account, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
 Quotas aren't yet enforced by the platform for managed volumes, so use them with caution to avoid filling up your host's disk.
-:::
 
-A [managed volume](/features/managed-volumes) points to an existing directory on the host rather than a platform-allocated storage file.
+</Warning>
+
+A [managed volume](../features/managed-volumes.mdx) points to an existing directory on the host rather than a platform-allocated storage file.
 
 Create a managed volume with a `host_path` field instead of `size_mb` when calling [`POST /volumes`](/api/platform/v1/volumes#create-volume):
 
@@ -548,7 +587,7 @@ Specify `readonly: true` when attaching a volume at [instance creation](/api/pla
 ### Read-write many
 
 Read-write many (`rwx`) volumes are only supported for volumes with the `virtiofs` filesystem.
-The downside is that `virtiofs` volumes are slower than block volumes, so only use them for `rwx` or [managed volumes](/platform/volumes#managed-volumes).
+The downside is that `virtiofs` volumes are slower than block volumes, so only use them for `rwx` or [managed volumes](./volumes.mdx#managed-volumes).
 To create a `rwx` volume, you can use the [`POST /volumes`](/api/platform/v1/volumes#create-volume) endpoint:
 
 ```json title="POST /volumes"
@@ -572,6 +611,12 @@ unikraft volume create --metro fra \
 
 ## Learn more
 
-* The [CLI reference](/docs/cli/unikraft).
+* The [CLI reference](../cli/unikraft.mdx).
 * Unikraft Cloud's [REST API reference](/api/platform/v1), in particular the section on [volumes](/api/platform/v1/volumes).
-* [Tutorial](/tutorials/rootfs-volumes-roms) explaining the difference of storage media on Unikraft Cloud.
+* [Tutorial](../tutorials/rootfs-volumes-roms.mdx) explaining the difference of storage media on Unikraft Cloud.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/platform/volumes.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

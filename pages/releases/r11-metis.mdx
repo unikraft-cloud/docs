@@ -1,14 +1,24 @@
 ---
+$schema: https://holocron.so/frontmatter.json
 title: "Release 11: Metis"
-description: Unikraft Cloud Release 11 (Metis) release notes.
+description: "Unikraft Cloud Release 11 (Metis) release notes."
 date: "2026-07-03"
+prompt: |
+  Write the release notes for Unikraft Cloud Release 11 (Metis).
+  Cover branches, checkpoints, custom filesystems and persistent volumes, custom network configuration, network shield and relay, and the plugin API.
+  Cover the CLI and dashboard changes.
 ---
+
+import { PageFooter } from "../../src/PageFooter";
+
 **Released:** 2026-07-03
 
-:::note
+<Note>
+
 Read the [Release 11: Metis announcement](https://unikraft.com/blog/metis-11-release) on the Unikraft blog.
 Watch the [Release 11: Metis video](https://www.youtube.com/shorts/L3AkA9s3e2c) on YouTube.
-:::
+
+</Note>
 
 ---
 
@@ -52,7 +62,7 @@ Requires a valid license.
 It enables fast, low-downtime cloning of live workloads for testing, scaling, and recovery.
 It applies to many use cases, including launching sub-agents or branching large production databases to develop on them without risk.
 
-**Learn more:** [Branching](/features/branching)
+**Learn more:** [Branching](../features/branching.mdx)
 
 ### Checkpointing
 
@@ -103,7 +113,7 @@ In-place rewind of an instance to a previous checkpoint isn't part of this relea
 **Why it matters:** Checkpointing gives you low-latency, point-in-time recovery and reproducible starting states for running workloads.
 This helps with debugging, experimentation, and rollback.
 
-**Learn more:** [Checkpoints](/features/checkpoints)
+**Learn more:** [Checkpoints](../features/checkpoints.mdx)
 
 ### Custom filesystems and persistent volumes
 
@@ -118,7 +128,7 @@ This is an additive capability.
 
 **Why it matters:** Enables cluster-level, shared filesystem capabilities for agentic and other use cases.
 
-**Learn more:** [Volumes](/platform/volumes#filesystems)
+**Learn more:** [Volumes](../platform/volumes.mdx#filesystems)
 
 ### Custom network configuration
 
@@ -154,7 +164,7 @@ This release doesn't support PATCH for network configuration.
 **Why it matters:** Custom network interfaces enable real VPC-style topologies, such as public/private separation and custom gateways and nameservers.
 They also form the foundation that the network shield builds on, which makes them essential for secure sandbox networking.
 
-**Learn more:** [Custom network configuration](/features/custom-network-configuration)
+**Learn more:** [Custom network configuration](../features/custom-network-configuration.mdx)
 
 ### Network shield and relay
 
@@ -195,7 +205,7 @@ They centralize traffic inspection and secret injection in a controlled gateway,
 Each shield runs as a separate microVM, so every shield instance stays fully isolated from the others.
 You get isolation for your main workload (such as sandboxes, browsers, and databases) and for the shield protecting it.
 
-**Learn more:** [Network shield and relay](/features/network-shield)
+**Learn more:** [Network shield and relay](../features/network-shield.mdx)
 
 ### Plugin API
 
@@ -238,7 +248,7 @@ Plugin unloading arrives in the next release.
 It also provides a general extension point for custom in-instance functionality that applies to any use case.
 Dashboard support for the plugin API is coming soon.
 
-**Learn more:** [Plugins](/plugins)
+**Learn more:** [Plugins](../plugins.mdx)
 
 ---
 
@@ -250,7 +260,7 @@ The platform now automatically prunes unused images from disk.
 When no running or stopped instance references an image, the platform garbage-collects it to reclaim space.
 If you need the image again later, the platform pulls it on demand from the registry.
 
-**Breaking changes:** Images that you push directly to the [local registry](/cli/registries) now become eligible for pruning, so don't treat them as long-term storage.
+**Breaking changes:** Images that you push directly to the [local registry](../cli/registries.mdx) now become eligible for pruning, so don't treat them as long-term storage.
 Push images you want to keep to the global registry instead.
 
 **Requirements and limitations:** Pruning applies only to images that no instance currently uses.
@@ -317,4 +327,10 @@ Enterprise documentation has moved from a static, periodically distributed docum
 
 ---
 
-[Back to all releases](/releases)
+[Back to all releases](./index.mdx)
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/releases/r11-metis.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

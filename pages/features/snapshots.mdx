@@ -1,15 +1,41 @@
 ---
-title: Snapshots
-navigation_icon: pause
+$schema: https://holocron.so/frontmatter.json
+title: "Snapshots"
+description: "Keep the state of a stateful app across scale-to-zero cycles. The platform takes a snapshot of the app memory and restores it to cut the start time."
+icon: "lucide:pause"
 availability:
   hosting: { cloud: true, dedicated: true, byoc: true, on-prem: true }
   plan: all
   status: ga
   interfaces: { api: true, cli: true, sdk: true }
+prompt: |
+  Document how stateful scale-to-zero takes a snapshot of the app memory and restores it when the instance starts again.
+  Cover the setup with the CLI, and how the snapshot reduces the start time of apps with a long initialization.
 ---
 
+import { Availability } from "../../src/Availability";
+import { PageFooter } from "../../src/PageFooter";
+
+{/* AUTO-GENERATED:AVAILABILITY-START */}
+<Visibility for="humans">
+<Availability spec={{"hosting": {"cloud": true, "dedicated": true, "byoc": true, "on-prem": true}, "plan": "all", "status": "ga", "interfaces": {"api": true, "cli": true, "sdk": true}}} />
+</Visibility>
+
+<Visibility for="agents">
+
+> **Availability**
+>
+> Available on Unikraft Cloud, dedicated hosts, BYOC and on-prem.
+>
+> Exposed by the API, the CLI and the SDKs.
+>
+> See [Hosting options](https://unikraft.com/docs/platform/hosting-options).
+
+</Visibility>
+{/* AUTO-GENERATED:AVAILABILITY-END */}
+
 Unikraft Cloud supports the ability to deploy **stateful** apps.
-These apps can keep state across different [scale-to-zero](/features/scale-to-zero) incarnations.
+These apps can keep state across different [scale-to-zero](./scale-to-zero.mdx) incarnations.
 This mechanism also reduces app init time.
 Heavy-weight apps take a while to get started when cold started (for example, Spring Boot, Ruby on Rails, etc.).
 You can reduce this initialization time by taking a snapshot of the app memory and restoring it when the app starts again.
@@ -40,7 +66,13 @@ It also eliminates long initialization times from heavyweight apps.
 
 ## Learn more
 
-* The [CLI reference](/docs/cli/unikraft).
+* The [CLI reference](../cli/unikraft.mdx).
 * Unikraft Cloud's [REST API reference](/api/platform/v1).
-* [Instances](/platform/instances) documentation.
-* [Service groups](/platform/services) documentation.
+* [Instances](../platform/instances.mdx) documentation.
+* [Service groups](../platform/services.mdx) documentation.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/features/snapshots.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

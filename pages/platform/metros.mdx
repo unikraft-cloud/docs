@@ -1,7 +1,14 @@
 ---
-title: Metros
-navigation_icon: earth
+$schema: https://holocron.so/frontmatter.json
+title: "Metros"
+description: "See the metros where you deploy instances, with their IATA codes and regions. Select a metro with the --metro flag, or use a custom profile for on-prem."
+icon: "lucide:earth"
+prompt: |
+  Document the metros that host instances, with the IATA code and the region of each metro.
+  Cover the CLI list command, the --metro flag, and a custom profile for an on-prem metro.
 ---
+
+import { PageFooter } from "../../src/PageFooter";
 
 By default, at present, Unikraft Cloud supports the following metros:
 
@@ -20,8 +27,9 @@ unikraft metros list
 ```
 
 {/* vale off */}
-:::tip[One client, every metro]
-The [SDKs](/sdks/overview) treat the metros in scope as one namespace: reads
+<Tip title="One client, every metro">
+
+The [SDKs](../sdks/overview.mdx) treat the metros in scope as one namespace: reads
 ask each of them at once and merge the answers, tagged with where they came
 from, so no list of endpoints is kept in your code.
 
@@ -30,9 +38,10 @@ for await (const inst of ukc.instances.list()) console.log(inst.metro, inst.name
 ```
 
 Name a metro — `ukc.metro("fra")`, or `UKC_METRO` — to pin a client to one.
-See the [JavaScript](/sdks/js), [Python](/sdks/python) and [Ruby](/sdks/ruby) SDKs.
-The [Go SDK](/sdks/go) targets one metro per client, so group results across metros yourself.
-:::
+See the [JavaScript](../sdks/js.mdx), [Python](../sdks/python.mdx) and [Ruby](../sdks/ruby.mdx) SDKs.
+The [Go SDK](../sdks/go.mdx) targets one metro per client, so group results across metros yourself.
+
+</Tip>
 {/* vale on */}
 
 Old metros such as `fra0` are nearing end of life, and aren't available for new deployments.
@@ -61,9 +70,15 @@ unikraft run --metro fra \
 ```
 
 For on-premise or enterprise users, you need to set the API endpoint of the metro you wish to use.
-To do this, define a custom [profile](/tutorials/kraftkit-to-unikraft#profile-management) and give an identifier to the metro you wish to use:
+To do this, define a custom [profile](../tutorials/kraftkit-to-unikraft.mdx#profile-management) and give an identifier to the metro you wish to use:
 
 ```bash
 unikraft profile use <custom-profile>
 unikraft run --metro <custom-metro> ...
 ```
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/platform/metros.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

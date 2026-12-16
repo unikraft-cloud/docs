@@ -1,0 +1,679 @@
+{
+  "$schema": "https://holocron.so/docs.json",
+  "name": "Unikraft Cloud Docs",
+  "description": "Unikraft Cloud documentation: guides, platform reference, CLI, and API docs for the millisecond, Linux-based microVM cloud platform.",
+  "logo": {
+    "light": "/logo-light.svg",
+    "dark": "/logo-dark.svg"
+  },
+  "favicon": "/favicon.ico",
+  "colors": {
+    "primary": "#2563eb"
+  },
+  "appearance": {
+    "default": "system"
+  },
+  // 1308 = the 768px content column in style.css + two 230px side columns
+  // + two 40px gaps.
+  "layout": {
+    "maxWidth": 1308
+  },
+  "icons": {
+    "library": "lucide"
+  },
+  "search": {
+    "prompt": "Search the docs"
+  },
+  // The sidebar search matches page titles only. public/site-search.js opens
+  // the full-text search from this link and from Ctrl+K or Cmd+K.
+  "navbar": {
+    "links": [{ "label": "Search", "href": "#search", "icon": "lucide:search" }]
+  },
+  // The assistant sends reader questions to the Holocron hosted model.
+  // Keep it off until there is a HOLOCRON_KEY and a decision to use it.
+  "assistant": {
+    "enabled": false
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "icon": "lucide:book-open-text",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "icon": "lucide:star",
+            "pages": ["introduction", "faq"]
+          },
+          {
+            "group": "Features",
+            "icon": "lucide:rocket",
+            "pages": [
+              "features/scale-to-zero",
+              "features/load-balancing",
+              "features/rollouts",
+              "features/snapshots",
+              "features/autoscale",
+              "features/vertical-scaling",
+              "features/roms",
+              "features/autokill",
+              "features/on-demand-templates",
+              "features/cron-jobs",
+              "features/forking",
+              "features/branching",
+              "features/managed-volumes",
+              "features/checkpoints",
+              "features/live-migration",
+              "features/custom-network-configuration",
+              "features/network-shield",
+              "features/annotations"
+            ]
+          },
+          {
+            "group": "Cloud Platform",
+            "icon": "lucide:cloud",
+            "pages": [
+              "platform/metros",
+              "platform/hosting-options",
+              "platform/instances",
+              "platform/services",
+              "platform/networking",
+              "platform/domains",
+              "platform/certificates",
+              "platform/volumes",
+              "platform/images",
+              "platform/quotas",
+              "platform/metrics",
+              "platform/audit-events",
+              "platform/tagging",
+              "platform/delete-locks",
+              "platform/troubleshooting"
+            ]
+          },
+          {
+            "group": "Plugins",
+            "icon": "lucide:puzzle",
+            "pages": [
+              "plugins",
+              "plugins/sandbox",
+              "plugins/novnc",
+              "plugins/netshield",
+              "plugins/sdk"
+            ]
+          },
+          {
+            "group": "Use Cases",
+            "icon": "lucide:lightbulb",
+            "pages": [
+              "use-cases/overview",
+              "use-cases/sandboxes",
+              "use-cases/headless-browsers",
+              "use-cases/mcp-servers",
+              "use-cases/api-gateways",
+              "use-cases/serverless-functions",
+              "use-cases/serverless-databases",
+              "use-cases/build-test-environments",
+              "use-cases/webhooks",
+              "use-cases/remote-ides",
+              "use-cases/game-servers",
+              "use-cases/remote-desktops"
+            ]
+          },
+          {
+            "group": "Integrations",
+            "icon": "lucide:blocks",
+            "pages": ["integrations/kubernetes", "integrations/docker"]
+          }
+        ]
+      },
+      {
+        "tab": "Guides",
+        "icon": "lucide:graduation-cap",
+        "pages": [
+          "guides/overview",
+          {
+            "group": "Tutorials",
+            "icon": "lucide:book",
+            "expanded": true,
+            "pages": [
+              "tutorials/docker-to-ukc",
+              "tutorials/kraftkit-to-unikraft",
+              "tutorials/environment-variables",
+              "tutorials/rootfs-formats",
+              "tutorials/rootfs-compression",
+              "tutorials/rootfs-volumes-roms",
+              "tutorials/scale-to-zero-triggers"
+            ]
+          },
+          {
+            "group": "Example apps",
+            "icon": "lucide:boxes",
+            "expanded": true,
+            "pages": [
+              // AUTO-GENERATED:GUIDES-START
+              "guides/httpserver-dotnet10.0", // .NET HTTP Server
+              "guides/node18-agario", // Agar.io (Node)
+              "guides/tyk", // API Gateways: Tyk
+              "guides/build-environments", // Build and Test Environments with ROMs
+              "guides/httpserver-bun", // Bun HTTP Server
+              "guides/httpserver-gcc13.2", // C HTTP Server
+              "guides/httpserver-boost1.74-gpp13.2", // C++ Boost HTTP Server
+              "guides/httpserver-gpp13.2", // C++ HTTP Server
+              "guides/caddy2.7-go1.21", // Caddy
+              "guides/chromium-cdp", // Chromium CDP
+              "guides/chromium-cdp-auth", // Chromium CDP with Token Authentication
+              "guides/debian-ssh", // Debian SSH server
+              "guides/httpserver-python3.12-django5.0", // Django HTTP Server
+              "guides/dragonflydb", // DragonflyDB
+              "guides/duckdb-go1.21", // DuckDB with Go
+              "guides/httpserver-elixir1.19", // Elixir HTTP Server
+              "guides/httpserver-erlang26.2", // Erlang HTTP Server
+              "guides/httpserver-expressjs4.18-node21", // Express HTTP Server
+              "guides/httpserver-python3.12-fastapi-0.121.3", // FastAPI HTTP Server
+              "guides/httpserver-flask-redis", // Flask + Redis HTTP Server
+              "guides/httpserver-python3.12-flask3.0-sqlite", // Flask and SQLite HTTP Server
+              "guides/httpserver-python3.12-flask3.0", // Flask HTTP Server
+              "guides/nginx-flask-mongo", // Flask with MongoDB
+              "guides/minecraft", // Game Servers: Minecraft
+              "guides/httpserver-go1.22-redis", // Go and Redis HTTP Server
+              "guides/httpserver-go1.21", // Go HTTP Server
+              "guides/grafana", // Grafana
+              "guides/haproxy", // HAProxy
+              "guides/httpserver-node-express-puppeteer", // Headless Browsers: Puppeteer HTTP Server
+              "guides/hugo0.122", // Hugo
+              "guides/imaginary", // Imaginary
+              "guides/httpserver-java21", // Java HTTP Server
+              "guides/httpserver-lua5.1", // Lua HTTP Server
+              "guides/mariadb", // MariaDB
+              "guides/mcp-server-arxiv", // MCP Servers: ArXiv MCP Server
+              "guides/memcached1.6", // Memcached
+              "guides/minio", // Minio
+              "guides/mongodb", // MongoDB
+              "guides/mysql", // MySQL
+              "guides/neo4j", // Neo4j
+              "guides/httpserver-node21-nextjs", // Next.js HTTP Server
+              "guides/nginx", // Nginx
+              "guides/node24-karaoke", // Node AllKaraoke
+              "guides/httpserver-node26", // Node HTTP Server
+              "guides/node21-websocket", // Node WebSocket Server
+              "guides/opentelemetry-collector", // OpenTelemetry Collector
+              "guides/httpserver-perl5.42", // Perl HTTP Server
+              "guides/phoenix-postgres", // Phoenix with PostgreSQL
+              "guides/httpserver-php8.2", // PHP HTTP Server
+              "guides/node-playwright-chromium", // Playwright (Chromium) with Node.js
+              "guides/python-playwright-chromium", // Playwright (Chromium) with Python FastAPI
+              "guides/node-playwright-firefox", // Playwright (Firefox) with Node.js
+              "guides/node-playwright-webkit", // Playwright (WebKit) with Node.js
+              "guides/httpserver-prisma-expressjs4.19-node18", // Prisma HTTP Server
+              "guides/prometheus-grafana", // Prometheus and Grafana
+              "guides/httpserver-python3.12", // Python HTTP Server
+              "guides/httpserver-node22-react-router", // React Router HTTP Server
+              "guides/redis7.2", // Redis
+              "guides/novnc-browser", // Remote Desktops: noVNC
+              "guides/visual-studio-code-server", // Remote IDEs: Visual Studio Code Server
+              "guides/httpserver-ruby3.2", // Ruby HTTP Server
+              "guides/ruby3.2-rails", // Ruby on Rails
+              "guides/httpserver-rust1.88-actix-web4", // Rust (Actix Web) HTTP Server
+              "guides/httpserver-rust-trunkrs-leptos", // Rust (Leptos + Trunk) HTTP Server
+              "guides/httpserver-rust1.88-rocket0.5", // Rust (Rocket) HTTP Server
+              "guides/httpserver-rust1.75-tokio", // Rust (Tokio) HTTP Server
+              "guides/httpserver-rust1.91", // Rust HTTP Server
+              "guides/openclaw", // Sandboxes: OpenClaw
+              "guides/postgres", // Serverless Databases: PostgreSQL
+              "guides/node-code-execution", // Serverless Functions: Node.js Code Execution with ROMs
+              "guides/mcp-server-simple", // Simple MCP Server
+              "guides/skipper0.18", // Skipper
+              "guides/httpserver-node21-solid-start", // SolidJS HTTP Server
+              "guides/spin-wagi-http", // Spin
+              "guides/httpserver-java17-springboot", // Spring Boot HTTP Server
+              "guides/httpserver-java17-spring-petclinic", // Spring PetClinic
+              "guides/httpserver-c-debug", // SSH and HTTP Server with C and Debugging Tools
+              "guides/httpserver-node22-sveltekit", // SvelteKit HTTP Server
+              "guides/traefik", // Traefik
+              "guides/httpserver-node-vite-vanilla", // Vite (vanilla)
+              "guides/httpserver-node-vite-ssr-vanilla", // Vite (vanilla) SSR
+              "guides/httpserver-nginx-vite-vanilla", // Vite HTTP Server
+              "guides/vsftpd", // vsftpd
+              "guides/wazero-import-go", // Wazero
+              "guides/github-webhook-node", // Webhooks: GitHub Webhook Receiver
+              "guides/node18-wingsio", // Wings.io (Node)
+              "guides/wordpress-all-in-one", // Wordpress
+              "guides/wordpress", // Wordpress with Nginx and MariaDB
+              // AUTO-GENERATED:GUIDES-END
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "SDKs",
+        "icon": "lucide:code",
+        "pages": [
+          "sdks/overview",
+          {
+            "group": "Client libraries",
+            "icon": "lucide:library",
+            "expanded": true,
+            "pages": [
+              {
+                "group": "JavaScript SDK",
+                "icon": "lucide:code",
+                "pages": [
+                  "sdks/js",
+                  {
+                    "group": "Sandboxes",
+                    "icon": "lucide:box",
+                    "pages": [
+                      "sdks/js/sandboxes",
+                      "sdks/js/sandboxes/configuration",
+                      "sdks/js/sandboxes/commands",
+                      "sdks/js/sandboxes/files",
+                      "sdks/js/sandboxes/connect"
+                    ]
+                  },
+                  "sdks/js/client",
+                  "sdks/js/metros",
+                  "sdks/js/resources",
+                  "sdks/js/errors"
+                ]
+              },
+              "sdks/python",
+              "sdks/ruby",
+              "sdks/go"
+            ]
+          },
+          {
+            "group": "Extending the platform",
+            "icon": "lucide:puzzle",
+            "expanded": true,
+            "pages": ["sdks/plugin"]
+          }
+        ]
+      },
+      {
+        "tab": "CLI",
+        "icon": "lucide:terminal",
+        "pages": [
+          "cli/overview",
+          {
+            "group": "Concepts",
+            "icon": "lucide:lightbulb",
+            "expanded": true,
+            "pages": [
+              "cli/registries",
+              "cli/fields",
+              "cli/remote-builds",
+              "cli/mcp",
+              {
+                "group": "Kraftfile",
+                "icon": "lucide:file-text",
+                "pages": ["kraftfile/v0.7", "kraftfile/v0.6", "kraftfile/v0.5"]
+              }
+            ]
+          },
+          {
+            "group": "unikraft",
+            "icon": "lucide:terminal",
+            "expanded": true,
+            "pages": [
+              // AUTO-GENERATED:UNIKRAFT-CLI-START
+              "cli/unikraft",
+              "cli/unikraft/api",
+              "cli/unikraft/build",
+              "cli/unikraft/completion",
+              "cli/unikraft/login",
+              "cli/unikraft/logout",
+              "cli/unikraft/mcp",
+              "cli/unikraft/quotas",
+              "cli/unikraft/run",
+              "cli/unikraft/tui",
+              "cli/unikraft/upgrade",
+              "cli/unikraft/version",
+              {
+                "group": "unikraft builder",
+                "icon": "lucide:terminal",
+                "expanded": true,
+                "pages": [
+                  "cli/unikraft/builder",
+                  "cli/unikraft/builder/create",
+                  "cli/unikraft/builder/delete",
+                  "cli/unikraft/builder/du",
+                  "cli/unikraft/builder/get",
+                  "cli/unikraft/builder/list",
+                  "cli/unikraft/builder/prune",
+                ],
+              },
+              {
+                "group": "unikraft certificates",
+                "icon": "lucide:shield-check",
+                "expanded": true,
+                "pages": [
+                  "cli/unikraft/certificates",
+                  "cli/unikraft/certificates/create",
+                  "cli/unikraft/certificates/delete",
+                  "cli/unikraft/certificates/edit",
+                  "cli/unikraft/certificates/get",
+                  "cli/unikraft/certificates/list",
+                  "cli/unikraft/certificates/wait",
+                ],
+              },
+              {
+                "group": "unikraft config",
+                "icon": "lucide:settings",
+                "expanded": true,
+                "pages": [
+                  "cli/unikraft/config",
+                  "cli/unikraft/config/get",
+                ],
+              },
+              {
+                "group": "unikraft images",
+                "icon": "lucide:package",
+                "expanded": true,
+                "pages": [
+                  "cli/unikraft/images",
+                  "cli/unikraft/images/build",
+                  "cli/unikraft/images/copy",
+                  "cli/unikraft/images/delete",
+                  "cli/unikraft/images/get",
+                  "cli/unikraft/images/list",
+                ],
+              },
+              {
+                "group": "unikraft instances",
+                "icon": "lucide:rocket",
+                "expanded": true,
+                "pages": [
+                  "cli/unikraft/instances",
+                  "cli/unikraft/instances/copy",
+                  "cli/unikraft/instances/create",
+                  "cli/unikraft/instances/delete",
+                  "cli/unikraft/instances/edit",
+                  "cli/unikraft/instances/exec",
+                  "cli/unikraft/instances/get",
+                  "cli/unikraft/instances/history",
+                  "cli/unikraft/instances/list",
+                  "cli/unikraft/instances/logs",
+                  "cli/unikraft/instances/read",
+                  "cli/unikraft/instances/restart",
+                  "cli/unikraft/instances/run",
+                  "cli/unikraft/instances/shell",
+                  "cli/unikraft/instances/start",
+                  "cli/unikraft/instances/stop",
+                  "cli/unikraft/instances/suspend",
+                  "cli/unikraft/instances/tunnel",
+                  "cli/unikraft/instances/wait",
+                  "cli/unikraft/instances/write",
+                  {
+                    "group": "unikraft instances checkpoint",
+                    "icon": "lucide:terminal",
+                    "expanded": true,
+                    "pages": [
+                      "cli/unikraft/instances/checkpoint",
+                      "cli/unikraft/instances/checkpoint/create",
+                      "cli/unikraft/instances/checkpoint/delete",
+                      "cli/unikraft/instances/checkpoint/edit",
+                      "cli/unikraft/instances/checkpoint/get",
+                      "cli/unikraft/instances/checkpoint/history",
+                      "cli/unikraft/instances/checkpoint/list",
+                      "cli/unikraft/instances/checkpoint/wait",
+                    ],
+                  },
+                  {
+                    "group": "unikraft instances template",
+                    "icon": "lucide:terminal",
+                    "expanded": true,
+                    "pages": [
+                      "cli/unikraft/instances/template",
+                      "cli/unikraft/instances/template/create",
+                      "cli/unikraft/instances/template/delete",
+                      "cli/unikraft/instances/template/edit",
+                      "cli/unikraft/instances/template/get",
+                      "cli/unikraft/instances/template/history",
+                      "cli/unikraft/instances/template/list",
+                    ],
+                  },
+                ],
+              },
+              {
+                "group": "unikraft metros",
+                "icon": "lucide:earth",
+                "expanded": true,
+                "pages": [
+                  "cli/unikraft/metros",
+                  "cli/unikraft/metros/get",
+                  "cli/unikraft/metros/list",
+                ],
+              },
+              {
+                "group": "unikraft profile",
+                "icon": "lucide:circle-user",
+                "expanded": true,
+                "pages": [
+                  "cli/unikraft/profile",
+                  "cli/unikraft/profile/get",
+                  "cli/unikraft/profile/list",
+                  "cli/unikraft/profile/use",
+                ],
+              },
+              {
+                "group": "unikraft services",
+                "icon": "lucide:split",
+                "expanded": true,
+                "pages": [
+                  "cli/unikraft/services",
+                  "cli/unikraft/services/create",
+                  "cli/unikraft/services/delete",
+                  "cli/unikraft/services/edit",
+                  "cli/unikraft/services/get",
+                  "cli/unikraft/services/list",
+                  "cli/unikraft/services/wait",
+                ],
+              },
+              {
+                "group": "unikraft volumes",
+                "icon": "lucide:cylinder",
+                "expanded": true,
+                "pages": [
+                  "cli/unikraft/volumes",
+                  "cli/unikraft/volumes/attach",
+                  "cli/unikraft/volumes/clone",
+                  "cli/unikraft/volumes/create",
+                  "cli/unikraft/volumes/delete",
+                  "cli/unikraft/volumes/detach",
+                  "cli/unikraft/volumes/edit",
+                  "cli/unikraft/volumes/get",
+                  "cli/unikraft/volumes/import",
+                  "cli/unikraft/volumes/list",
+                  "cli/unikraft/volumes/wait",
+                  {
+                    "group": "unikraft volumes template",
+                    "icon": "lucide:terminal",
+                    "expanded": true,
+                    "pages": [
+                      "cli/unikraft/volumes/template",
+                      "cli/unikraft/volumes/template/create",
+                      "cli/unikraft/volumes/template/delete",
+                      "cli/unikraft/volumes/template/edit",
+                      "cli/unikraft/volumes/template/get",
+                      "cli/unikraft/volumes/template/list",
+                    ],
+                  },
+                ],
+              },
+              // AUTO-GENERATED:UNIKRAFT-CLI-END
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API",
+        "icon": "lucide:unplug",
+        "groups": [
+          {
+            "group": "Platform API",
+            "icon": "lucide:unplug",
+            "pages": [
+              "api/platform/v1/index",
+              "api/platform/v1/audit",
+              "api/platform/v1/node",
+              "api/platform/v1/users",
+              "api/platform/v1/images",
+              "api/platform/v1/certificates",
+              "api/platform/v1/autoscale",
+              "api/platform/v1/volumes",
+              "api/platform/v1/services",
+              "api/platform/v1/instances",
+              "api/platform/v1/~schemas"
+            ]
+          },
+          {
+            "group": "Sandbox plugin API",
+            "icon": "lucide:square-terminal",
+            "pages": [
+              "api/plugins/sandbox/index",
+              "api/plugins/sandbox/fs",
+              "api/plugins/sandbox/commands",
+              "api/plugins/sandbox/~schemas"
+            ]
+          },
+          {
+            "group": "noVNC plugin API",
+            "icon": "lucide:screen-share",
+            "pages": [
+              "api/plugins/novnc/index",
+              "api/plugins/novnc/keyboard",
+              "api/plugins/novnc/pointer",
+              "api/plugins/novnc/screen",
+              "api/plugins/novnc/~schemas"
+            ]
+          },
+          {
+            "group": "Network shield plugin API",
+            "icon": "lucide:shield",
+            "pages": [
+              "api/plugins/netshield/index",
+              "api/plugins/netshield/logs",
+              "api/plugins/netshield/status",
+              "api/plugins/netshield/limits",
+              "api/plugins/netshield/secrets",
+              "api/plugins/netshield/policies",
+              "api/plugins/netshield/~schemas"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Releases",
+        "icon": "lucide:tag",
+        "pages": [
+          "releases/index",
+          "releases/r16-praxidike",
+          "releases/r15-isonoe",
+          "releases/r14-harpalyke",
+          "releases/r13-adrastea",
+          "releases/r12-thebe",
+          "releases/r11-metis",
+          "releases/r10-themisto",
+          "releases/r9-leda",
+          "releases/r8-ananke",
+          "releases/r7-carme",
+          "releases/r6-lysithea",
+          "releases/r5-amalthea",
+          "releases/r4-europa",
+          "releases/r3-io",
+          "releases/r2-callisto",
+          "releases/r1-ganymede"
+        ]
+      }
+    ]
+  },
+  // Holocron serves a redirect at both the source and the /docs-prefixed
+  // source, but it sends the destination as written. The site lives under
+  // the Vite base /docs/, so every destination carries that prefix. The
+  // knownPaths entry below lets the build accept those destinations.
+  "knownPaths": ["/docs/*"],
+  "redirects": [
+    // Holocron redirects the root to the first page only when the site has no
+    // base path, so the docs root needs an explicit rule.
+    { "source": "/", "destination": "/docs/introduction" },
+    { "source": "/cli", "destination": "/docs/cli/overview", "permanent": true },
+    { "source": "/kraftfile", "destination": "/docs/kraftfile/v0.7", "permanent": true },
+    { "source": "/guides", "destination": "/docs/guides/overview", "permanent": true },
+    { "source": "/use-cases", "destination": "/docs/use-cases/overview", "permanent": true },
+    { "source": "/sdks", "destination": "/docs/sdks/overview", "permanent": true },
+    { "source": "/integrations", "destination": "/docs/integrations/kubernetes", "permanent": true },
+    { "source": "/integrations/karpenter", "destination": "/docs/integrations/kubernetes#autoscaling-the-cluster", "permanent": true },
+    { "source": "/features/plugins", "destination": "/docs/plugins", "permanent": true },
+    { "source": "/integrations/sdks", "destination": "/docs/sdks/overview", "permanent": true },
+    { "source": "/integrations/sdks/go", "destination": "/docs/sdks/go", "permanent": true },
+    { "source": "/integrations/sdks/js", "destination": "/docs/sdks/js", "permanent": true },
+    { "source": "/integrations/sdks/plugin", "destination": "/docs/sdks/plugin", "permanent": true },
+    { "source": "/cli/legacy-overview", "destination": "/docs/cli/overview", "permanent": true },
+    { "source": "/cli/kraft", "destination": "/docs/cli/overview", "permanent": true },
+    { "source": "/cli/kraft/overview", "destination": "/docs/cli/overview", "permanent": true },
+    { "source": "/cli/kraft/cert", "destination": "/docs/cli/unikraft/certificates", "permanent": true },
+    { "source": "/cli/kraft/cert/create", "destination": "/docs/cli/unikraft/certificates/create", "permanent": true },
+    { "source": "/cli/kraft/cert/get", "destination": "/docs/cli/unikraft/certificates/get", "permanent": true },
+    { "source": "/cli/kraft/cert/list", "destination": "/docs/cli/unikraft/certificates/list", "permanent": true },
+    { "source": "/cli/kraft/cert/remove", "destination": "/docs/cli/unikraft/certificates/delete", "permanent": true },
+    { "source": "/cli/kraft/compose", "destination": "/docs/cli/overview", "permanent": true },
+    { "source": "/cli/kraft/compose/build", "destination": "/docs/cli/overview", "permanent": true },
+    { "source": "/cli/kraft/compose/create", "destination": "/docs/cli/overview", "permanent": true },
+    { "source": "/cli/kraft/compose/down", "destination": "/docs/cli/overview", "permanent": true },
+    { "source": "/cli/kraft/compose/log", "destination": "/docs/cli/overview", "permanent": true },
+    { "source": "/cli/kraft/compose/ls", "destination": "/docs/cli/overview", "permanent": true },
+    { "source": "/cli/kraft/compose/ps", "destination": "/docs/cli/overview", "permanent": true },
+    { "source": "/cli/kraft/compose/push", "destination": "/docs/cli/overview", "permanent": true },
+    { "source": "/cli/kraft/compose/start", "destination": "/docs/cli/overview", "permanent": true },
+    { "source": "/cli/kraft/compose/stop", "destination": "/docs/cli/overview", "permanent": true },
+    { "source": "/cli/kraft/compose/up", "destination": "/docs/cli/overview", "permanent": true },
+    { "source": "/cli/kraft/deploy", "destination": "/docs/cli/unikraft/run", "permanent": true },
+    { "source": "/cli/kraft/image", "destination": "/docs/cli/unikraft/images", "permanent": true },
+    { "source": "/cli/kraft/image/list", "destination": "/docs/cli/unikraft/images/list", "permanent": true },
+    { "source": "/cli/kraft/image/remove", "destination": "/docs/cli/unikraft/images/delete", "permanent": true },
+    { "source": "/cli/kraft/instance", "destination": "/docs/cli/unikraft/instances", "permanent": true },
+    { "source": "/cli/kraft/instance/create", "destination": "/docs/cli/unikraft/instances/create", "permanent": true },
+    { "source": "/cli/kraft/instance/get", "destination": "/docs/cli/unikraft/instances/get", "permanent": true },
+    { "source": "/cli/kraft/instance/list", "destination": "/docs/cli/unikraft/instances/list", "permanent": true },
+    { "source": "/cli/kraft/instance/logs", "destination": "/docs/cli/unikraft/instances/logs", "permanent": true },
+    { "source": "/cli/kraft/instance/restart", "destination": "/docs/cli/unikraft/instances/restart", "permanent": true },
+    { "source": "/cli/kraft/instance/start", "destination": "/docs/cli/unikraft/instances/start", "permanent": true },
+    { "source": "/cli/kraft/instance/stop", "destination": "/docs/cli/unikraft/instances/stop", "permanent": true },
+    { "source": "/cli/kraft/instance/remove", "destination": "/docs/cli/unikraft/instances/delete", "permanent": true },
+    { "source": "/cli/kraft/instance/template", "destination": "/docs/cli/unikraft/instances/template", "permanent": true },
+    { "source": "/cli/kraft/instance/template/create", "destination": "/docs/cli/unikraft/instances/template/create", "permanent": true },
+    { "source": "/cli/kraft/instance/template/get", "destination": "/docs/cli/unikraft/instances/template/get", "permanent": true },
+    { "source": "/cli/kraft/instance/template/list", "destination": "/docs/cli/unikraft/instances/template/list", "permanent": true },
+    { "source": "/cli/kraft/instance/template/remove", "destination": "/docs/cli/unikraft/instances/template/delete", "permanent": true },
+    { "source": "/cli/kraft/metro", "destination": "/docs/cli/unikraft/metros", "permanent": true },
+    { "source": "/cli/kraft/metro/list", "destination": "/docs/cli/unikraft/metros/list", "permanent": true },
+    { "source": "/cli/kraft/quota", "destination": "/docs/cli/unikraft/quotas", "permanent": true },
+    { "source": "/cli/kraft/scale", "destination": "/docs/features/autoscale", "permanent": true },
+    { "source": "/cli/kraft/scale/add", "destination": "/docs/features/autoscale", "permanent": true },
+    { "source": "/cli/kraft/scale/get", "destination": "/docs/features/autoscale", "permanent": true },
+    { "source": "/cli/kraft/scale/init", "destination": "/docs/features/autoscale", "permanent": true },
+    { "source": "/cli/kraft/scale/remove", "destination": "/docs/features/autoscale", "permanent": true },
+    { "source": "/cli/kraft/scale/reset", "destination": "/docs/features/autoscale", "permanent": true },
+    { "source": "/cli/kraft/service", "destination": "/docs/cli/unikraft/services", "permanent": true },
+    { "source": "/cli/kraft/service/create", "destination": "/docs/cli/unikraft/services/create", "permanent": true },
+    { "source": "/cli/kraft/service/get", "destination": "/docs/cli/unikraft/services/get", "permanent": true },
+    { "source": "/cli/kraft/service/list", "destination": "/docs/cli/unikraft/services/list", "permanent": true },
+    { "source": "/cli/kraft/service/remove", "destination": "/docs/cli/unikraft/services/delete", "permanent": true },
+    { "source": "/cli/kraft/service/drain", "destination": "/docs/cli/unikraft/services", "permanent": true },
+    { "source": "/cli/kraft/service/logs", "destination": "/docs/cli/unikraft/services", "permanent": true },
+    { "source": "/cli/kraft/tunnel", "destination": "/docs/cli/unikraft/instances/tunnel", "permanent": true },
+    { "source": "/cli/kraft/volume", "destination": "/docs/cli/unikraft/volumes", "permanent": true },
+    { "source": "/cli/kraft/volume/attach", "destination": "/docs/cli/unikraft/volumes/attach", "permanent": true },
+    { "source": "/cli/kraft/volume/create", "destination": "/docs/cli/unikraft/volumes/create", "permanent": true },
+    { "source": "/cli/kraft/volume/detach", "destination": "/docs/cli/unikraft/volumes/detach", "permanent": true },
+    { "source": "/cli/kraft/volume/get", "destination": "/docs/cli/unikraft/volumes/get", "permanent": true },
+    { "source": "/cli/kraft/volume/import", "destination": "/docs/cli/unikraft/volumes/import", "permanent": true },
+    { "source": "/cli/kraft/volume/list", "destination": "/docs/cli/unikraft/volumes/list", "permanent": true },
+    { "source": "/cli/kraft/volume/remove", "destination": "/docs/cli/unikraft/volumes/delete", "permanent": true },
+    { "source": "/cli/kraft/volume/template", "destination": "/docs/cli/unikraft/volumes/template", "permanent": true },
+    { "source": "/cli/kraft/volume/template/create", "destination": "/docs/cli/unikraft/volumes/template/create", "permanent": true },
+    { "source": "/cli/kraft/volume/template/get", "destination": "/docs/cli/unikraft/volumes/template/get", "permanent": true },
+    { "source": "/cli/kraft/volume/template/list", "destination": "/docs/cli/unikraft/volumes/template/list", "permanent": true },
+    { "source": "/cli/kraft/volume/template/remove", "destination": "/docs/cli/unikraft/volumes/template/delete", "permanent": true },
+  ],
+}

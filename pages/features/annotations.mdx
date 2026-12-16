@@ -1,18 +1,46 @@
 ---
-title: Annotations
-navigation_icon: sticky-note
+$schema: https://holocron.so/frontmatter.json
+title: "Annotations"
+description: "Annotations attach key-value metadata to an instance. Read them in the guest, configure the guest network with CNI, and add them to the console log."
+icon: "lucide:sticky-note"
 availability:
   hosting: { cloud: true, dedicated: true, byoc: true, on-prem: true }
   plan: all
   status: ga
   since: 10
   interfaces: { api: true, cli: true, sdk: true }
+prompt: |
+  Document how annotations attach key-value metadata to an instance, and how the guest reads them.
+  Cover the key syntax, the CNI network configuration, patches with set, add, and del, the log output, and the annotation events.
 ---
+
+import { Availability } from "../../src/Availability";
+import { PageFooter } from "../../src/PageFooter";
+
+{/* AUTO-GENERATED:AVAILABILITY-START */}
+<Visibility for="humans">
+<Availability spec={{"hosting": {"cloud": true, "dedicated": true, "byoc": true, "on-prem": true}, "plan": "all", "status": "ga", "since": {"number": 10, "name": "Themisto", "href": "/releases/r10-themisto"}, "interfaces": {"api": true, "cli": true, "sdk": true}}} />
+</Visibility>
+
+<Visibility for="agents">
+
+> **Availability**
+>
+> Available on Unikraft Cloud, dedicated hosts, BYOC and on-prem.
+>
+> Exposed by the API, the CLI and the SDKs.
+>
+> Introduced in [Release 10: Themisto](https://unikraft.com/docs/releases/r10-themisto).
+>
+> See [Hosting options](https://unikraft.com/docs/platform/hosting-options).
+
+</Visibility>
+{/* AUTO-GENERATED:AVAILABILITY-END */}
 
 **Annotations** attach arbitrary key-value metadata to an instance.
 They use the same key syntax as [Kubernetes annotations](https://kubernetes.io/docs/concepts/overview/working-with-objects/annotations/), so you can reuse your existing keys and tooling.
 
-Unlike [tags](/platform/tagging), which act as controller-level labels that only the platform sees, annotations also reach the guest.
+Unlike [tags](../platform/tagging.mdx), which act as controller-level labels that only the platform sees, annotations also reach the guest.
 You can use them for three things:
 
 {/* vale off */}
@@ -22,10 +50,12 @@ You can use them for three things:
 {/* vale on */}
 
 {/* vale off */}
-:::caution
+<Warning>
+
 Dedicated `unikraft` CLI subcommands for annotations are coming soon.
-In the meantime, drive annotations through the [API](/api/platform/v1/instances), which you can invoke with `curl` or the [`unikraft api`](/cli/unikraft/api) command.
-:::
+In the meantime, drive annotations through the [API](/api/platform/v1/instances), which you can invoke with `curl` or the [`unikraft api`](../cli/unikraft/api.mdx) command.
+
+</Warning>
 {/* vale on */}
 
 ## Annotation keys
@@ -99,11 +129,13 @@ Your app parses this JSON and reads the `annotations` object like any other star
 ## Guest network configuration with CNI
 
 {/* vale off */}
-:::caution[**Limited Access**]
+<Warning title="Limited Access">
+
 CNI networking is only available in BYOC or on-prem Unikraft Cloud installations.
 It relies on TAP devices and networks that you set up on the host.
 To explore such a deal, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
-:::
+
+</Warning>
 {/* vale on */}
 
 `unikraft.com/cni` is a reserved annotation.
@@ -113,8 +145,8 @@ This hands the addressing of an instance to an external [CNI](https://www.cni.de
 The plugin decides the addresses and routes, writes its result into the annotation, and the guest configures itself from it.
 Your image needs no agent for it and no boot script of its own.
 
-The annotation pairs with an [interface without an address](/features/custom-network-configuration#interfaces-without-an-address), which reaches the guest as a bare link on a TAP device of your own.
-See [Kubernetes](/integrations/kubernetes#custom-networking-with-cni) for the CNI integration that Kraftlet drives on the cluster side.
+The annotation pairs with an [interface without an address](./custom-network-configuration.mdx#interfaces-without-an-address), which reaches the guest as a bare link on a TAP device of your own.
+See [Kubernetes](../integrations/kubernetes.mdx#custom-networking-with-cni) for the CNI integration that Kraftlet drives on the cluster side.
 
 The annotation value is the document as a JSON string, so the JSON inside it carries escapes:
 
@@ -249,7 +281,7 @@ The guest adds the route but never adds such a rule, so the operator may need to
 
 ### Changing the configuration
 
-The guest applies the document at boot, and again whenever the instance resumes from a [snapshot](/features/snapshots), for example after [scale-to-zero](/features/scale-to-zero).
+The guest applies the document at boot, and again whenever the instance resumes from a [snapshot](./snapshots.mdx), for example after [scale-to-zero](./scale-to-zero.mdx).
 A [patched](#patching-annotations) annotation takes effect once the instance stops, so the guest reads the new document on its next boot or resume.
 
 On a resume, the guest drops the addresses and routes it added that the document no longer lists, and adds the new ones, without a reboot.
@@ -262,17 +294,19 @@ That covers invalid JSON, a MAC address that matches no interface, a route with 
 When the instance resumes from a snapshot, the same failure leaves the instance running and only logs it.
 
 Check that each MAC address in the document matches one on the instance, and that each route has an address to use.
-Then read the [instance logs](/platform/instances#instance-logs), which name any entry that fails to parse or apply.
+Then read the [instance logs](../platform/instances.mdx#instance-logs), which name any entry that fails to parse or apply.
 
 ## Patching annotations
 
 Update the annotations on an existing instance with a [`PATCH /instances`](/api/platform/v1/instances) request.
 The body is an array of patch operations, each naming the target instance, the `annotations` property, and one of three operations: `set`, `add`, or `del`.
 
-:::note
+<Note>
+
 Annotation changes apply only while the instance is in the `stopped` state.
 If you patch a running instance, the platform accepts the request and queues the change, then applies it the next time the instance stops.
-:::
+
+</Note>
 
 ### Replace all annotations (`set`)
 
@@ -375,7 +409,7 @@ The platform's event log carries a `vm.annotate` event, which it emits whenever 
 
 An external system consumes the event to keep track of the instance's annotation values, without polling the instance API.
 The event also gives log processing a way to map an instance UUID back to its annotations.
-The [audit event stream](/platform/audit-events) doesn't carry `vm.annotate`, so read it from the node event log.
+The [audit event stream](../platform/audit-events.mdx) doesn't carry `vm.annotate`, so read it from the node event log.
 
 ## Limitations
 
@@ -385,15 +419,21 @@ The [audit event stream](/platform/audit-events) doesn't carry `vm.annotate`, so
 - A [`unikraft.com/cni`](#guest-network-configuration-with-cni) document holds at most eight interfaces, 16 addresses, and 16 routes, and an `ips[].interface` index stays below eight.
 - The guest applies only `interfaces[].mac`, `ips[].interface`, `ips[].address`, `ips[].gateway`, and `routes` from that document.
 - Applying `routes` requires the latest base-compat guest kernel.
-  An instance that resumes from a [snapshot](/features/snapshots) keeps the kernel that the snapshot captured, and applies routes only after it cold-boots on the latest kernel.
+  An instance that resumes from a [snapshot](./snapshots.mdx) keeps the kernel that the snapshot captured, and applies routes only after it cold-boots on the latest kernel.
 - Dedicated `unikraft` CLI subcommands aren't available yet, so drive annotations through the [API](/api/platform/v1/instances).
 - The platform sets up [log-output](#annotations-in-log-output) forwarding at the node level, not through the instances API.
 - The [`vm.annotate` event](#annotation-events) needs switching on in the node's event configuration.
 
 ## Learn more
 
-* [Tags](/platform/tagging): controller-level labels for organizing platform resources.
-* [Custom network configuration](/features/custom-network-configuration): bring your own interfaces, MAC addresses and TAP devices, including [interfaces without an address](/features/custom-network-configuration#interfaces-without-an-address) for a CNI plugin to fill in.
-* [Kubernetes](/integrations/kubernetes#custom-networking-with-cni): how Kraftlet runs the CNI plugins of your cluster for Unikraft Cloud instances.
-* [Instances](/platform/instances): create and manage instances.
+* [Tags](../platform/tagging.mdx): controller-level labels for organizing platform resources.
+* [Custom network configuration](./custom-network-configuration.mdx): bring your own interfaces, MAC addresses and TAP devices, including [interfaces without an address](./custom-network-configuration.mdx#interfaces-without-an-address) for a CNI plugin to fill in.
+* [Kubernetes](../integrations/kubernetes.mdx#custom-networking-with-cni): how Kraftlet runs the CNI plugins of your cluster for Unikraft Cloud instances.
+* [Instances](../platform/instances.mdx): create and manage instances.
 * Unikraft Cloud's [REST API reference](/api/platform/v1), in particular the section on [instances](/api/platform/v1/instances).
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/features/annotations.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

@@ -1,15 +1,21 @@
 ---
-title: Scale To Zero Triggers
-navigation_icon: arrow-down-1-0
+$schema: https://holocron.so/frontmatter.json
+title: "Scale To Zero Triggers"
+description: "Scale Unikraft Cloud instances to zero with automatic triggers for no traffic or idle connections, or manually with the suspend API or a device file."
+icon: "lucide:arrow-down-1-0"
+prompt: |
+  Write a tutorial about the triggers that scale a Unikraft Cloud instance to zero.
+  Cover the automatic triggers for no traffic and for idle connections.
+  Cover the manual triggers: the suspend API and CLI command with a drain timeout, and the device file that disables scale-to-zero.
 ---
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "zudoku/ui/Tabs"
+import { PageFooter } from "../../src/PageFooter";
 
 Unikraft Cloud supports scaling instances to zero based on different triggers.
 This allows you to optimize resource usage and costs by automatically setting instances to standby when they're not needed.
 They will automatically resume when required with minimal delay.
 The platform can scale down instances automatically, or you can scale them down manually.
-You can read more about Scale To Zero [here](/features/scale-to-zero).
+You can read more about Scale To Zero [here](../features/scale-to-zero.mdx).
 
 ## Automatic triggers
 
@@ -43,11 +49,13 @@ unikraft run \
   ...
 ```
 
-:::tip
+<Tip>
+
 If your app uses [keep-alive](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Keep-Alive) messages over this active connection, your instance won't scale down.
 You will have to either disable keep-alive or configure them with an interval high enough to allow scaling down.
 For example, with a 5 seconds cooldown, you can set keep-alive to once per minute.
-:::
+
+</Tip>
 
 ## Manual triggers
 
@@ -102,12 +110,20 @@ For example, to disable automatic scale-to-zero, run the following command insid
 echo '+' > /uk/libukp/scale_to_zero_disable
 ```
 
-:::tip
+<Tip>
+
 If your app starts listening for incoming connections before being ready to serve them, you can use this mechanism to disable scale-to-zero during startup.
 Once your app is ready to serve requests, you can write '-' to the file to re-enable automatic scale-to-zero.
-:::
+
+</Tip>
 
 ## Learn more
 
-* The [Scale To Zero](/features/scale-to-zero) feature page.
-* The [CLI reference](/docs/cli/unikraft).
+* The [Scale To Zero](../features/scale-to-zero.mdx) feature page.
+* The [CLI reference](../cli/unikraft.mdx).
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/tutorials/scale-to-zero-triggers.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

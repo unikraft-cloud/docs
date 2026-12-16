@@ -1,6 +1,8 @@
 ---
-title: Branching
-navigation_icon: git-branch
+$schema: https://holocron.so/frontmatter.json
+title: "Branching"
+description: "Branch an instance to get an independent copy of its memory and volume state. A copy-on-write snapshot lets the branch start without a cold boot."
+icon: "lucide:git-branch"
 availability:
   hosting: { cloud: true, dedicated: true, byoc: true, on-prem: true }
   plan: enterprise
@@ -9,15 +11,43 @@ availability:
   interfaces: { api: true, cli: true, sdk: true }
   notes:
     - text: Branching is part of enterprise plans. Contact support to enable it for your account.
-      link: mailto:support@unikraft.com
+      link: "mailto:support@unikraft.com"
       linkText: support@unikraft.com
+prompt: |
+  Document how to branch an instance into an independent copy from a copy-on-write snapshot of its memory and volumes.
+  Cover how the source state changes the branch, what the branch inherits, the errors, and the limitations.
 ---
+
+import { Availability } from "../../src/Availability";
+import { PageFooter } from "../../src/PageFooter";
+
+{/* AUTO-GENERATED:AVAILABILITY-START */}
+<Visibility for="humans">
+<Availability spec={{"hosting": {"cloud": true, "dedicated": true, "byoc": true, "on-prem": true}, "plan": "enterprise", "status": "ga", "since": {"number": 11, "name": "Metis", "href": "/releases/r11-metis"}, "interfaces": {"api": true, "cli": true, "sdk": true}, "notes": [{"text": "Branching is part of enterprise plans. Contact support to enable it for your account.", "link": "mailto:support@unikraft.com", "linkText": "support@unikraft.com"}]}} />
+</Visibility>
+
+<Visibility for="agents">
+
+> **Availability**
+>
+> Available on Unikraft Cloud (enterprise plan), dedicated hosts, BYOC and on-prem.
+>
+> Exposed by the API, the CLI and the SDKs.
+>
+> Introduced in [Release 11: Metis](https://unikraft.com/docs/releases/r11-metis).
+>
+> - Branching is part of enterprise plans. Contact support to enable it for your account. [support@unikraft.com](mailto:support@unikraft.com)
+>
+> See [Hosting options](https://unikraft.com/docs/platform/hosting-options).
+
+</Visibility>
+{/* AUTO-GENERATED:AVAILABILITY-END */}
 
 Branching lets you create a clone (a **branch**) of an existing instance, including its memory and volume state.
 The branch is an identical but independent copy of the source.
 It starts from the same memory state instead of going through a cold boot, and from then on runs on its own without affecting the source.
 
-This resembles creating an instance from an [instance template](/platform/instances#instance-templates), but the source must be an ordinary instance, not a template.
+This resembles creating an instance from an [instance template](../platform/instances.mdx#instance-templates), but the source must be an ordinary instance, not a template.
 
 ## How it works
 
@@ -26,7 +56,7 @@ When you create a branch, Unikraft Cloud snapshots the source instance's memory 
 The snapshot becomes the starting point for the new instance.
 Because the snapshot is copy-on-write and taken asynchronously, the source instance only pauses for a few milliseconds before it resumes running.
 
-The source instance's [state](/platform/instances#instance-states) determines how Unikraft Cloud populates the branch:
+The source instance's [state](../platform/instances.mdx#instance-states) determines how Unikraft Cloud populates the branch:
 
 | Source state | Behavior |
 |--------------|----------|
@@ -47,7 +77,7 @@ You can also reference the source by its UUID instead of its name.
 Use `unikraft run --branch` instead of `unikraft instance create --branch` to create the branch and follow its logs in one step.
 
 Apart from the branch source, a branch accepts the same options as a regular instance creation.
-You can attach [ROMs](/features/roms) and [volumes](/platform/volumes), configure a [service](/platform/services), and set other options as when you create an instance from a template.
+You can attach [ROMs](./roms.mdx) and [volumes](../platform/volumes.mdx), configure a [service](../platform/services.mdx), and set other options as when you create an instance from a template.
 
 ## What the branch inherits
 
@@ -62,7 +92,7 @@ A branch derives the following from its source, so you **can't** set these field
 
 Setting any of these alongside a branch source makes the request fail (see [Error handling](#error-handling)).
 
-You can still give the branch its own configuration, as when instantiating a template, including a `name`, [ROMs](/features/roms), [volumes](/platform/volumes), and a [service](/platform/services).
+You can still give the branch its own configuration, as when instantiating a template, including a `name`, [ROMs](./roms.mdx), [volumes](../platform/volumes.mdx), and a [service](../platform/services.mdx).
 
 ## Error handling
 
@@ -83,13 +113,19 @@ Otherwise, a branch request can fail for the following reasons:
 - A branch must stay in the metro of its source.
   The CLI catches a cross-metro source before it sends the request.
 - Branching is only supported on `--type=micro` instances running on Firecracker (which is the default).
-  Full VMs running on QEMU, which [GPU instances](/platform/instances#gpus) require, don't support branching yet, so a create request can't combine `--type=full` with `--branch`.
+  Full VMs running on QEMU, which [GPU instances](../platform/instances.mdx#gpus) require, don't support branching yet, so a create request can't combine `--type=full` with `--branch`.
 - Branching only works with block-based volumes (for example, `ext4`).
   The branch clones the source's volume state consistently with its memory snapshot, which isn't supported for other volume types.
 
 ## Learn more
 
-* [Instance templates](/platform/instances#instance-templates): create instances from a stopped, snapshotted template.
-* [Instance forking](/features/forking): create a copy of an instance from within the instance itself.
-* [Serverless databases](/use-cases/serverless-databases): a use case that branches a running PostgreSQL instance to clone its state.
+* [Instance templates](../platform/instances.mdx#instance-templates): create instances from a stopped, snapshotted template.
+* [Instance forking](./forking.mdx): create a copy of an instance from within the instance itself.
+* [Serverless databases](../use-cases/serverless-databases.mdx): a use case that branches a running PostgreSQL instance to clone its state.
 * Unikraft Cloud's [REST API reference](/api/platform/v1), in particular the [create instance endpoint](/api/platform/v1/instances#create-instance).
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/features/branching.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

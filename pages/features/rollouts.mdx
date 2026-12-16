@@ -1,20 +1,48 @@
 ---
-title: Rollouts
-navigation_icon: refresh-cw
+$schema: https://holocron.so/frontmatter.json
+title: "Rollouts"
+description: "A rollout replaces a set of instances with new instances, for example to deploy a new app version. Start one with the --rollout flag of the unikraft CLI."
+icon: "lucide:refresh-cw"
 availability:
   hosting: { cloud: true, dedicated: true, byoc: true, on-prem: true }
   plan: all
   status: ga
   since: 16
   interfaces: { api: false, cli: true, sdk: false }
+prompt: |
+  Document how the unikraft CLI replaces a set of instances with new instances when you add --rollout.
+  Cover the options, the replacement of all instances at once, the selection by tag, health checks, and failed or interrupted rollouts.
 ---
+
+import { Availability } from "../../src/Availability";
+import { PageFooter } from "../../src/PageFooter";
+
+{/* AUTO-GENERATED:AVAILABILITY-START */}
+<Visibility for="humans">
+<Availability spec={{"hosting": {"cloud": true, "dedicated": true, "byoc": true, "on-prem": true}, "plan": "all", "status": "ga", "since": {"number": 16, "name": "Praxidike", "href": "/releases/r16-praxidike"}, "interfaces": {"api": false, "cli": true, "sdk": false}}} />
+</Visibility>
+
+<Visibility for="agents">
+
+> **Availability**
+>
+> Available on Unikraft Cloud, dedicated hosts, BYOC and on-prem.
+>
+> Exposed by the CLI. Not exposed by the API and the SDKs yet.
+>
+> Introduced in [Release 16: Praxidike](https://unikraft.com/docs/releases/r16-praxidike).
+>
+> See [Hosting options](https://unikraft.com/docs/platform/hosting-options).
+
+</Visibility>
+{/* AUTO-GENERATED:AVAILABILITY-END */}
 
 A rollout replaces a set of running instances with new instances, for example to deploy a new version of your app.
 The `unikraft` CLI creates the new instances, stops the old instances, and deletes the old instances when the new instances run.
 
 ## Starting a rollout
 
-Add `--rollout` to [`unikraft instance create`](/cli/unikraft/instances/create) or [`unikraft run`](/cli/unikraft/run):
+Add `--rollout` to [`unikraft instance create`](../cli/unikraft/instances/create.mdx) or [`unikraft run`](../cli/unikraft/run.mdx):
 
 ```bash
 unikraft instance create \
@@ -28,9 +56,9 @@ unikraft instance create \
 `unikraft instance create` needs `--autostart`.
 `unikraft run` starts instances by default, so it doesn't need the flag.
 
-By default, the rollout replaces the instances of the [service group](/platform/services) in `--service`, one at a time.
+By default, the rollout replaces the instances of the [service group](../platform/services.mdx) in `--service`, one at a time.
 For each old instance, the CLI creates and starts a new instance.
-When the new instance runs, the CLI [drains](/platform/instances#drain-timeout) the connections of the old instance and stops it.
+When the new instance runs, the CLI [drains](../platform/instances.mdx#drain-timeout) the connections of the old instance and stops it.
 At the end, the CLI deletes the old instances.
 
 The rollout creates one new instance for each old instance, and gives each new instance a generated name.
@@ -57,7 +85,7 @@ A drain ends when the old instance has no more connections, so most stops take l
 
 ### Replacing all instances at once
 
-Use `type=recreate` when the old and the new instances can't run at the same time, for example when they need sole access to a [volume](/platform/volumes):
+Use `type=recreate` when the old and the new instances can't run at the same time, for example when they need sole access to a [volume](../platform/volumes.mdx):
 
 ```bash
 unikraft instance create \
@@ -84,7 +112,7 @@ unikraft instance create \
   --rollout=by=tags,target=app-web,batch=2
 ```
 
-This replaces all instances with the [tag](/platform/tagging) `app-web`, two at a time.
+This replaces all instances with the [tag](../platform/tagging.mdx) `app-web`, two at a time.
 `by=tags` needs `--metro` and at least one `--tag`.
 
 ## Health checks
@@ -108,11 +136,17 @@ Check the instances of the service group, and delete the instances that you don'
 
 - `--rollout` doesn't work with `--name` or `--replicas`.
 - `by=service` needs an existing service group in `--service`.
-- A service group with [autoscale](/features/autoscale) can't have a rollout.
+- A service group with [autoscale](./autoscale.mdx) can't have a rollout.
 
 ## Learn more
 
-* [Load balancing](/features/load-balancing): how a service group spreads traffic across its instances.
-* [Service groups](/platform/services): create the service group that a rollout replaces the instances of.
-* [Instances](/platform/instances#drain-timeout): how an instance drains its connections before it stops.
-* The [`unikraft instance create`](/cli/unikraft/instances/create) reference.
+* [Load balancing](./load-balancing.mdx): how a service group spreads traffic across its instances.
+* [Service groups](../platform/services.mdx): create the service group that a rollout replaces the instances of.
+* [Instances](../platform/instances.mdx#drain-timeout): how an instance drains its connections before it stops.
+* The [`unikraft instance create`](../cli/unikraft/instances/create.mdx) reference.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/features/rollouts.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

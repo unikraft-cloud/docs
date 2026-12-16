@@ -1,28 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { Link } from "zudoku/components";
-
-/* Anything starting with a scheme leaves the site, so it needs a plain anchor
-   rather than the router's Link. */
-const isExternal = (href: string) => /^[a-z]+:/i.test(href);
-
-const Anchor = ({
-  href,
-  className,
-  children,
-}: {
-  href: string;
-  className?: string;
-  children: ReactNode;
-}) =>
-  isExternal(href) ? (
-    <a href={href} className={className} target="_blank" rel="noreferrer">
-      {children}
-    </a>
-  ) : (
-    <Link to={href} className={className}>
-      {children}
-    </Link>
-  );
+import { Anchor } from "./links";
 
 /* ------------------------------------------------------------------ */
 /* Simple left-to-right flow diagram                                   */

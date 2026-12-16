@@ -1,14 +1,40 @@
 ---
-title: Load Balancing
-navigation_icon: split
+$schema: https://holocron.so/frontmatter.json
+title: "Load Balancing"
+description: "A service balances traffic across its instances by connection count in TCP mode or by request count in HTTP mode. Set soft and hard limits per instance."
+icon: "lucide:split"
 availability:
   hosting: { cloud: true, dedicated: true, byoc: true, on-prem: true }
   plan: all
   status: ga
   interfaces: { api: true, cli: true, sdk: true }
+prompt: |
+  Document how a service balances traffic across two or more instances.
+  Cover the soft and hard limits per instance, the TCP and HTTP modes, the setup, and the load balancing algorithm.
 ---
 
-Load balancing in Unikraft Cloud is easy: as soon as you attach more than one instance to a [service](/platform/services), Unikraft Cloud will automatically start balancing traffic between many instances.
+import { Availability } from "../../src/Availability";
+import { PageFooter } from "../../src/PageFooter";
+
+{/* AUTO-GENERATED:AVAILABILITY-START */}
+<Visibility for="humans">
+<Availability spec={{"hosting": {"cloud": true, "dedicated": true, "byoc": true, "on-prem": true}, "plan": "all", "status": "ga", "interfaces": {"api": true, "cli": true, "sdk": true}}} />
+</Visibility>
+
+<Visibility for="agents">
+
+> **Availability**
+>
+> Available on Unikraft Cloud, dedicated hosts, BYOC and on-prem.
+>
+> Exposed by the API, the CLI and the SDKs.
+>
+> See [Hosting options](https://unikraft.com/docs/platform/hosting-options).
+
+</Visibility>
+{/* AUTO-GENERATED:AVAILABILITY-END */}
+
+Load balancing in Unikraft Cloud is easy: as soon as you attach more than one instance to a [service](../platform/services.mdx), Unikraft Cloud will automatically start balancing traffic between many instances.
 The load balancing happens based on the number of connections (in TCP mode) or requests (in HTTP mode).
 More on that below.
 
@@ -18,13 +44,13 @@ You can remove instances from a service at any time, and, when you do, Unikraft 
 
 ## Soft and hard limits
 
-[Services](/platform/services) have soft and hard limits for the number of concurrent requests and connections.
+[Services](../platform/services.mdx) have soft and hard limits for the number of concurrent requests and connections.
 The limits apply **per instance**.
-For HTTP services (that is, using the `http` [handler](/platform/services#handlers)), the system checks each individual in-flight request against the limit, but not the underlying TCP connection.
+For HTTP services (that is, using the `http` [handler](../platform/services.mdx#handlers)), the system checks each individual in-flight request against the limit, but not the underlying TCP connection.
 For TCP services, the system counts the individual open connections.
 In the following, the term request *refers* to both requests and connections.
 
-The load balancer uses the soft limit to decide when to wake up another [`standby`](/platform/instances#instance-states) instance.
+The load balancer uses the soft limit to decide when to wake up another [`standby`](../platform/instances.mdx#instance-states) instance.
 For example, if you set the soft limit to 5 and the service consists of 2 standby instances, one of the instances can receive up to 5 concurrent requests.
 The 6th parallel request wakes up the second instance.
 If there are no more standby instances to wake up, the number of requests assigned to each instance will exceed the soft limit.
@@ -83,9 +109,11 @@ unikraft run --metro fra \
   --image <my-org>/nginx:latest
 ```
 
-:::tip
+<Tip>
+
 If a prompt appears saying *"deployment already exists: what would you like to do with the 1 existing instances"*, choose `keep`.
-:::
+
+</Tip>
 
 You should see another instance starting up, with the same service and domain as the first instance:
 
@@ -145,19 +173,20 @@ You should see output such as:
 Note the two instances under the `instances` field.
 You're now load balancing across 2 NGINX instances!
 
-:::tip
+<Tip>
+
 To ensure that stopping an instance doesn't drop existing connections, use Unikraft Cloud's draining feature by stopping an instance with a drain timeout:
 
 ```bash
 unikraft instance stop --drain-timeout 5s my-instance
 ```
 
-:::
+</Tip>
 
 ## Load balancing algorithm
 
 The load balancing algorithm is a variant of `least_conn`.
-For every instance, the system tracks the number of current in-flight TCP connections (if in `tcp` [mode](/platform/services#handlers)) or requests (if in `http` [mode](/platform/services#handlers)).
+For every instance, the system tracks the number of current in-flight TCP connections (if in `tcp` [mode](../platform/services.mdx#handlers)) or requests (if in `http` [mode](../platform/services.mdx#handlers)).
 
 To select an instance, the system goes over all instances in the service.
 It finds the set of instances with the least amount of in-flight requests/connections, and picks from that set.
@@ -178,8 +207,14 @@ This is because `i-3` now becomes the only instance with only 1 connection (assu
 
 ## Learn more
 
-* The [CLI reference](/docs/cli/unikraft).
-* Unikraft Cloud's [REST API reference](/api/platform/v1), and in particular the section on [services](/api/platform/v1/servicegroups).
-* [Instances](/platform/instances) documentation.
-* [Service groups](/platform/services) documentation.
-* [Rollouts](/features/rollouts): replace the instances of a service group with new instances.
+* The [CLI reference](../cli/unikraft.mdx).
+* Unikraft Cloud's [REST API reference](/api/platform/v1), and in particular the section on [services](/api/platform/v1/services).
+* [Instances](../platform/instances.mdx) documentation.
+* [Service groups](../platform/services.mdx) documentation.
+* [Rollouts](./rollouts.mdx): replace the instances of a service group with new instances.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/features/load-balancing.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

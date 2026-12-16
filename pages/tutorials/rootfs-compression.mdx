@@ -1,7 +1,15 @@
 ---
-title: Rootfs Compression
-navigation_icon: file-archive
+$schema: https://holocron.so/frontmatter.json
+title: "Rootfs Compression"
+description: "Compress an EROFS root filesystem with mkfs.erofs and lz4hc for smaller Unikraft Cloud images, and compare the image size, boot time, and memory."
+icon: "lucide:file-archive"
+prompt: |
+  Write a tutorial about compressed EROFS root filesystems on Unikraft Cloud.
+  Show how to make a compressed rootfs with `mkfs.erofs` and deploy it with the unikraft CLI.
+  Compare the image size, boot time, and memory of CPIO, EROFS, and compressed EROFS for @https://github.com/unikraft-cloud/examples/tree/main/node-playwright-chromium.
 ---
+
+import { PageFooter } from "../../src/PageFooter";
 
 Compressing the root file system represents using an algorithm like `gzip`, `zstd`, etc. to reduce the size of the rootfs on disk.
 This has the added benefit of reducing the time it takes to push the image to the Unikraft Cloud platform, as you transfer less data.
@@ -15,12 +23,12 @@ The Unikraft Platform supports compressed EROFS rootfses, but it's highly recomm
 The kernel decompresses the data at runtime, which makes file access slower across the board.
 That's why the first attempt at using the platform should always be with uncompressed rootfses.
 
-Of the two [rootfs formats](/tutorials/rootfs-formats), only EROFS supports compression.
+Of the two [rootfs formats](./rootfs-formats.mdx), only EROFS supports compression.
 Unikraft Cloud doesn't support a compressed CPIO rootfs.
 EROFS does per-block compression, which means that the system decompresses only the blocks that it reads.
 EROFS supports most compression algorithms, but the recommended ones are those that have fast decompression speeds like `lz4hc`.
 
-As presented in the [rootfs formats tutorial](/tutorials/rootfs-formats) and in the [FAQ](/faq#how-does-the-image-size-and-memory-relate-to-boot-times), the performance characteristics of the two formats differ.
+As presented in the [rootfs formats tutorial](./rootfs-formats.mdx) and in the [FAQ](../faq.mdx#how-does-the-image-size-and-memory-relate-to-boot-times), the performance characteristics of the two formats differ.
 With a compressed EROFS rootfs, boot times change less, and memory usage stays low, because the system decompresses only the blocks that it reads.
 Compression has a downside that Direct Access (`DAX`) isn't possible when using compression, as the host side can't map a compressed image into guest memory.
 This caveat results in having to load the entire compressed rootfs into guest memory, increasing memory usage by at least the size of the compressed rootfs.
@@ -33,7 +41,7 @@ This choice is deliberate, as the performance downsides aren't worth it most of 
 The `unikraft` CLI supports deploying pre-compressed EROFS rootfses.
 
 As a study case, this tutorial uses this [`node` image](https://github.com/unikraft-cloud/examples/tree/main/node-playwright-chromium), which has a big rootfs size.
-A full guide on using this image is available [here](/guides/node-playwright-chromium).
+A full guide on using this image is available [here](../guides/node-playwright-chromium.mdx).
 
 To package a compressed EROFS rootfs, you need to use the `mkfs.erofs` tool before packaging it with the CLI.
 To do this you will also have to first export the image built from the `Dockerfile` into a `tar` archive:
@@ -85,30 +93,34 @@ unikraft images list
 | EROFS         | No          | 924 MiB    | 155.39 ms  | 1000 MiB                 |
 | EROFS         | Yes (lz4hc) | 542 MiB    | 122.10 ms  | 600 MiB                  |
 
-:::note
+<Note>
+
 The image sizes reported in the table also contain the `base-compat` kernel layer, which is around 36MiB.
 The instance memory required is the minimum memory required to boot the instance, and respond to a simple `curl` request.
-:::
+
+</Note>
 
 EROFS performs better in both compressed and uncompressed forms, compared to CPIO.
 The compressed EROFS rootfs boots even faster than the uncompressed one.
 This is likely due to the reduced amount of data that the system reads from disk, resulting in faster access times despite the decompression overhead.
 This only happens in the cold boot scenario.
-In [warm boots](/features/snapshots), the uncompressed EROFS rootfs tops the charts as the system needs no decompression at all, and wakeups happen faster.
+In [warm boots](../features/snapshots.mdx), the uncompressed EROFS rootfs tops the charts as the system needs no decompression at all, and wakeups happen faster.
 
 When it comes to memory usage, you can see that the CPIO image requires **a lot** more memory to boot.
 This is because the system must unpack the full archive into memory before it can use it.
 Unikraft Cloud reclaims that memory after boot, but the initial memory overhead is still higher than with EROFS.
 With EROFS, you don't see this limitation.
 
-:::tip
+<Tip>
+
 For BYOC or on-prem deployments, Unikraft Cloud offers the option to share the same read-only initrd between instances when using EROFS images.
 This has the added benefit that Unikraft Cloud loads the initrd into host memory only once as read-only.
 Instances only map the pages they need, which reduces memory usage and boot times even further.
 Upon writing, the system performs copy-on-write, meaning that it copies only the modified pages into the instance's memory.
 In this case, the boot time differences between compressed and uncompressed EROFS rootfses are negligible.
 There might still be a difference when handling page faults, when accessing parts of the rootfs for the first time.
-:::
+
+</Tip>
 
 ## Conclusion
 
@@ -117,7 +129,13 @@ If limited by size constraints, try using compressed EROFS rootfses with a fast 
 
 ## Learn more
 
-* The [rootfs formats tutorial](/tutorials/rootfs-formats) for understanding the differences between CPIO and EROFS.
+* The [rootfs formats tutorial](./rootfs-formats.mdx) for understanding the differences between CPIO and EROFS.
 * The [`mkfs.erofs` documentation](https://man.archlinux.org/man/extra/erofs-utils/mkfs.erofs.1.en) for more information on creating compressed EROFS file systems.
-* The [CLI reference](/docs/cli/unikraft).
-* The `Kraftfile` [reference](/kraftfile/v0.7) for specifying rootfs sources and formats.
+* The [CLI reference](../cli/unikraft.mdx).
+* The `Kraftfile` [reference](../kraftfile/v0.7.md) for specifying rootfs sources and formats.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/tutorials/rootfs-compression.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

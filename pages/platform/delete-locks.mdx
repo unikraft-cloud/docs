@@ -1,37 +1,38 @@
 ---
-title: Delete Locks
-navigation_icon: lock
+$schema: https://holocron.so/frontmatter.json
+title: "Delete Locks"
+description: "Set a delete lock on an instance, an instance template, a volume, or a volume template to prevent accidental deletion. Remove the lock through the API."
+icon: "lucide:lock"
+prompt: |
+  Document how a delete lock prevents the deletion of instances, instance templates, volumes, and volume templates.
+  Cover how to set and remove a lock with a PATCH request through the API or the unikraft api command.
 ---
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "zudoku/ui/Tabs"
+import { PageFooter } from "../../src/PageFooter";
 
-:::caution
-You can currently only manage delete locks via the [API](/api/platform/v1) or [`unikraft api`](/cli/unikraft/api).
-:::
+<Warning>
 
-Delete locks prevent accidental deletion of [instances](/platform/instances) and [volumes](/platform/volumes).
+You can currently only manage delete locks via the [API](/api/platform/v1) or [`unikraft api`](../cli/unikraft/api.mdx).
+
+</Warning>
+
+Delete locks prevent accidental deletion of [instances](./instances.mdx) and [volumes](./volumes.mdx).
 When you set a delete lock on a resource, any attempt to delete it returns an error until you remove it.
 
 Delete locks apply to:
-- [Instances](/platform/instances)
-- [Instance templates](/platform/instances#instance-templates)
-- [Volumes](/platform/volumes)
-- [Volume templates](/platform/volumes#volume-templates)
+- [Instances](./instances.mdx)
+- [Instance templates](./instances.mdx#instance-templates)
+- [Volumes](./volumes.mdx)
+- [Volume templates](./volumes.mdx#volume-templates)
 
 ## Enabling a delete lock
 
 You can set a delete lock on a resource via a `PATCH` operation:
 
-<Tabs defaultValue="instance">
-  <TabsList>
-    <TabsTrigger value="instance">Instance</TabsTrigger>
-    <TabsTrigger value="instance-tpl">Instance Template</TabsTrigger>
-    <TabsTrigger value="volume">Volume</TabsTrigger>
-    <TabsTrigger value="volume-tpl">Volume Template</TabsTrigger>
-  </TabsList>
-  <TabsContent value="instance">
+<Tabs>
+  <Tab title="Instance">
   
-  <CodeTabs syncKey="cli">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft api /v1/instances -X PATCH --metro fra \
   '[{
@@ -53,11 +54,11 @@ curl -X PATCH \
     "value": true 
   }]'
 ```
-  </CodeTabs>
+  </CodeGroup>
   
-  </TabsContent>
-  <TabsContent value="instance-tpl">
-  <CodeTabs syncKey="cli">
+  </Tab>
+  <Tab title="Instance Template">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft api /v1/instances/templates -X PATCH --metro fra \
   '[{
@@ -79,10 +80,10 @@ curl -X PATCH \
     "value": true 
   }]'
 ```
-  </CodeTabs>
-  </TabsContent>
-  <TabsContent value="volume">
-  <CodeTabs syncKey="cli">
+  </CodeGroup>
+  </Tab>
+  <Tab title="Volume">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft api /v1/volumes -X PATCH --metro fra \
   '[{
@@ -104,10 +105,10 @@ curl -X PATCH \
     "value": true 
   }]'
 ```
-  </CodeTabs>
-  </TabsContent>
-  <TabsContent value="volume-tpl">
-  <CodeTabs syncKey="cli">
+  </CodeGroup>
+  </Tab>
+  <Tab title="Volume Template">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft api /v1/volumes/templates -X PATCH --metro fra \
   '[{
@@ -129,23 +130,17 @@ curl -X PATCH \
     "value": true 
   }]'
 ```
-  </CodeTabs>
-  </TabsContent>
+  </CodeGroup>
+  </Tab>
 </Tabs>
 
 ## Removing a delete lock
 
 Before you can delete a resource, you need to remove the delete lock by setting its value to `false`:
 
-<Tabs defaultValue="instance">
-  <TabsList>
-    <TabsTrigger value="instance">Instance</TabsTrigger>
-    <TabsTrigger value="instance-tpl">Instance Template</TabsTrigger>
-    <TabsTrigger value="volume">Volume</TabsTrigger>
-    <TabsTrigger value="volume-tpl">Volume Template</TabsTrigger>
-  </TabsList>
-  <TabsContent value="instance">
-  <CodeTabs syncKey="cli">
+<Tabs>
+  <Tab title="Instance">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft api /v1/instances -X PATCH --metro fra \
   '[{
@@ -167,10 +162,10 @@ curl -X PATCH \
     "value": false 
   }]'
 ```
-  </CodeTabs>
-  </TabsContent>
-  <TabsContent value="instance-tpl">
-  <CodeTabs syncKey="cli">
+  </CodeGroup>
+  </Tab>
+  <Tab title="Instance Template">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft api /v1/instances/templates -X PATCH --metro fra \
   '[{
@@ -192,10 +187,10 @@ curl -X PATCH \
     "value": false 
   }]'
 ```
-  </CodeTabs>
-  </TabsContent>
-  <TabsContent value="volume">
-  <CodeTabs syncKey="cli">
+  </CodeGroup>
+  </Tab>
+  <Tab title="Volume">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft api /v1/volumes -X PATCH --metro fra \
   '[{
@@ -217,10 +212,10 @@ curl -X PATCH \
     "value": false
   }]'
 ```
-  </CodeTabs>
-  </TabsContent>
-  <TabsContent value="volume-tpl">
-  <CodeTabs syncKey="cli">
+  </CodeGroup>
+  </Tab>
+  <Tab title="Volume Template">
+  <CodeGroup sync>
 ```bash title="unikraft"
 unikraft api /v1/volumes/templates -X PATCH --metro fra \
   '[{
@@ -242,14 +237,22 @@ curl -X PATCH \
     "value": false 
   }]'
 ```
-  </CodeTabs>
-  </TabsContent>
+  </CodeGroup>
+  </Tab>
 </Tabs>
 
-:::caution
-The [autokill](/features/autokill) subsystem skips instances and service groups that have a delete lock set.
-:::
+<Warning>
+
+The [autokill](../features/autokill.mdx) subsystem skips instances and service groups that have a delete lock set.
+
+</Warning>
 
 ## Learn more
 
 * Unikraft Cloud's [REST API reference](/api/platform/v1), in particular the sections on [instances](/api/platform/v1/instances) and [volumes](/api/platform/v1/volumes).
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/platform/delete-locks.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

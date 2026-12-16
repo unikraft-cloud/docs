@@ -72,7 +72,7 @@ jobs:
         author: Unikraft Bot <monkey@unikraft.io>
         add-paths: |
           pages/guides
-          zudoku.config.tsx
+          docs.jsonc
         signoff: true
         labels: |
           automated

@@ -1,19 +1,19 @@
-import type { ReactNode } from "react";
-import { Link } from "zudoku/components";
 import {
   ChevronDownIcon,
   CircleCheckIcon,
   CircleXIcon,
   ClockIcon,
   TagIcon,
-} from "zudoku/icons";
+} from "lucide-react";
+import type { ReactNode } from "react";
+import { Anchor } from "./links";
 
 /* A hosting or interface entry is available, not available, coming soon, or
    available with a difference that the notes explain. */
 export type Mark = boolean | "soon" | "differs";
 
-/* The remark plugin turns the release number in the frontmatter into this
-   object, so the component needs no access to the release pages. */
+/* `scripts/sync_availability.py` turns the release number in the frontmatter
+   into this object, so the component needs no access to the release pages. */
 export type Release = { number: number; name: string; href: string };
 
 export type AvailabilitySpec = {
@@ -48,19 +48,6 @@ const TARGET_LABELS: Record<string, string> = {
   ...HOSTING_LABELS,
   ...INTERFACE_LABELS,
 };
-
-const isExternal = (href: string) => /^[a-z]+:/i.test(href);
-
-const Anchor = ({ href, children }: { href: string; children: ReactNode }) =>
-  isExternal(href) ? (
-    <a href={href} className="underline underline-offset-2" target="_blank" rel="noreferrer">
-      {children}
-    </a>
-  ) : (
-    <Link to={href} className="underline underline-offset-2">
-      {children}
-    </Link>
-  );
 
 const RowLabel = ({ children }: { children: ReactNode }) => (
   <span className="w-28 shrink-0 text-[11px] font-semibold uppercase leading-6 tracking-wider text-muted-foreground">
@@ -110,9 +97,9 @@ const MarkChip = ({
         <CircleCheckIcon size={16} className="text-emerald-500" aria-label="Available" />
       )}
       {href ? (
-        <Link to={href} className="hover:underline underline-offset-2">
+        <Anchor href={href} className="hover:underline underline-offset-2">
           {text}
-        </Link>
+        </Anchor>
       ) : (
         text
       )}
@@ -152,16 +139,18 @@ const MarkRow = ({
   </div>
 );
 
-/* The remark plugin in `src/remarkAvailability.ts` passes the frontmatter
-   block as a JSON string, because an MDX JSX attribute cannot carry an object
-   without an estree expression. A page can also place the component by hand
-   with the same prop. */
+/* `scripts/sync_availability.py` writes this component into each page from
+   the `availability` frontmatter block. The prop also accepts a JSON string,
+   so a page can place the component by hand. */
 export const Availability = ({ spec }: { spec: string | AvailabilitySpec }) => {
   const data: AvailabilitySpec = typeof spec === "string" ? JSON.parse(spec) : spec;
   const notes = data.notes ?? [];
 
   return (
-    <div className="not-prose my-6 rounded-xl border border-border bg-card px-5 py-4 text-sm">
+    <div
+      className="not-prose my-6 rounded-xl border border-border bg-card px-5 py-4 text-sm"
+      data-pagefind-ignore
+    >
       <div className="flex flex-col gap-2">
         {data.hosting && (
           <MarkRow
@@ -197,9 +186,9 @@ export const Availability = ({ spec }: { spec: string | AvailabilitySpec }) => {
             <RowLabel>Introduced in</RowLabel>
             <span className="inline-flex items-center gap-1.5 text-sm text-foreground">
               <TagIcon size={16} className="text-muted-foreground" aria-hidden />
-              <Link to={data.since.href} className="hover:underline underline-offset-2">
+              <Anchor href={data.since.href} className="hover:underline underline-offset-2">
                 Release {data.since.number}: {data.since.name}
-              </Link>
+              </Anchor>
             </span>
           </div>
         )}
@@ -227,7 +216,7 @@ export const Availability = ({ spec }: { spec: string | AvailabilitySpec }) => {
                   {note.link && (
                     <>
                       {" "}
-                      <Anchor href={note.link}>{note.linkText ?? "Learn more"}</Anchor>.
+                      <Anchor href={note.link} className="underline underline-offset-2">{note.linkText ?? "Learn more"}</Anchor>.
                     </>
                   )}
                 </span>

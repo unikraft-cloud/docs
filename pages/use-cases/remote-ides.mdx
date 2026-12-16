@@ -1,18 +1,26 @@
 ---
-title: Remote IDEs
-navigation_icon: square-chevron-right
+$schema: https://holocron.so/frontmatter.json
+title: "Remote IDEs"
+description: "Run remote IDEs and developer environments as microVMs that scale to zero when idle and resume in milliseconds, with the workspace kept on volumes."
+icon: "lucide:square-chevron-right"
+prompt: |
+  Document how to run remote IDEs as microVMs on Unikraft Cloud.
+  Explain how templates, stateful scale-to-zero, volumes, and the network shield keep each workspace fast and persistent.
 ---
+
+import { FeatureRow, FeatureTable, FlowArrow, FlowBox, FlowDiagram, FlowStack, FlowStackItem, UseCaseCta, ValueCard, ValueCards } from "../../src/DiagramComponents";
+import { PageFooter } from "../../src/PageFooter";
 
 {/* vale off */}
 
-Run full developer environments that [scale to zero](/features/scale-to-zero#stateful-scale-to-zero) when idle and start back up exactly as you left them, in milliseconds.
+Run full developer environments that [scale to zero](../features/scale-to-zero.mdx#stateful-scale-to-zero) when idle and start back up exactly as you left them, in milliseconds.
 
 <ValueCards>
   <ValueCard title="Resumes in milliseconds, as you left it" metric="resume in < 10 ms">
-    Memory and disk are [snapshotted](/features/snapshots) when the developer stops typing, and restored on the next keystroke, processes still running.
+    Memory and disk are [snapshotted](../features/snapshots.mdx) when the developer stops typing, and restored on the next keystroke, processes still running.
   </ValueCard>
   <ValueCard title="A workspace that outlives the instance" metric="persistent volumes">
-    The workspace state is held in persistent [volumes](/platform/volumes), so [scale-to-zero](/features/scale-to-zero#stateful-scale-to-zero) cycles and restarts don't lose work.
+    The workspace state is held in persistent [volumes](../platform/volumes.mdx), so [scale-to-zero](../features/scale-to-zero.mdx#stateful-scale-to-zero) cycles and restarts don't lose work.
   </ValueCard>
   <ValueCard title="Run as many as you need" metric="100K+ microVMs / server">
     One environment per developer, per branch or per review, with idle ones costing nothing.
@@ -67,3 +75,9 @@ The platform features this use case is built on.
 </UseCaseCta>
 
 {/* vale on */}
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/use-cases/remote-ides.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

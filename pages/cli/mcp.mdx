@@ -1,13 +1,41 @@
 ---
-title: MCP server
-description: Let an AI assistant manage Unikraft Cloud through the MCP server
-navigation_icon: bot
+$schema: https://holocron.so/frontmatter.json
+title: "MCP server"
+description: "Let an AI assistant manage Unikraft Cloud through the MCP server"
+icon: "lucide:bot"
 availability:
   hosting: { cloud: true, dedicated: true, byoc: true, on-prem: true }
   status: ga
   since: 16
   interfaces: { api: false, cli: true, sdk: false }
+prompt: |
+  Document the MCP server of the unikraft CLI from @https://github.com/unikraft-cloud/cli.
+  Explain how to connect an AI assistant to the hosted server or to the local `unikraft mcp` server.
+  List the tools, the documentation resources, the differences between the two servers, and the fixes for common problems.
 ---
+
+import { Availability } from "../../src/Availability";
+import { PageFooter } from "../../src/PageFooter";
+
+{/* AUTO-GENERATED:AVAILABILITY-START */}
+<Visibility for="humans">
+<Availability spec={{"hosting": {"cloud": true, "dedicated": true, "byoc": true, "on-prem": true}, "status": "ga", "since": {"number": 16, "name": "Praxidike", "href": "/releases/r16-praxidike"}, "interfaces": {"api": false, "cli": true, "sdk": false}}} />
+</Visibility>
+
+<Visibility for="agents">
+
+> **Availability**
+>
+> Available on Unikraft Cloud, dedicated hosts, BYOC and on-prem.
+>
+> Exposed by the CLI. Not exposed by the API and the SDKs yet.
+>
+> Introduced in [Release 16: Praxidike](https://unikraft.com/docs/releases/r16-praxidike).
+>
+> See [Hosting options](https://unikraft.com/docs/platform/hosting-options).
+
+</Visibility>
+{/* AUTO-GENERATED:AVAILABILITY-END */}
 
 The MCP server gives an AI assistant typed tools for Unikraft Cloud.
 An assistant such as Claude Code, Claude Desktop, or Cursor then manages instances, volumes, services, and sandboxes without running CLI commands and parsing their output.
@@ -152,9 +180,11 @@ The resource types are the prefixes of the tool names: `certificate`, `image`, `
 A type matches only its own tools, so `instance` doesn't include the `instance_template` or `sandbox` tools.
 You can combine both flags.
 
-:::tip
+<Tip>
+
 A shorter tool list costs the assistant less context on every turn.
-:::
+
+</Tip>
 
 ### Serve over HTTP
 
@@ -172,12 +202,14 @@ Clients then register the server by its address:
 
 Add `--tls-cert` and `--tls-key` to serve HTTPS.
 
-:::caution
+<Warning>
+
 The local server doesn't authenticate its clients.
 Every client acts with the credentials of your profile.
 The server accepts only loopback addresses unless you pass `--allow-remote`.
 TLS encrypts the traffic but doesn't authenticate anyone, so use `--allow-remote` only behind a proxy that authenticates the clients, or on a private network.
-:::
+
+</Warning>
 
 ## Tools
 
@@ -204,10 +236,10 @@ Metros have only `metro_list`.
 A key is a name or a UUID.
 Prefix it with a metro, as in `fra/my-app`, to target one metro.
 
-The `set`, `add`, and `del` parameters take [field paths](/cli/fields), like the `--set`, `--add`, and `--del` flags of the CLI.
+The `set`, `add`, and `del` parameters take [field paths](./fields.mdx), like the `--set`, `--add`, and `--del` flags of the CLI.
 The create and edit tools take `dry_run`, which returns the resulting change without applying it.
 
-A sandbox is an instance with the [sandbox plugin](/plugins/sandbox) loaded.
+A sandbox is an instance with the [sandbox plugin](../plugins/sandbox.mdx) loaded.
 The sandbox tools work on any running instance that has it.
 
 `profile_use` changes the default profile in the configuration file, so it also applies to the CLI.
@@ -244,4 +276,10 @@ An empty value turns the resources off.
 | `--listen ... binds a non-loopback address and the server has no authentication` | Pass `--allow-remote` only if a proxy authenticates the clients, see [serve over HTTP](#serve-over-http). |
 | `--resources: unknown resource types: ...` | Use the resource types from [limit the tools](#limit-the-tools). |
 
-For all flags, see the [`unikraft mcp`](/cli/unikraft/mcp) reference.
+For all flags, see the [`unikraft mcp`](./unikraft/mcp.mdx) reference.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/cli/mcp.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

@@ -1,7 +1,15 @@
 ---
-title: Kubernetes
-navigation_icon: ship-wheel
+$schema: https://holocron.so/frontmatter.json
+title: "Kubernetes"
+description: "Run Unikraft microVMs as Kubernetes pods with Kraftlet, a virtual kubelet. Install it with Helm, add nodes on demand with Karpenter, and set annotations."
+icon: "lucide:ship-wheel"
+prompt: |
+  Document how Kraftlet, a virtual kubelet, runs Kubernetes pods as microVMs on Unikraft Cloud.
+  Cover the Helm install, the examples, the Karpenter provider, the Kraftlet internals, CNI, annotations, and the Helm chart values.
 ---
+
+import { KarpenterNodeDiagram } from "../../src/DiagramComponents";
+import { PageFooter } from "../../src/PageFooter";
 
 Unikraft Cloud integrates seamlessly with any Kubernetes cluster through a virtual [kubelet](https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/) known as **Kraftlet**.
 This is a lightweight Kubernetes node implementation which connects your cluster to Unikraft Cloud's high-performance compute instead of running real pods locally.
@@ -20,10 +28,10 @@ Kraftlet will manage the Pod lifecycle to make sure the apps are up and running.
 
 ## Getting started
 
-Make sure to log into Unikraft Cloud and pick a [metro](/platform/metros) close to you.
+Make sure to log into Unikraft Cloud and pick a [metro](../platform/metros.mdx) close to you.
 Grab the metro name and your API token from the dashboard and set them as environment variables:
 
-```bash title=""
+```bash
 # Set Unikraft Cloud access token
 export UKC_TOKEN=token
 # Set metro to Frankfurt, DE
@@ -50,7 +58,7 @@ kubectl get pods -n kraftlet
 
 Which should return a single pod running:
 
-```ansi title=""
+```ansi
 [1mNAME[0m         [1mREADY[0m   [1mSTATUS[0m    [1mRESTARTS[0m   [1mAGE[0m
 kraftlet-0   1/1     Running   0          38s
 ```
@@ -63,7 +71,7 @@ kubectl get nodes
 
 Which should, among other nodes, return Kraftlet:
 
-```ansi title=""
+```ansi
 [1mNAME[0m       [1mSTATUS[0m   [1mROLES[0m   [1mAGE[0m   [1mVERSION[0m
 kraftlet   Ready    agent   58s   v0.6.0
 ```
@@ -87,20 +95,24 @@ Kraftlet advertises the following labels on its node, which you can select on:
 
 Anything you add under `node.labels` joins this set.
 
-:::note
+<Note>
+
 With `kraftlet.replication.enabled=true`, each replica registers a node named after its own Pod, such as `kraftlet-0` and `kraftlet-1`.
 Select on `unikraft.com/virtual-kubelet` rather than on `kubernetes.io/hostname` to spread Pods across every replica.
-:::
+
+</Note>
 
 ## Examples
 
 Below are examples of Kubernetes configurations that define Unikraft Cloud apps through Kubernetes concepts.
 You will notice that each workload object defines `tolerations` and `nodeSelector` so Pods get scheduled on the Kraftlet node.
-The examples run the image that the [Nginx guide](/guides/nginx) builds, so replace `<my-org>` with your username or org name.
+The examples run the image that the [Nginx guide](../guides/nginx.mdx) builds, so replace `<my-org>` with your username or org name.
 
-:::warning
+<Warning>
+
 Make sure Kraftlet is up and running before trying out examples below.
-:::
+
+</Warning>
 
 ### Simple app
 
@@ -162,7 +174,7 @@ Once applied, you can check the status of your newly created pods in the Kuberne
 kubectl get pods
 ```
 
-```ansi title=""
+```ansi
 [1mNAME[0m                      [1mREADY[0m   [1mSTATUS[0m    [1mRESTARTS[0m   [1mAGE[0m
 my-app-78c766fb67-k2dgk   1/1     Running   0          104s
 my-app-78c766fb67-mfp77   1/1     Running   0          104s
@@ -206,10 +218,12 @@ unikraft services list
 fra    MFyBmK4Hm5BTcjtMvVTYs2RXn3BzCzSPToyTBvjdVIO  false      6 minutes ago  MFyBmK4Hm5BTcjtMvVTYs2RXn3BzCzSPToyTBvjdVIO-orjlyrac.fra.unikraft.app  443     8080         ["tls", "http"]
 ```
 
-:::tip
+<Tip>
+
 The generated FQDN follows the hashed service name.
 Annotate the Kubernetes Service with `cloud.unikraft.v1.services/domain` to pick a readable hostname instead, as described under [Service annotations](#service-annotations).
-:::
+
+</Tip>
 
 You can now manage your app running in Unikraft Cloud via Kubernetes resources!
 
@@ -220,10 +234,12 @@ The example below deploys a stateful app on Unikraft Cloud that has access to a 
 To support provisioning Unikraft Cloud volumes through Kubernetes, Kraftlet watches [PersistentVolumeClaim](https://kubernetes.io/docs/concepts/storage/persistent-volumes/) (PVC) objects with storage class `ukc-volume`.
 Creating a new PVC object with that storage class triggers Kraftlet to create a Unikraft Cloud volume and a PersistentVolume object that marks the PVC as `Bound`.
 
-:::note
+<Note>
+
 This watcher is off by default.
 Install the chart with `--set kraftlet.enablePvcWatcher=true` to let Kraftlet manage `ukc-volume` claims.
-:::
+
+</Note>
 
 Below is an example PVC with the Unikraft Cloud storage class you can apply to your cluster.
 
@@ -247,7 +263,7 @@ Once applied, you can check the created PVC status:
 kubectl get pvc
 ```
 
-```ansi title=""
+```ansi
 [1mNAME[0m       [1mSTATUS[0m   [1mVOLUME[0m                                    [1mCAPACITY[0m   [1mACCESS MODES[0m   [1mSTORAGECLASS[0m   [1mVOLUMEATTRIBUTESCLASS[0m   [1mAGE[0m
 my-claim   Bound    pv-7ab06383-ac03-4a81-968a-1b0cff03c23a   10Mi       RWO            ukc-volume     <unset>                 4s
 ```
@@ -293,7 +309,7 @@ Every Pod that references the same `ukc-volume` claim mounts the same Unikraft C
 
 ### Running commands with `kubectl exec`
 
-Kraftlet serves `kubectl exec` through the [sandbox plugin](/plugins/sandbox), which runs inside the instance next to your app.
+Kraftlet serves `kubectl exec` through the [sandbox plugin](../plugins/sandbox.mdx), which runs inside the instance next to your app.
 
 Exec needs chart version 0.10.0 or later, and stays off until you give Kraftlet the plugin image.
 Set it by upgrading your existing Kraftlet release:
@@ -386,13 +402,13 @@ Set only one of `tls.signerName` and `tls.secretName`, because Kraftlet doesn't 
 
 ### Egress filtering with a network shield
 
-A [network shield](/features/network-shield) is an egress firewall for sandboxes.
+A [network shield](../features/network-shield.mdx) is an egress firewall for sandboxes.
 It starts closed and only lets out what a policy allows, by host, network, port, or protocol.
 It can also intercept TLS, rate-limit requests, and inject secrets into outgoing headers.
 Kraftlet runs the shield as a sidecar: the container of the Pod that `cloud.unikraft.v1.instances/relay-container` names.
 
 The shield container runs the shield image, with the `netshield` plugin attached through `cloud.unikraft.v1.instances/plugins.<container>`.
-The `CA_CERT` and `CA_KEY` environment variables hold the [certificate authority](/plugins/netshield#certificate-authority) it signs intercepted connections with.
+The `CA_CERT` and `CA_KEY` environment variables hold the [certificate authority](../plugins/netshield.mdx#certificate-authority) it signs intercepted connections with.
 Create a Secret from the `ca.crt` and `ca.key` files of the CA:
 
 ```bash
@@ -451,7 +467,7 @@ Note the following:
 - The Pod-wide `cloud.unikraft.v1.instances/template` annotation skips the shield.
   Give the shield a template of its own with `cloud.unikraft.v1.instances/template.<container>`.
 - Kraftlet deletes the shield with the Pod, after the other instances.
-- Every sandbox behind a shield has to [trust its certificate authority](/plugins/netshield#trust-the-ca-in-a-sandbox), or intercepted connections fail.
+- Every sandbox behind a shield has to [trust its certificate authority](../plugins/netshield.mdx#trust-the-ca-in-a-sandbox), or intercepted connections fail.
 - The official shield image needs two network interfaces.
   Kraftlet gives them to the shield container from version 0.6.0.
 - A shield whose policy fails to apply stays closed, so replace the Pod.
@@ -474,11 +490,13 @@ Note the following:
 ## Autoscaling the cluster
 
 {/* vale off */}
-:::caution[**Limited Access**]
+<Warning title="Limited Access">
+
 The Karpenter provider for Unikraft is a preview feature available as part of enterprise plans.
 The behavior described here reflects the current implementation and may change before general availability.
 To try the preview, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
-:::
+
+</Warning>
 {/* vale on */}
 
 The Helm chart in [Getting started](#getting-started) registers one node per Kraftlet, against capacity that already exists.
@@ -527,7 +545,7 @@ The enterprise documentation covers the configuration in full.
   At the moment, the provider can provision machines on AWS and GCP.
 * Machines launch as on-demand instances, so a NodePool that asks for `karpenter.sh/capacity-type: spot` gets none.
 * A node advertises the platform quotas of its machine rather than the size of the machine underneath.
-  You can cap the total vCPUs, memory, and volume storage a node advertises, and [scale-to-zero](/features/scale-to-zero) lets you overcommit those caps by a wide margin.
+  You can cap the total vCPUs, memory, and volume storage a node advertises, and [scale-to-zero](../features/scale-to-zero.mdx) lets you overcommit those caps by a wide margin.
 * A nodeclass with `spec.box.dns.skip: true` creates no DNS records, and the cluster reaches each machine at its internal AWS or GCP hostname instead.
   Those machines serve a self-signed certificate, so the controller needs `controller.allowInsecure` and Kraftlet needs `KRAFTLET_ALLOW_INSECURE`, and both have to run inside the machines' VPC.
 * Changing a nodeclass replaces the machines made from it rather than reconfiguring them in place.
@@ -544,7 +562,7 @@ Hashing makes the names opaque, so map a resource back to its Kubernetes owner t
 
 ### Tags
 
-Kraftlet [tags](/platform/tagging) every instance and volume it creates with the Kubernetes object it belongs to:
+Kraftlet [tags](../platform/tagging.mdx) every instance and volume it creates with the Kubernetes object it belongs to:
 
 | Tag | Instances | Volumes |
 |---|---|---|
@@ -564,7 +582,7 @@ unikraft volumes list --filter 'tags.*==k8s.io:pvc=my-claim'
 
 ### Ports and handlers
 
-When Kraftlet maps a Kubernetes Service port to a Unikraft Cloud service, it derives the [handler](/platform/services#handlers) from the port number automatically:
+When Kraftlet maps a Kubernetes Service port to a Unikraft Cloud service, it derives the [handler](../platform/services.mdx#handlers) from the port number automatically:
 
 | Port | Handler applied |
 |------|-----------------|
@@ -617,7 +635,7 @@ Kraftlet passes the rest of the container specification through as well:
 | `spec.restartPolicy` | Restart policy: `Always`, `OnFailure` or `Never` |
 
 The `cloud.unikraft.v1.instances/template` annotation changes this mapping.
-Kraftlet then creates the instance from the named [instance template](/platform/instances#instance-templates).
+Kraftlet then creates the instance from the named [instance template](../platform/instances.mdx#instance-templates).
 The template supplies the image, resources, arguments, environment and volumes, and Kraftlet adds only the service, ROMs, plugins, scale-to-zero settings and tags.
 
 ### Environment variables
@@ -629,7 +647,7 @@ It doesn't support `resourceFieldRef`.
 
 ### Files from ConfigMaps, Secrets and images
 
-Kraftlet turns file-shaped volume mounts into [ROMs](/features/roms), one ROM per container, and mount.
+Kraftlet turns file-shaped volume mounts into [ROMs](../features/roms.mdx), one ROM per container, and mount.
 The mount path becomes the ROM mountpoint, and every key becomes a file inside it:
 
 | Pod volume source | ROM content |
@@ -643,10 +661,12 @@ The mount path becomes the ROM mountpoint, and every key becomes a file inside i
 Kraftlet requests service account tokens from the API server through the TokenRequest API, so projected tokens carry the expiry the Pod asks for.
 It honors `optional: true` on ConfigMap and Secret sources and skips whatever it can't find.
 
-:::note
+<Note>
+
 Kraftlet resolves ROM content when it creates the instance.
 Later edits to a ConfigMap or Secret don't reach an instance that already runs, so restart the Pod to pick them up.
-:::
+
+</Note>
 
 ### Volumes
 
@@ -654,11 +674,11 @@ Kraftlet maps the remaining volume types onto Unikraft Cloud storage:
 
 | Pod volume | Unikraft Cloud resource |
 |---|---|
-| Claim with the `ukc-volume` storage class | One [volume](/platform/volumes) per claim, shared by every Pod that mounts it |
+| Claim with the `ukc-volume` storage class | One [volume](../platform/volumes.mdx) per claim, shared by every Pod that mounts it |
 | Claim with any other CSI storage class | One volume per Pod, staged through the CSI driver |
 | `emptyDir` | One volume per Pod and mount, sized from `sizeLimit` and defaulting to 100 MiB |
 | `emptyDir` with `medium: Memory` | Nothing, Kraftlet skips the mount |
-| `hostPath` | One [managed volume](/features/managed-volumes) per Pod and mount |
+| `hostPath` | One [managed volume](../features/managed-volumes.mdx) per Pod and mount |
 
 Kraftlet rounds an `emptyDir` size limit up to whole MiB.
 It deletes the volumes it created for `emptyDir` and `hostPath` mounts together with the Pod, while a `ukc-volume` claim keeps its volume until you delete the claim.
@@ -681,10 +701,12 @@ It then creates a managed volume that points at the staging path.
 It health-checks every registered driver on the `csi.healthCheckInterval` and refuses to stage through a driver that reports unhealthy.
 Setting any `csi` value also makes the chart advertise the `volumes.kubernetes.io/controller-managed-attach-detach` node annotation.
 
-:::note
+<Note>
+
 The platform resolves a managed volume path on the machine that runs the instance.
 This flow expects Kraftlet to stage volumes on that same machine, which holds for on-prem and bring-your-own-cloud installations.
-:::
+
+</Note>
 
 ### Init containers
 
@@ -716,7 +738,7 @@ The same applies to `image` volumes, which also take their `pullPolicy`, so they
 
 ### Pod status
 
-Kraftlet subscribes to the platform's [event stream](/platform/audit-events) and updates a Pod as soon as its instance stops, fails, or errors.
+Kraftlet subscribes to the platform's [event stream](../platform/audit-events.mdx) and updates a Pod as soon as its instance stops, fails, or errors.
 It also keeps refreshing the status of every Pod it manages on the `kraftlet.podStatusUpdateInterval`, which defaults to 15 seconds, to catch changes the stream misses.
 When the stream drops events, it re-syncs every Pod on the node.
 A move into `running` or `standby` triggers no refresh, so scale-to-zero churn doesn't flood the Kubernetes API.
@@ -744,7 +766,7 @@ An instance with exactly one network interface also contributes its private IP a
 
 Kraftlet records what it does on the Pod as events:
 
-```ansi title=""
+```ansi
 [1mLAST SEEN[0m   [1mTYPE[0m     [1mREASON[0m                  [1mOBJECT[0m                        [1mMESSAGE[0m
 12s         Normal   CreateInstanceSuccess   pod/my-app-78c766fb67-k2dgk   started instances
 ```
@@ -757,7 +779,7 @@ The `--tail` and `--limit-bytes` flags move that window, and Kraftlet counts bot
 
 ### Node capacity and conditions
 
-Kraftlet reports the node capacity from your Unikraft Cloud [quotas](/platform/quotas), so the Kubernetes scheduler stops placing Pods once you run out of headroom:
+Kraftlet reports the node capacity from your Unikraft Cloud [quotas](../platform/quotas.mdx), so the Kubernetes scheduler stops placing Pods once you run out of headroom:
 
 | Node resource | Quota |
 |---|---|
@@ -803,7 +825,7 @@ Set `kraftlet.enableFailedPodReclaim=false` to leave them in place instead.
 ### Live migration
 
 Kraftlet can move the instances of a Pod to the Pod that replaces it, instead of creating new instances.
-The platform [migrates](/features/live-migration) the running instances, so they keep their memory.
+The platform [migrates](../features/live-migration.mdx) the running instances, so they keep their memory.
 Turn it on with `kraftlet.enableInstanceMigration=true` on every Kraftlet node, from chart version 0.13.0.
 The token of Kraftlet needs the `migration` permission.
 
@@ -843,53 +865,55 @@ The chart value `kraftlet.maxTerminationGracePeriod`, `60s` by default, limits t
 Kraftlet also cleans up a Pod that finishes on its own.
 Once every container reaches a successful stop and the Pod phase becomes `Succeeded`, Kraftlet deletes its instances and volumes.
 
-:::caution
+<Warning>
+
 Turn off finalizers by setting `KRAFTLET_POD_FINALIZER=""`, but be careful-this risks leaking resources on the Unikraft platform when the Kraftlet node is draining.
-:::
+
+</Warning>
 
 ## Platform features
 
 Kraftlet supports the following Unikraft Cloud platform features on Kraftlet-managed resources:
 
-* [**Instance templates**](/platform/instances#instance-templates)
+* [**Instance templates**](../platform/instances.mdx#instance-templates)
 
   Frequently deployed workloads can go into instance templates.
   Templates pre-warm the snapshot, reducing cold-start latency for every new instance created from the template.
   Point a Pod at one with the `cloud.unikraft.v1.instances/template` annotation.
 
-* [**Scale-to-zero**](/features/scale-to-zero)
+* [**Scale-to-zero**](../features/scale-to-zero.mdx)
 
   Instances that back a service or carry plugins suspend automatically when idle.
   Scale-to-zero runs by default for those instances and you can configure it through Pod annotations.
   Kraftlet turns it off for an instance with neither a service nor a plugin, since nothing would wake it again.
 
-* [**ROMs**](/features/roms)
+* [**ROMs**](../features/roms.mdx)
 
   Kraftlet ships ConfigMaps, Secrets, downward API fields and image volumes to instances as ROMs.
 
-* [**Plugins**](/plugins)
+* [**Plugins**](../plugins.mdx)
 
   A Pod can attach plugins to its instances through a ConfigMap, and Kraftlet annotates the Pod with the endpoint of each running plugin.
 
-* [**Managed volumes**](/features/managed-volumes)
+* [**Managed volumes**](../features/managed-volumes.mdx)
 
   `hostPath` mounts and volumes staged through third-party CSI drivers become managed volumes.
 
-* [**Tagging**](/platform/tagging)
+* [**Tagging**](../platform/tagging.mdx)
 
   Every instance and volume Kraftlet creates carries the identity of its Kubernetes owner.
 
-* [**Custom network configuration**](/features/custom-network-configuration)
+* [**Custom network configuration**](../features/custom-network-configuration.mdx)
 
   Instances can carry addresses and TAP devices that you choose instead of ones from the platform pool.
   Kraftlet drives this through CNI plugins.
 
-* [**Annotations**](/features/annotations)
+* [**Annotations**](../features/annotations.mdx)
 
   Instance metadata that also reaches the guest.
-  Kraftlet writes the [CNI result](/features/annotations#guest-network-configuration-with-cni) that a guest configures its own interfaces from.
+  Kraftlet writes the [CNI result](../features/annotations.mdx#guest-network-configuration-with-cni) that a guest configures its own interfaces from.
 
-* [**Network shield**](/features/network-shield)
+* [**Network shield**](../features/network-shield.mdx)
 
   A sidecar container of the Pod filters its egress traffic.
   See [egress filtering with a network shield](#egress-filtering-with-a-network-shield).
@@ -897,10 +921,12 @@ Kraftlet supports the following Unikraft Cloud platform features on Kraftlet-man
 ## Custom networking with CNI
 
 {/* vale off */}
-:::caution[**Limited Access**]
+<Warning title="Limited Access">
+
 CNI-based networking for Kraftlet is only available in dedicated, BYOC, or on-prem Unikraft Cloud installations.
 To explore such a deal, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
-:::
+
+</Warning>
 {/* vale on */}
 
 The [Container Network Interface](https://www.cni.dev/) (CNI) configures the networking stack of a workload through plugins.
@@ -909,16 +935,16 @@ Kubernetes builds on the same interface, and the kubelet invokes the installed C
 
 Kraftlet takes that role for Pods on its node that opt in with the `cloud.unikraft.v1.instances/cni-enabled` annotation.
 It invokes the CNI plugins of your cluster and passes the resulting interfaces and addresses to Unikraft Cloud.
-The platform then creates the instance with [custom network interfaces](/features/custom-network-configuration) rather than with interfaces from its own address pool.
+The platform then creates the instance with [custom network interfaces](../features/custom-network-configuration.mdx) rather than with interfaces from its own address pool.
 Instances join the same networks as native Pods and follow the same address management as the rest of the cluster.
 
 Kraftlet calls the plugins through `remote-cni`, a companion component that exposes them over gRPC.
 Set its address with `KRAFTLET_CNI_SERVICE` through `kraftlet.env`.
 
 An instance's `network_interfaces` only accept IPv4 addresses.
-Therefore, the Kraftlet hands the rest of a plugin result—IPv6 addresses, in practice—to the guest through the [`unikraft.com/cni` annotation](/features/annotations#guest-network-configuration-with-cni), and the guest configures them on its own interfaces.
+Therefore, the Kraftlet hands the rest of a plugin result—IPv6 addresses, in practice—to the guest through the [`unikraft.com/cni` annotation](../features/annotations.mdx#guest-network-configuration-with-cni), and the guest configures them on its own interfaces.
 Kraftlet does this for the Pod's default network, a secondary network contributes its IPv4 addresses alone.
-You can write the same annotation yourself on an instance you create through the API, for an [interface without an address](/features/custom-network-configuration#interfaces-without-an-address) whose addressing an IPAM system owns.
+You can write the same annotation yourself on an instance you create through the API, for an [interface without an address](../features/custom-network-configuration.mdx#interfaces-without-an-address) whose addressing an IPAM system owns.
 
 A CNI Pod can bring its own resolvers.
 Kraftlet passes the Pod's `spec.dnsConfig`, its nameservers, search domains, and options, to the instance, and falls back to the DNS from the CNI result when the Pod sets none:
@@ -988,11 +1014,11 @@ data:
 
 | Annotation | Type | Default | Description |
 |---|---|---|---|
-| `cloud.unikraft.v1.services/domain` | string | — | Custom [domain](/platform/domains) for the Unikraft Cloud service. |
+| `cloud.unikraft.v1.services/domain` | string | — | Custom [domain](../platform/domains.mdx) for the Unikraft Cloud service. |
 | `cloud.unikraft.v1.services/domain.<container>` | string | — | Per-container domain for a multi-container Pod. |
 
 A bare label such as `my-app` becomes a subdomain of the metro, giving `my-app.fra.unikraft.app`.
-A fully qualified name such as `app.example.com` makes the platform request a [certificate](/platform/certificates) for it.
+A fully qualified name such as `app.example.com` makes the platform request a [certificate](../platform/certificates.mdx) for it.
 For a multi-container Pod, the global annotation applies to every container as `<container>-<domain>`, and the per-container form overrides it.
 
 ### Status annotations
@@ -1048,7 +1074,7 @@ A Kraftlet node is a virtual kubelet in front of a remote platform, so a few kub
 * `kubectl attach` doesn't reach an instance.
   Use [`kubectl exec`](#running-commands-with-kubectl-exec) to run commands inside it instead.
 * `kubectl top pod` returns nothing, since Kraftlet serves no stats summary.
-  Read [instance metrics](/platform/instances#instance-metrics) instead.
+  Read [instance metrics](../platform/instances.mdx#instance-metrics) instead.
 * Liveness and readiness probes never run.
   Startup probes are off by default and support only `httpGet` and `tcpSocket`, see [Startup probes](#startup-probes).
   Kraftlet reports readiness from the instance state.
@@ -1057,3 +1083,9 @@ A Kraftlet node is a virtual kubelet in front of a remote platform, so a few kub
 * A Pod may back at most one Kubernetes Service.
 * `subPath` on a volume mount has no effect.
 * An `emptyDir` with `medium: Memory` gets no backing volume.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/integrations/kubernetes.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

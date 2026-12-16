@@ -1,13 +1,20 @@
 ---
-title: Unikraft Cloud SDKs
-description: Client libraries and extension SDKs for the Unikraft Cloud platform
-navigation_label: Overview
-navigation_icon: code
+$schema: https://holocron.so/frontmatter.json
+title: "Unikraft Cloud SDKs"
+description: "Client libraries and extension SDKs for the Unikraft Cloud platform"
+sidebarTitle: "Overview"
+icon: "lucide:code"
+prompt: |
+  Document an overview of the Unikraft Cloud SDKs.
+  Compare the client libraries and the plugin SDK, explain the two layers, and cover authentication and metros.
 ---
+
+import { FeatureRow, FeatureTable } from "../../src/DiagramComponents";
+import { PageFooter } from "../../src/PageFooter";
 
 {/* vale off */}
 
-Everything the [CLI](/cli/overview) and the [console](https://console.unikraft.cloud) do goes through two APIs: the per-metro [platform API](/api/platform/v1) for instances, volumes, services and certificates, and the global control-plane API for accounts, metro discovery, images and self-hosted nodes.
+Everything the [CLI](../cli/overview.mdx) and the [console](https://console.unikraft.cloud) do goes through two APIs: the per-metro [platform API](/api/platform/v1) for instances, volumes, services and certificates, and the global control-plane API for accounts, metro discovery, images and self-hosted nodes.
 The SDKs on this page put those same APIs in your own programs, so instances, volumes, services and certificates are things your code creates and drives directly.
 
 ## Client libraries
@@ -15,7 +22,7 @@ The SDKs on this page put those same APIs in your own programs, so instances, vo
 <FeatureTable>
   <FeatureRow title="JavaScript SDK" href="/sdks/js">
     `@unikraft/cloud` for Node.js and TypeScript.
-    Fully typed, with chainable handles, multi-metro fan-out, and a [`Sandbox`](/sdks/js/sandboxes) class for running commands and moving files inside an instance.
+    Fully typed, with chainable handles, multi-metro fan-out, and a [`Sandbox`](./js/sandboxes.mdx) class for running commands and moving files inside an instance.
   </FeatureRow>
   <FeatureRow title="Python SDK" href="/sdks/python">
     `unikraft-cloud` for Python 3.10 and newer.
@@ -35,7 +42,7 @@ The SDKs on this page put those same APIs in your own programs, so instances, vo
 
 <FeatureTable>
   <FeatureRow title="Plugin SDK" href="/sdks/plugin">
-    Build a [plugin](/plugins) in Go: the in-instance agent that adds services such as command execution and filesystem access to an instance, without hand-rolling the platform contract.
+    Build a [plugin](../plugins.mdx) in Go: the in-instance agent that adds services such as command execution and filesystem access to an instance, without hand-rolling the platform contract.
   </FeatureRow>
 </FeatureTable>
 
@@ -62,12 +69,18 @@ export UKC_TOKEN=...   # the token
 export UKC_METRO=fra   # optional: pin to one metro
 ```
 
-Left unset, `UKC_METRO` leaves the JavaScript, Python and Ruby clients account-wide: reads ask every [metro](/platform/metros) the account can reach and merge the answers, each result tagged with the metro it came from.
+Left unset, `UKC_METRO` leaves the JavaScript, Python and Ruby clients account-wide: reads ask every [metro](../platform/metros.mdx) the account can reach and merge the answers, each result tagged with the metro it came from.
 The Go client targets one metro per client, and defaults to `fra`.
 
 ## Beyond the SDKs
 
 Nothing here is a prerequisite for the others.
-The [`unikraft` CLI](/cli/overview) covers the same ground from a shell, and the [REST API](/api/platform/v1) is available directly for any language without an SDK.
+The [`unikraft` CLI](../cli/overview.mdx) covers the same ground from a shell, and the [REST API](/api/platform/v1) is available directly for any language without an SDK.
 
 {/* vale on */}
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/sdks/overview.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

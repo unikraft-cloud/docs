@@ -1,8 +1,14 @@
 ---
-title: Ruby SDK
-description: Install the unikraft-cloud gem and use the Unikraft Cloud APIs from Ruby
-navigation_icon: code
+$schema: https://holocron.so/frontmatter.json
+title: "Ruby SDK"
+description: "Install the unikraft-cloud gem and use the Unikraft Cloud APIs from Ruby"
+icon: "lucide:code"
+prompt: |
+  Document the Unikraft Cloud Ruby SDK from @https://github.com/unikraft-cloud/ruby-sdk.
+  Cover installation, configuration, metros, lists, handles, updates, the plumbing layer, errors, and waits.
 ---
+
+import { PageFooter } from "../../src/PageFooter";
 
 `unikraft-cloud` is the official Ruby SDK for [Unikraft Cloud](https://unikraft.com).
 It covers the per-metro [platform API](/api/platform/v1) and the global control plane API.
@@ -101,7 +107,7 @@ end
 
 ## Metros
 
-The platform API has one endpoint for each [metro](/platform/metros).
+The platform API has one endpoint for each [metro](../platform/metros.mdx).
 By default, the client sends each read to all the metros that the account can use, at the same time, and merges the results.
 Each result has a `metro` attribute, which tells the metro of the result.
 
@@ -579,9 +585,15 @@ See [`examples/`](https://github.com/unikraft-cloud/ruby-sdk/tree/HEAD/examples)
 
 ## Learn more
 
-* [JavaScript SDK](/sdks/js): the client library for the same platform API in JavaScript and TypeScript.
-* [Python SDK](/sdks/python): the client library for the same platform API in Python.
-* [Go SDK](/sdks/go): the client library for the same platform API in Go.
-* [Metros](/platform/metros): the regions that the SDK uses.
-* [Instances](/platform/instances): create and manage the instances that the SDK controls.
+* [JavaScript SDK](./js.mdx): the client library for the same platform API in JavaScript and TypeScript.
+* [Python SDK](./python.mdx): the client library for the same platform API in Python.
+* [Go SDK](./go.mdx): the client library for the same platform API in Go.
+* [Metros](../platform/metros.mdx): the regions that the SDK uses.
+* [Instances](../platform/instances.mdx): create and manage the instances that the SDK controls.
 * Unikraft Cloud's [REST API reference](/api/platform/v1), which the plumbing layer mirrors.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/sdks/ruby.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

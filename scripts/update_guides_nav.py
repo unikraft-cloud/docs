@@ -1,26 +1,27 @@
 #!/usr/bin/env python3
 """
-Rewrite the example apps list in zudoku.config.tsx based on the MDX files in pages/guides/.
+Rewrite the example apps list in docs.jsonc from the MDX files in pages/guides/.
 
-It replaces everything between two sentinel comments in zudoku.config.tsx:
+It replaces everything between two sentinel comments in docs.jsonc:
 
     // AUTO-GENERATED:GUIDES-START
     ...
     // AUTO-GENERATED:GUIDES-END
 
-For each MDX file (except overview.mdx) the title is read from the YAML front-matter.
-Entries are sorted alphabetically by title.
+For each MDX file (except overview.mdx) the script reads the title from the
+YAML front-matter. The entries are in alphabetical order of title.
 
-Usage: update_zudoku_guides.py GUIDES_DIR ZUDOKU_CONFIG
+Usage: update_guides_nav.py GUIDES_DIR DOCS_JSONC
 """
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
 
 
-FRONT_MATTER_TITLE = re.compile(r'^title:\s*["\']?(.+?)["\']?\s*$', re.MULTILINE)
+FRONT_MATTER_TITLE = re.compile(r'^title:\s*(.+?)\s*$', re.MULTILINE)
 
 SENTINEL_PATTERN = re.compile(
     r'([ \t]*)// AUTO-GENERATED:GUIDES-START\n'
@@ -31,12 +32,15 @@ SENTINEL_PATTERN = re.compile(
 
 
 def extract_title(mdx_path: Path) -> str:
-    text = mdx_path.read_text(encoding="utf-8")
-    m = FRONT_MATTER_TITLE.search(text)
-    if m:
-        return m.group(1).strip()
-    # Fall back to the stem if no front-matter title is found
-    return mdx_path.stem
+    m = FRONT_MATTER_TITLE.search(mdx_path.read_text(encoding="utf-8"))
+    if not m:
+        return mdx_path.stem
+    value = m.group(1)
+    # Titles are double-quoted JSON-style strings, so json.loads also
+    # resolves escapes such as \".
+    if value.startswith('"'):
+        return json.loads(value)
+    return value.strip("'")
 
 
 def build_items_block(guides_dir: Path, indent: str) -> str:
@@ -45,12 +49,11 @@ def build_items_block(guides_dir: Path, indent: str) -> str:
     for mdx in guides_dir.glob("*.mdx"):
         if mdx.stem == "overview":
             continue
-        title = extract_title(mdx)
-        entries.append((title, mdx.stem))
+        entries.append((extract_title(mdx), mdx.stem))
 
     entries.sort(key=lambda t: t[0].casefold())
 
-    lines = [f'{indent}"/guides/{slug}", // {title}' for title, slug in entries]
+    lines = [f'{indent}{json.dumps(f"guides/{slug}")}, // {title}' for title, slug in entries]
     return "\n".join(lines)
 
 
@@ -84,7 +87,7 @@ def update_config(guides_dir: Path, config_path: Path) -> None:
 
 def main() -> None:
     if len(sys.argv) != 3:
-        print(f"Usage: {sys.argv[0]} GUIDES_DIR ZUDOKU_CONFIG", file=sys.stderr)
+        print(f"Usage: {sys.argv[0]} GUIDES_DIR DOCS_JSONC", file=sys.stderr)
         sys.exit(1)
 
     guides_dir = Path(sys.argv[1])

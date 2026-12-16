@@ -1,0 +1,160 @@
+diff --git a/src/app-factory.tsx b/src/app-factory.tsx
+index b0be6dc2030ee9061fe19813f6e16c98630b5907..0d8d582d037e9f823de257fdf16cf924db4e8b0e 100644
+--- a/src/app-factory.tsx
++++ b/src/app-factory.tsx
+@@ -340,7 +340,7 @@ function renderMdxPage({
+   const pageTwitterCard = pageSeoMeta['twitter:card'] ?? 'summary_large_image'
+   const pageHref = loaderData.currentPageHref || '/'
+   const pageOgType = pageSeoMeta['og:type'] ?? (pageHref === '/' ? 'website' : 'article')
+-  const pageOgUrl = pageSeoMeta['og:url'] ?? new URL(pageHref, requestUrl.origin).toString()
++  const pageOgUrl = pageSeoMeta['og:url'] ?? new URL(withBasePath(pageHref), requestUrl.origin).toString()
+ 
+   const mdast = preParsedMdast
+ 
+@@ -380,6 +380,7 @@ function renderMdxPage({
+           <Head.Meta property='og:image' content={pageOgImage} />
+           <Head.Meta property='og:type' content={pageOgType} />
+           <Head.Meta property='og:url' content={pageOgUrl} />
++          <Head.Link rel='canonical' href={pageOgUrl} />
+           <Head.Meta name='twitter:image' content={pageTwitterImage} />
+           <Head.Meta name='twitter:card' content={pageTwitterCard} />
+         </Head>
+@@ -532,6 +533,7 @@ function renderMdxPage({
+         <Head.Meta property='og:image' content={pageOgImage} />
+         <Head.Meta property='og:type' content={pageOgType} />
+         <Head.Meta property='og:url' content={pageOgUrl} />
++        <Head.Link rel='canonical' href={pageOgUrl} />
+         <Head.Meta name='twitter:image' content={pageTwitterImage} />
+         <Head.Meta name='twitter:card' content={pageTwitterCard} />
+         {Object.entries(pageSeoMeta)
+diff --git a/src/components/markdown/code-block.tsx b/src/components/markdown/code-block.tsx
+index 1774d3b033ef21cf2b23fb7806a5e40af752b4dd..43526b3942ac5f3c861e25e117c98e8c86fcce9c 100644
+--- a/src/components/markdown/code-block.tsx
++++ b/src/components/markdown/code-block.tsx
+@@ -93,14 +93,14 @@ export function CodeBlock({
+   const showLineNumbers = !wrap && (showLineNumbersProp ?? lines.length <= AUTO_LINE_NUMBERS_MAX_LINES)
+   const [copied, setCopied] = useState(false)
+   const handleCopy = useCallback(() => {
+-    void navigator.clipboard.writeText(children).then(
++    void navigator.clipboard.writeText(lang === 'ansi' ? children.replace(/\x1b\[[0-9;]*m/g, '') : children).then(
+       () => {
+         setCopied(true)
+         setTimeout(() => setCopied(false), 1500)
+       },
+       () => { /* clipboard write failed (insecure context, denied permission) */ },
+     )
+-  }, [children])
++  }, [children, lang])
+   const highlightLines = useMemo(
+     () => highlight ? parseHighlightLines(highlight, lines.length) : undefined,
+     [highlight, lines.length],
+diff --git a/src/lib/highlight-code.tsx b/src/lib/highlight-code.tsx
+index 97e15e0936fe4a9788c74333a322e0bb1fbf5fa4..5e43c2e85450d3603f6fc47559a122e00de40102 100644
+--- a/src/lib/highlight-code.tsx
++++ b/src/lib/highlight-code.tsx
+@@ -376,6 +376,7 @@ function ensureLang(id: string): boolean {
+ /** Highlight code on the server. Unknown langs return undefined. */
+ export function highlightCode(code: string, lang?: string): string | undefined {
+   const id = lang?.trim().toLowerCase()
++  if (id === 'ansi') return ansiToHtml(code)
+   if (!id || !ensureLang(id)) return undefined
+   if (refractor.registered('bash')) installRicherBashGrammar()
+   return toHtml(refractor.highlight(code, id))
+@@ -385,3 +386,82 @@ export function HighlightedCodeBlock(props: ComponentProps<typeof CodeBlock>) {
+   const highlightedHtml = highlightCode(props.children, props.lang)
+   return <CodeBlock {...props} highlightedHtml={highlightedHtml} />
+ }
++
++// Terminal output keeps its SGR escape sequences in an `ansi` fence. The 16
++// base colors read on both the light and the dark code background, and each
++// one is a CSS variable (--ansi-red and so on) that a site can override.
++const ANSI_BASE_COLORS: Array<[string, string]> = [
++  ['black', 'currentColor'], ['red', '#e5484d'], ['green', '#30a46c'], ['yellow', '#c99a2e'],
++  ['blue', '#3b82f6'], ['magenta', '#a855f7'], ['cyan', '#0891b2'], ['white', 'currentColor'],
++  ['bright-black', '#8b949e'], ['bright-red', '#f85149'], ['bright-green', '#3fb950'], ['bright-yellow', '#d29922'],
++  ['bright-blue', '#58a6ff'], ['bright-magenta', '#bc8cff'], ['bright-cyan', '#39c5cf'], ['bright-white', 'currentColor'],
++]
++
++function ansiPaletteColor(index: number): string {
++  if (index < 16) {
++    const [name, fallback] = ANSI_BASE_COLORS[index]!
++    return `var(--ansi-${name}, ${fallback})`
++  }
++  if (index < 232) {
++    const steps = [0, 95, 135, 175, 215, 255]
++    const n = index - 16
++    return `rgb(${steps[Math.floor(n / 36)]}, ${steps[Math.floor(n / 6) % 6]}, ${steps[n % 6]})`
++  }
++  const gray = 8 + (index - 232) * 10
++  return `rgb(${gray}, ${gray}, ${gray})`
++}
++
++function escapeHtml(text: string): string {
++  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
++}
++
++type AnsiState = { fg?: string; bg?: string; bold?: boolean; dim?: boolean; italic?: boolean; underline?: boolean }
++
++/** Render text with ANSI SGR escape sequences as HTML spans. */
++export function ansiToHtml(code: string): string {
++  let state: AnsiState = {}
++  let html = ''
++  let last = 0
++  const flush = (text: string) => {
++    if (!text) return
++    const styles: string[] = []
++    if (state.fg) styles.push(`color:${state.fg}`)
++    if (state.bg) styles.push(`background-color:${state.bg}`)
++    if (state.bold) styles.push('font-weight:bold')
++    if (state.dim) styles.push('opacity:0.7')
++    if (state.italic) styles.push('font-style:italic')
++    if (state.underline) styles.push('text-decoration:underline')
++    html += styles.length ? `<span style="${styles.join(';')}">${escapeHtml(text)}</span>` : escapeHtml(text)
++  }
++  for (const match of code.matchAll(/\x1b\[([0-9;]*)m/g)) {
++    flush(code.slice(last, match.index))
++    last = match.index + match[0].length
++    const params = match[1] === '' ? [0] : match[1]!.split(';').map(Number)
++    for (let i = 0; i < params.length; i++) {
++      const p = params[i]!
++      if (p === 0) state = {}
++      else if (p === 1) state.bold = true
++      else if (p === 2) state.dim = true
++      else if (p === 3) state.italic = true
++      else if (p === 4) state.underline = true
++      else if (p === 22) state.bold = state.dim = false
++      else if (p === 23) state.italic = false
++      else if (p === 24) state.underline = false
++      else if (p >= 30 && p <= 37) state.fg = ansiPaletteColor(p - 30)
++      else if (p >= 90 && p <= 97) state.fg = ansiPaletteColor(p - 90 + 8)
++      else if (p >= 40 && p <= 47) state.bg = ansiPaletteColor(p - 40)
++      else if (p >= 100 && p <= 107) state.bg = ansiPaletteColor(p - 100 + 8)
++      else if (p === 39) delete state.fg
++      else if (p === 49) delete state.bg
++      else if ((p === 38 || p === 48) && params[i + 1] === 5) {
++        state[p === 38 ? 'fg' : 'bg'] = ansiPaletteColor(params[i + 2] ?? 0)
++        i += 2
++      } else if ((p === 38 || p === 48) && params[i + 1] === 2) {
++        state[p === 38 ? 'fg' : 'bg'] = `rgb(${params[i + 2] ?? 0}, ${params[i + 3] ?? 0}, ${params[i + 4] ?? 0})`
++        i += 4
++      }
++    }
++  }
++  flush(code.slice(last))
++  return html
++}
+diff --git a/src/lib/sidebar-widths.ts b/src/lib/sidebar-widths.ts
+index 7cba21869f34b9896e4bb114ccf8b6f6b1297a10..2d5f97f69050779291ac6b6fad4754d1fd841f4e 100644
+--- a/src/lib/sidebar-widths.ts
++++ b/src/lib/sidebar-widths.ts
+@@ -160,8 +160,8 @@ export function buildGridTokenStyle({
+   const shellMaxWidth = compact ? maxW - DEFAULT_SIDEBAR_WIDTH - gap : maxW
+   const compactRail = rightAside ? 'var(--grid-sidebar-width)' : 'var(--grid-nav-width)'
+   const contentWidth = compact
+-    ? `minmax(0, min(720px, calc(var(--grid-max-width) - ${compactRail} - var(--grid-gap))))`
+-    : 'minmax(0, min(720px, calc(var(--grid-max-width) - var(--grid-nav-width) - var(--grid-sidebar-width) - 2 * var(--grid-gap))))'
++    ? `minmax(0, min(var(--grid-content-max-width, 720px), calc(var(--grid-max-width) - ${compactRail} - var(--grid-gap))))`
++    : 'minmax(0, min(var(--grid-content-max-width, 720px), calc(var(--grid-max-width) - var(--grid-nav-width) - var(--grid-sidebar-width) - 2 * var(--grid-gap))))'
+ 
+   return {
+     '--grid-nav-width': `${nav}px`,

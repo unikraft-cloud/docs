@@ -1,30 +1,58 @@
 ---
-title: Autokill
-navigation_icon: timer-off
+$schema: https://holocron.so/frontmatter.json
+title: "Autokill"
+description: "Use autokill to delete instances, instance templates, service groups, and checkpoints automatically after a configured time or a request limit."
+icon: "lucide:timer-off"
 availability:
   hosting: { cloud: true, dedicated: true, byoc: true, on-prem: true }
   plan: all
   status: ga
   interfaces: { api: true, cli: true, sdk: true }
+prompt: |
+  Document how autokill deletes instances, instance templates, service groups, and checkpoints when a configured condition occurs.
+  Cover the --autokill flag, the delete lock exception, changes to autokill, and the list filters.
 ---
+
+import { Availability } from "../../src/Availability";
+import { PageFooter } from "../../src/PageFooter";
+
+{/* AUTO-GENERATED:AVAILABILITY-START */}
+<Visibility for="humans">
+<Availability spec={{"hosting": {"cloud": true, "dedicated": true, "byoc": true, "on-prem": true}, "plan": "all", "status": "ga", "interfaces": {"api": true, "cli": true, "sdk": true}}} />
+</Visibility>
+
+<Visibility for="agents">
+
+> **Availability**
+>
+> Available on Unikraft Cloud, dedicated hosts, BYOC and on-prem.
+>
+> Exposed by the API, the CLI and the SDKs.
+>
+> See [Hosting options](https://unikraft.com/docs/platform/hosting-options).
+
+</Visibility>
+{/* AUTO-GENERATED:AVAILABILITY-END */}
 
 Autokill automatically deletes instances, service groups, templates, and checkpoints when a configured condition triggers.
 It stops workloads from piling up after they finish and are no longer needed.
 
 You can configure autokill on:
-- [**Instances**](/platform/instances): killed after a time, or after reaching a request limit.
-- [**Instance templates**](/platform/instances#instance-templates): killed if nobody clones them within a specified time.
-- [**Service groups**](/platform/services): killed after the group has been empty for a specified time.
-- [**Checkpoints**](/features/checkpoints): killed if nobody restores them within a specified time.
+- [**Instances**](../platform/instances.mdx): killed after a time, or after reaching a request limit.
+- [**Instance templates**](../platform/instances.mdx#instance-templates): killed if nobody clones them within a specified time.
+- [**Service groups**](../platform/services.mdx): killed after the group has been empty for a specified time.
+- [**Checkpoints**](./checkpoints.mdx): killed if nobody restores them within a specified time.
 
 Set autokill with the `--autokill` flag on the `create` and `edit` commands of each resource.
 
 ## Instance autokill
 
-:::caution
-Autokill skips any instance that has a [delete lock](/platform/delete-locks) set.
+<Warning>
+
+Autokill skips any instance that has a [delete lock](../platform/delete-locks.mdx) set.
 The autokill timer doesn't fire while a delete lock is active.
-:::
+
+</Warning>
 
 ### Kill after stopped duration
 
@@ -46,7 +74,7 @@ unikraft instance create --metro fra \
   --autokill num-requests=1000 ...
 ```
 
-Each request through the platform proxy counts, including requests to the [plugin endpoint](/plugins) of the instance and to the [services that its plugins publish](/plugins#plugin-services).
+Each request through the platform proxy counts, including requests to the [plugin endpoint](../plugins.mdx) of the instance and to the [services that its plugins publish](../plugins.mdx#plugin-services).
 On a service without the `http` handler, each connection counts instead.
 Traffic between instances on their private addresses doesn't go through the proxy, so it doesn't count.
 
@@ -72,9 +100,11 @@ This example kills the service group 5 minutes after its last instance leaves.
 
 ## Instance template autokill
 
-:::info
+<Info>
+
 When you clone an instance from a template, the new instance inherits the autokill configuration.
-:::
+
+</Info>
 
 Automatically kill an instance template if nobody clones it within a given time:
 
@@ -87,7 +117,7 @@ This example converts the existing instance `my-instance` into a template, in th
 
 ## Checkpoint autokill
 
-Automatically kill a [checkpoint](/features/checkpoints) if nobody restores it within a given time:
+Automatically kill a [checkpoint](./checkpoints.mdx) if nobody restores it within a given time:
 
 ```bash
 unikraft instance checkpoint create my-instance \
@@ -117,4 +147,10 @@ unikraft instance list --filter 'autokill.time>0s' --sort autokill.time
 
 ## Learn more
 
-* Unikraft Cloud's [REST API reference](/api/platform/v1), in particular the sections on [instances](/api/platform/v1/instances) and [services](/api/platform/v1/servicegroups).
+* Unikraft Cloud's [REST API reference](/api/platform/v1), in particular the sections on [instances](/api/platform/v1/instances) and [services](/api/platform/v1/services).
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/features/autokill.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

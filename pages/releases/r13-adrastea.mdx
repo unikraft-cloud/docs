@@ -1,13 +1,23 @@
 ---
+$schema: https://holocron.so/frontmatter.json
 title: "Release 13: Adrastea"
-description: Unikraft Cloud Release 13 (Adrastea) release notes.
+description: "Unikraft Cloud Release 13 (Adrastea) release notes."
 date: "2026-09-02"
+prompt: |
+  Write the release notes for Unikraft Cloud Release 13 (Adrastea).
+  Cover ARM64 support, kernel-less images, scheduled checkpoints, nested virtualization, custom MAC addresses, CNI guest network configuration, and the autoscale pressure signal.
+  Cover the CLI and dashboard changes, the Karpenter provider, the Go plugin SDK, and the sandbox plugin.
 ---
+
+import { PageFooter } from "../../src/PageFooter";
+
 **Released:** 2026-09-02
 
-:::note
+<Note>
+
 Read the [Release 13: Adrastea announcement](https://unikraft.com/blog/adrastea-13-release) on the Unikraft blog.
-:::
+
+</Note>
 
 ---
 
@@ -27,7 +37,7 @@ Packages ship for `arm64` alongside `amd64` on every supported distribution.
 That covers Debian 11, 12, and 13, plus Ubuntu 24.04 and 26.04.
 MicroVMs, full VMs, the API, and all tooling behave the same as on x86-64.
 
-See [image architectures](/platform/images#architectures) for how architectures apply to images.
+See [image architectures](../platform/images.mdx#architectures) for how architectures apply to images.
 
 **Breaking changes:** None.
 Nothing changes for existing x86-64 deployments.
@@ -57,7 +67,7 @@ The next instance to start uses the new one, and running instances keep the kern
 An instance that resumes from a snapshot always boots the exact kernel the snapshot captured, including across clone, branch, and template start.
 The guest kernel ships as its own package, so a node moves to a new guest kernel independently of the images that run on it.
 
-See [platform kernel](/platform/images#platform-kernel).
+See [platform kernel](../platform/images.mdx#platform-kernel).
 
 **Breaking changes:** None.
 Images that carry a kernel behave exactly as before.
@@ -72,7 +82,7 @@ Images also get considerably smaller, which shortens pulls and cold starts.
 
 ### Scheduled checkpoints
 
-[Scheduled operations](/features/cron-jobs) gained a `checkpoint` action, so an instance checkpoints itself on a schedule with nothing driving it from the outside:
+[Scheduled operations](../features/cron-jobs.mdx) gained a `checkpoint` action, so an instance checkpoints itself on a schedule with nothing driving it from the outside:
 
 ```json
 {
@@ -83,7 +93,7 @@ Images also get considerably smaller, which shortens pulls and cold starts.
 ```
 
 Each occurrence creates a checkpoint exactly as `POST /v1/instances/<UUID>/checkpoints` does, named after the instance with a random suffix.
-See [scheduled checkpoints](/features/cron-jobs#scheduled-checkpoints).
+See [scheduled checkpoints](../features/cron-jobs.mdx#scheduled-checkpoints).
 
 **Breaking changes:** None.
 `checkpoint` adds to the existing `start`, `stop`, `delete`, and `exec` actions.
@@ -112,7 +122,7 @@ Instances without the flag continue to see virtualization extensions masked off,
 The instance status reports the active flags in its `features` array.
 Snapshotting a nested-virt instance and resuming it works.
 
-See [nested virtualization](/platform/instances#nested-virtualization).
+See [nested virtualization](../platform/instances.mdx#nested-virtualization).
 
 **Breaking changes:** None.
 The flag is opt-in and defaults to off.
@@ -150,7 +160,7 @@ An interface with no address reports no `private_ip`, and takes no part in DNS r
 MAC addresses must be unicast and must fall outside the platform's own address pool.
 Custom IPv4 networks are no longer limited to `/30` or smaller.
 
-See [custom network configuration](/features/custom-network-configuration).
+See [custom network configuration](../features/custom-network-configuration.mdx).
 
 **Breaking changes:** None.
 Combinations the platform accepted before keep working.
@@ -181,7 +191,7 @@ The document is a standard CNI Result (`types/100`).
 The guest matches addresses to interfaces by MAC address.
 Updating the annotation on a running instance reconciles against the current configuration, so an address change needs no restart.
 
-See [guest network configuration with CNI](/features/annotations#guest-network-configuration-with-cni).
+See [guest network configuration with CNI](../features/annotations.mdx#guest-network-configuration-with-cni).
 
 **Breaking changes:** None.
 Nothing changes for instances without the annotation.
@@ -212,7 +222,7 @@ The event log gained a `vm.annotate` event, which fires whenever an instance's a
 }
 ```
 
-See [annotation events](/features/annotations#annotation-events).
+See [annotation events](../features/annotations.mdx#annotation-events).
 
 **Breaking changes:** `POST /v1/instances` and `PATCH /v1/instances` now reject annotation values containing ASCII control characters (`0x00` to `0x1f`, or `0x7f`, including tab, newline, and carriage return) with `400 Bad Request`.
 This breaks clients that stored binary or multi-line values.
@@ -228,7 +238,7 @@ It also maps instance UUIDs to annotations during log processing.
 
 ### Autoscale pressure signal
 
-An [autoscale](/features/autoscale) group takes a high watermark, and the proxy reports a crossing back to the client on the response:
+An [autoscale](../features/autoscale.mdx) group takes a high watermark, and the proxy reports a crossing back to the client on the response:
 
 ```json
 {
@@ -251,7 +261,7 @@ Autoscale-Info: high-watermark-crossed=?1, n-total=41, n-max=50
 The header is off by default.
 The proxy configuration enables it, and optionally renames it, through `UKP_PROXY_AUTOSCALE_INFO_HEADER` and `UKP_PROXY_AUTOSCALE_INFO_HEADER_NAME`.
 
-See [high watermark](/features/autoscale#high-watermark).
+See [high watermark](../features/autoscale.mdx#high-watermark).
 
 **Breaking changes:** None.
 `high_watermark` defaults to off, and the header is opt-in.
@@ -267,7 +277,7 @@ A client steers new work elsewhere without polling a separate metrics endpoint, 
 
 ### Configurable plugin authorization
 
-Instance [plugins](/plugins) choose the rule that admits a request.
+Instance [plugins](../plugins.mdx) choose the rule that admits a request.
 A plugin description takes an optional `authorization` object:
 
 ```json
@@ -286,7 +296,7 @@ With `"type": "bearer"`, the plugin's own token authorizes the request.
 Without the object the previous behavior applies: the supplied token must belong to a platform user with access to the instance.
 The instance status reports a non-default authorization `type`, and never reports the token back.
 
-See [plugin authorization](/plugins#authorization).
+See [plugin authorization](../plugins.mdx#authorization).
 
 **Breaking changes:** None.
 A plugin without an `authorization` object behaves exactly as before.
@@ -364,7 +374,7 @@ targets:
   - kraftcloud/x86_64
 ```
 
-See [image architectures](/platform/images#architectures).
+See [image architectures](../platform/images.mdx#architectures).
 
 **Breaking changes:** Building a ROM without `targets:` or `--arch` now fails rather than defaulting to a single architecture.
 The old default assumed that ROMs were platform-independent, which they aren't, so the explicit form is both more correct and simpler to follow.
@@ -378,7 +388,7 @@ Naming targets explicitly means one Kraftfile builds for both, and nobody discov
 
 #### Branching and checkpointing
 
-[Branching](/features/branching) and [checkpointing](/features/checkpoints) have been available on the platform for a while, and the CLI now drives both.
+[Branching](../features/branching.mdx) and [checkpointing](../features/checkpoints.mdx) have been available on the platform for a while, and the CLI now drives both.
 You create an instance from one of four sources rather than only from an image: `--image`, `--template`, `--branch`, or `--checkpoint`:
 
 ```sh
@@ -407,7 +417,7 @@ unikraft instance create --type full --gpus 1 --image my-app:latest
 ```
 
 Listings and inspect output show the GPUs an instance holds as `gpus.*.uuid` and `gpus.*.model`, alongside a `resources.gpus` count, so they filter and sort like every other field.
-See [GPUs](/platform/instances#gpus).
+See [GPUs](../platform/instances.mdx#gpus).
 
 **Breaking changes:** None.
 
@@ -438,7 +448,7 @@ unikraft instance tunnel 8080:my-instance1:8080/tcp 8443:my-instance2:8080/tcp
 Targets take the form `[LOCAL_PORT:]<INSTANCE>:DEST_PORT[/TYPE]`.
 The command creates the tunnel proxy instance for you and deletes it again when it exits, so nothing stays running behind you.
 `port-forward` works as an alias for anyone arriving from `kubectl`.
-See [`unikraft instance tunnel`](/cli/unikraft/instances/tunnel).
+See [`unikraft instance tunnel`](../cli/unikraft/instances/tunnel.mdx).
 
 **Breaking changes:** None.
 The command comes across from `kraft cloud`.
@@ -466,7 +476,7 @@ unikraft instance list --filter "timestamps.created<7d"
 ```
 
 Sizes, memory, vCPUs, quotas, and limits all work with all four operators, and the comparison follows the field's own type rather than string ordering.
-See [filtering](/cli/fields#filtering) and the [filter expression reference](/cli/fields#filter-expression-reference).
+See [filtering](../cli/fields.mdx#filtering) and the [filter expression reference](../cli/fields.mdx#filter-expression-reference).
 
 **Breaking changes:** None.
 `=` behaves as it always did.
@@ -496,7 +506,7 @@ The listing used to report only the size the volume started with, and finding ou
 
 #### Nested JSON for the `unikraft api` command
 
-[`unikraft api`](/cli/unikraft/api) is the escape hatch for anything the CLI doesn't model yet, but its `-d` flag used to take a complete JSON body, which meant hand-writing and quoting JSON on the command line.
+[`unikraft api`](../cli/unikraft/api.mdx) is the escape hatch for anything the CLI doesn't model yet, but its `-d` flag used to take a complete JSON body, which meant hand-writing and quoting JSON on the command line.
 It now also accepts nested-JSON syntax:
 
 ```sh
@@ -561,8 +571,8 @@ You stop trusting that sorting a column does what it did on the last page.
 
 ### Karpenter provider
 
-[Kraftlet](/integrations/kubernetes) lets a Kubernetes cluster schedule pods onto Unikraft, but the cluster still had to hold the nodes to schedule them onto.
-The new [Karpenter provider](/integrations/kubernetes#autoscaling-the-cluster) closes that loop.
+[Kraftlet](../integrations/kubernetes.mdx) lets a Kubernetes cluster schedule pods onto Unikraft, but the cluster still had to hold the nodes to schedule them onto.
+The new [Karpenter provider](../integrations/kubernetes.mdx#autoscaling-the-cluster) closes that loop.
 When a pod finds no room, the provider provisions a node, installs Kraftlet onto it, and joins it to the cluster.
 It removes the node again once the capacity is no longer needed.
 
@@ -585,7 +595,7 @@ This makes Unikraft capacity elastic from inside Kubernetes, driven by the autos
 
 ### Plugin SDK for Go
 
-The [Go plugin SDK](/sdks/plugin) wraps the instance plugin system.
+The [Go plugin SDK](../sdks/plugin.mdx) wraps the instance plugin system.
 A plugin is a sidecar HTTP server that the platform loads next to your main app, from its own ROM image, and reaches over a per-instance, authenticated endpoint.
 
 Writing a plugin by hand means re-implementing the same boilerplate every time.
@@ -648,7 +658,7 @@ Handing that to an SDK reduces a plugin to the twenty lines that are specific to
 
 ### Sandbox plugin
 
-Sandboxes now ship as a ready-made [plugin](/plugins/sandbox), alongside the [JavaScript SDK](/sdks/js).
+Sandboxes now ship as a ready-made [plugin](../plugins/sandbox.mdx), alongside the [JavaScript SDK](../sdks/js.mdx).
 
 **Breaking changes:** None.
 This is a new component.
@@ -659,4 +669,10 @@ This is a new component.
 
 ---
 
-[Back to all releases](/releases)
+[Back to all releases](./index.mdx)
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/releases/r13-adrastea.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

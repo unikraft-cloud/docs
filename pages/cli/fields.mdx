@@ -1,8 +1,15 @@
 ---
-title: Fields
-description: Display, sort, filter, and edit resource fields in the unikraft CLI
-navigation_icon: table
+$schema: https://holocron.so/frontmatter.json
+title: "Fields"
+description: "Display, sort, filter, and edit resource fields in the unikraft CLI"
+icon: "lucide:table"
+prompt: |
+  Document the resource fields of the unikraft CLI from @https://github.com/unikraft-cloud/cli.
+  Explain how to show, sort, limit, and filter fields, and how to edit them with `--set`, `--add`, `--del`, and a dry run.
+  Add a reference for the filter expression grammar, with the operators and examples.
 ---
+
+import { PageFooter } from "../../src/PageFooter";
 
 Every resource in the `unikraft` CLI (instances, images, services, volumes, and more) has a set of **fields**.
 Fields are the named pieces of data the platform stores about a resource, such as its `name`, `state`, `image`, or memory `resources`.
@@ -539,3 +546,9 @@ unikraft instances list --filter 'resources.vcpus>2'
 # Instances created in the last 7 days
 unikraft instances list --filter 'timestamps.created<7d'
 ```
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/cli/fields.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

@@ -1,7 +1,14 @@
 ---
-title: Python SDK
-navigation_icon: code
+$schema: https://holocron.so/frontmatter.json
+title: "Python SDK"
+description: "Install the async Unikraft Cloud Python SDK, and manage instances, volumes, and services across metros with chainable handles or the plumbing layer."
+icon: "lucide:code"
+prompt: |
+  Document the async Unikraft Cloud Python SDK from @https://github.com/unikraft-cloud/python-sdk.
+  Cover installation, authentication, metros, references, handles, updates, remote builds, errors, and the plumbing layer.
 ---
+
+import { PageFooter } from "../../src/PageFooter";
 
 {/* vale off */}
 {/* The prose below comes from the SDK README verbatim. */}
@@ -100,7 +107,7 @@ for endpoint in await ukc.available_metros():
 ```
 
 Naming metros is also how you skip metro discovery, which is otherwise one extra request per client.
-The [metros page](/platform/metros) lists the regions themselves.
+The [metros page](../platform/metros.mdx) lists the regions themselves.
 
 ## References
 
@@ -174,7 +181,7 @@ logs = await (
 )
 ```
 
-The `<my-org>/nginx:latest` image is the one that the [Nginx guide](/guides/nginx) builds.
+The `<my-org>/nginx:latest` image is the one that the [Nginx guide](../guides/nginx.mdx) builds.
 
 Nothing is sent until a handle is awaited or an operation is chained onto it.
 With one metro in scope, `get(name=...).suspend()` is a single request; when the scope spans metros, the instance is located first so the operation reaches the metro that holds it.
@@ -227,10 +234,12 @@ for quota in await ukc.users.quotas():
 
 ## Remote builds
 
-:::caution[**Limited Access**]
+<Warning title="Limited Access">
+
 Remote builds are only available in dedicated, BYOC, or on-prem Unikraft Cloud installations.
 To explore such a deal, send an email to [support@unikraft.com](mailto:support@unikraft.com).
-:::
+
+</Warning>
 
 `ukc.builds` creates and follows builds on the remote build service.
 The service is global, so `builds` hangs off `ukc` only, and not off a metro scope.
@@ -352,9 +361,15 @@ See [`examples/`](https://github.com/unikraft-cloud/python-sdk/tree/HEAD/example
 
 ## Learn more
 
-* [JavaScript SDK](/sdks/js): the client library for the same platform API in JavaScript and TypeScript.
-* [Ruby SDK](/sdks/ruby): the client library for the same platform API in Ruby.
-* [Go SDK](/sdks/go): the client library for the same platform API in Go.
-* [Metros](/platform/metros): the regions that the SDK fans out across.
-* [Instances](/platform/instances): create and manage the instances that the SDK drives.
+* [JavaScript SDK](./js.mdx): the client library for the same platform API in JavaScript and TypeScript.
+* [Ruby SDK](./ruby.mdx): the client library for the same platform API in Ruby.
+* [Go SDK](./go.mdx): the client library for the same platform API in Go.
+* [Metros](../platform/metros.mdx): the regions that the SDK fans out across.
+* [Instances](../platform/instances.mdx): create and manage the instances that the SDK drives.
 * Unikraft Cloud's [REST API reference](/api/platform/v1), which the plumbing layer mirrors.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/sdks/python.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

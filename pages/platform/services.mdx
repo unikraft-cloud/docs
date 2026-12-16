@@ -1,28 +1,36 @@
 ---
-title: Services
-navigation_icon: group
+$schema: https://holocron.so/frontmatter.json
+title: "Services"
+description: "A service exposes a group of instances to the Internet and maps an external port to an internal port. Configure handlers, UDP, and connection limits."
+icon: "lucide:group"
+prompt: |
+  Document how a service exposes a group of instances to the Internet through an external FQDN and port.
+  Cover instance service groups, persistent service groups, the tls, http, and redirect handlers, UDP services, and connection limits.
 ---
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "zudoku/ui/Tabs"
+import { PageFooter } from "../../src/PageFooter";
 
 On creation, Unikraft Cloud assigns each instance a private IP address and private FQDN for internal connectivity, of the form `<instance-name>.internal`.
 To connect to an instance from the Internet, you need to create a service and attach the instance to it.
 
 A service defines how to reach a group of instances from the outside world.
 It maps an external FQDN port to an internal port common to all instances within the service.
-The platform [load balances](/features/load-balancing) incoming connections across instances.
+The platform [load balances](../features/load-balancing.mdx) incoming connections across instances.
 
 The platform tracks up to 64 ports that an instance listens on, counting TCP, UDP, and vsock ports, also those that no service publishes.
 Once an instance listens on 64 ports, a service doesn't reach a port that the instance opens after that, and the instance status doesn't list the port.
 Traffic between instances on their private addresses doesn't depend on this limit.
 
-:::caution
+<Warning>
+
 Avoid placing apps that expose different ports in the same service.
-:::
+
+</Warning>
 
 {/* vale off */}
-:::tip[Drive services from your own code]
-The [SDKs](/sdks/overview) wrap the service API, so a service group is
+<Tip title="Drive services from your own code">
+
+The [SDKs](../sdks/overview.mdx) wrap the service API, so a service group is
 declared where the instances that sit behind it are:
 
 ```ts
@@ -31,8 +39,9 @@ await ukc.metro("fra").services.create({
 });
 ```
 
-See the [JavaScript](/sdks/js), [Python](/sdks/python), [Ruby](/sdks/ruby) and [Go](/sdks/go) SDKs.
-:::
+See the [JavaScript](../sdks/js.mdx), [Python](../sdks/python.mdx), [Ruby](../sdks/ruby.mdx) and [Go](../sdks/go.mdx) SDKs.
+
+</Tip>
 {/* vale on */}
 
 ## Instance service groups
@@ -105,7 +114,7 @@ Unikraft Cloud terminates TLS and sends HTTP traffic to the app's port 8080.
 This example assumes that the app opens port 8080.
 
 Now use the CLI with the service flag to attach the instance to the `my-service` service.
-For example, from the [Go HTTP server guide](/guides/httpserver-go1.21):
+For example, from the [Go HTTP server guide](../guides/httpserver-go1.21.mdx):
 
 ```bash
 git clone https://github.com/unikraft-cloud/examples
@@ -151,7 +160,7 @@ Use `curl` to query the Go HTTP server:
 curl https://my-service-pc4xjplc.fra.unikraft.app
 ```
 
-```text title=""
+```text
 Hello, world!
 ```
 
@@ -173,7 +182,7 @@ unikraft services delete my-service --drain
 unikraft services delete my-service --wait-empty --timeout 10m
 ```
 
-Neither option works with `--all`, `--filter`, or a service group with [autoscale](/features/autoscale).
+Neither option works with `--all`, `--filter`, or a service group with [autoscale](../features/autoscale.mdx).
 
 ## Handlers
 
@@ -183,34 +192,31 @@ You configure the handlers for every published service port individually.
 
 Currently, there are 3 supported handlers:
 
-<Tabs defaultValue="tls">
-  <TabsList>
-    <TabsTrigger value="tls">tls</TabsTrigger>
-    <TabsTrigger value="http">http</TabsTrigger>
-    <TabsTrigger value="redirect">redirect</TabsTrigger>
-  </TabsList>
-  <TabsContent value="tls">
+<Tabs>
+  <Tab title="tls">
     Terminate the TLS connection at the Unikraft Cloud gateway using the wildcard certificate issued for the `unikraft.cloud` domain.
     The gateway forwards the unencrypted traffic to your app.
-  </TabsContent>
-  <TabsContent value="http">
+  </Tab>
+  <Tab title="http">
     Enable HTTP mode on the load balancer to load balance on the level of individual HTTP requests.
     In this mode, the load balancer accepts only HTTP connections.
     If you don't set this option, the load balancer works in TCP mode and distributes TCP connections.
-  </TabsContent>
-  <TabsContent value="redirect">
+  </Tab>
+  <Tab title="redirect">
     Redirect traffic from the source port to the destination port.
-  </TabsContent>
+  </Tab>
 </Tabs>
 
-:::note
+<Note>
+
 The following set of constraints apply when publishing ports:
 - Port 80: **must** have `http` and **must not** have `tls` set.
 - Port 443: **must** have `http` and `tls` set.
 - You can only set the `redirect` handler on port 80 (HTTP) to redirect to
   port 443 (HTTPS).
 - All other ports **must** have `tls` and **must not** have `http` set.
-:::
+
+</Note>
 
 For example, the following creates the service `my-service` with three published ports:
 - Port 443 with both `http` and `tls` handlers (HTTP mode).
@@ -229,10 +235,12 @@ unikraft services create --metro fra \
 ## UDP services
 {/* vale on */}
 
-:::caution[**Limited Access**]
+<Warning title="Limited Access">
+
 UDP services are only available in BYOC or on-prem Unikraft Cloud installations.
 CLI support is coming soon.
-:::
+
+</Warning>
 
 You can use UDP for both internal VM-to-VM traffic and external traffic.
 To create a UDP service, use `POST /services` and set both `protocol` and `ip`:
@@ -274,5 +282,11 @@ unikraft services create --metro fra \
   --hard-limit 10
 ```
 
-* The [CLI reference](/docs/cli/unikraft).
-* Unikraft Cloud's [REST API reference](/api/platform/v1), in particular the section on [service groups](/api/platform/v1/servicegroups).
+* The [CLI reference](../cli/unikraft.mdx).
+* Unikraft Cloud's [REST API reference](/api/platform/v1), in particular the section on [service groups](/api/platform/v1/services).
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/platform/services.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

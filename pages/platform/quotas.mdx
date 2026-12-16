@@ -1,13 +1,20 @@
 ---
-title: Quotas
-navigation_icon: gauge
+$schema: https://holocron.so/frontmatter.json
+title: "Quotas"
+icon: "lucide:gauge"
 description: |
   Understand and track your Unikraft Cloud resource quotas.
+prompt: |
+  Document the resource quotas of an account, and how to read them with the CLI or the API.
+  Cover the used, hard, and limits sections of the response.
+  Use @/apis/platform.yaml as the source for the quota fields.
 ---
+
+import { PageFooter } from "../../src/PageFooter";
 
 Unikraft Cloud enforces per-account resource quotas to govern how many instances, service groups, volumes, and compute resources you can provision.
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 
 ```bash title="unikraft"
 unikraft quotas
@@ -20,11 +27,11 @@ curl -X GET \
   "https://api.fra.unikraft.cloud/v1/users/quotas"
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 <div style={{ marginTop: '0.8em' }} />
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 
 ```ansi title="unikraft"
   [48;5;99m [1m[38;5;231mfra[0m[48;5;99m [49m
@@ -102,13 +109,15 @@ curl -X GET \
 }
 ```
 
-</CodeTabs>
+</CodeGroup>
 
-:::note
+<Note>
+
 The `hard.live_instances` field is a compatibility alias for `hard.live_vcpus`.
 It's kept for backward compatibility and the platform may drop it in a future API version.
 Prefer `hard.live_vcpus`.
-:::
+
+</Note>
 
 ## Response structure
 
@@ -158,3 +167,9 @@ These define the minimum and maximum values you can specify when creating indivi
 ## Learn more
 
 * Unikraft Cloud's [REST API reference](/api/platform/v1), in particular the [quotas endpoint](/api/platform/v1/users#get-current-user-quotas).
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/platform/quotas.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

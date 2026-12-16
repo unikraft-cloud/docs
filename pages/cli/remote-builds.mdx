@@ -1,26 +1,56 @@
 ---
-title: Remote builds
-description: Build images on the remote build server instead of your own machine
-navigation_icon: hammer
+$schema: https://holocron.so/frontmatter.json
+title: "Remote builds"
+description: "Build images on the remote build server instead of your own machine"
+icon: "lucide:hammer"
 availability:
   hosting: { cloud: false, dedicated: true, byoc: true, on-prem: true }
   status: preview
   interfaces: { api: true, cli: true, sdk: true }
   notes:
     - text: To use remote builds through the console, contact support to enable them for your account.
-      link: mailto:support@unikraft.com
+      link: "mailto:support@unikraft.com"
       linkText: support@unikraft.com
+prompt: |
+  Document remote builds with `unikraft build --remote` from @https://github.com/unikraft-cloud/cli.
+  Explain the build input, the Kraftfile limits, the builders and their cache, and how to select the remote build server.
+  Explain how to cancel a build, run a detached build, use builds in the console, and fix common problems.
 ---
+
+import { Availability } from "../../src/Availability";
+import { PageFooter } from "../../src/PageFooter";
+
+{/* AUTO-GENERATED:AVAILABILITY-START */}
+<Visibility for="humans">
+<Availability spec={{"hosting": {"cloud": false, "dedicated": true, "byoc": true, "on-prem": true}, "status": "preview", "interfaces": {"api": true, "cli": true, "sdk": true}, "notes": [{"text": "To use remote builds through the console, contact support to enable them for your account.", "link": "mailto:support@unikraft.com", "linkText": "support@unikraft.com"}]}} />
+</Visibility>
+
+<Visibility for="agents">
+
+> **Availability**
+>
+> Available on dedicated hosts, BYOC and on-prem. Not available on Unikraft Cloud. Status: Preview.
+>
+> Exposed by the API, the CLI and the SDKs.
+>
+> - To use remote builds through the console, contact support to enable them for your account. [support@unikraft.com](mailto:support@unikraft.com)
+>
+> See [Hosting options](https://unikraft.com/docs/platform/hosting-options).
+
+</Visibility>
+{/* AUTO-GENERATED:AVAILABILITY-END */}
 
 By default, `unikraft build` builds an image on your machine and needs a local BuildKit or Docker.
 With the `--remote` flag, the remote build server builds the image and pushes it to the registry.
 Your machine only sends the project files.
 
-:::tip
-Use a remote build when you have no BuildKit or Docker, for example in a CI job or on Windows.
-:::
+<Tip>
 
-For local builds, see [images](/platform/images).
+Use a remote build when you have no BuildKit or Docker, for example in a CI job or on Windows.
+
+</Tip>
+
+For local builds, see [images](../platform/images.mdx).
 
 ## Build remotely
 
@@ -30,12 +60,14 @@ Add `--remote` and name the image to push with `--output`:
 unikraft build . --remote --output <my-org>/<image-name>:latest
 ```
 
-:::note
+<Note>
+
 A remote build always pushes its image, so `--output` is mandatory and must be a registry reference.
 The registry defaults to `index.unikraft.io`.
 The reference needs your namespace and a tag: `<image-name>:latest` alone names the `official` namespace, and the remote build server refuses `<my-org>/<image-name>` without a tag.
 A local output such as an OCI archive isn't possible.
-:::
+
+</Note>
 
 Without a value, `--remote` uses the address in `UNIKRAFT_BUILD_URL` or in the profile.
 If neither has one, it uses the default remote build server, `https://controlplane.unikraft.com`.
@@ -94,11 +126,13 @@ These flags work as in a local build:
 
 `--insecure` doesn't apply to a remote build.
 
-:::caution
+<Warning>
+
 Don't put secret values in `--build-arg`.
 The remote build server keeps build arguments in the build record.
 Use `--secret` instead.
-:::
+
+</Warning>
 
 Registry logins come from your machine: the Docker configuration and the current profile.
 You don't need to log in to `index.unikraft.io`.
@@ -185,14 +219,16 @@ You only need this section to use a remote build server other than the default.
 | ----- | ---------------------------------------------------------------------------------------------- |
 | 1     | The flag, as `--remote=<url>`                                                                  |
 | 2     | The `UNIKRAFT_BUILD_URL` environment variable                                                  |
-| 3     | The `build_url` key of the current [profile](/tutorials/kraftkit-to-unikraft#profile-management) |
+| 3     | The `build_url` key of the current [profile](../tutorials/kraftkit-to-unikraft.mdx#profile-management) |
 | 4     | The default, `https://controlplane.unikraft.com`                                               |
 
-:::caution
+<Warning>
+
 `UNIKRAFT_BUILD_URL` makes every `unikraft build` remote, also without `--remote` and also with an empty value.
 To build locally, unset the variable.
 To set the address without making every build remote, use `build_url` in the profile.
-:::
+
+</Warning>
 
 Give the address without a path, such as `https://build.example.com`.
 
@@ -228,10 +264,12 @@ Start one with [**New build**](https://console.unikraft.com/new/build) in the co
 Remote builds from the CLI also appear in the console, on the **Builds** page of the organization.
 The CLI has no command to list builds or to read the logs of an earlier build, so use the console for that.
 
-:::note
+<Note>
+
 You need the builds permission to see the **Builds** page.
 The console hides the page for an organization without this permission.
-:::
+
+</Note>
 
 The page of a build shows:
 
@@ -262,4 +300,10 @@ The pushed image stays.
 | `there is no builder ...`                               | Create the builder with `unikraft builder create <name>`.              |
 | `kraftfile: ... is not supported yet`                   | Remove the part that [Kraftfile limits](#kraftfile-limits) names.      |
 
-For all flags, see the [`unikraft build`](/cli/unikraft/build) reference.
+For all flags, see the [`unikraft build`](./unikraft/build.mdx) reference.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/cli/remote-builds.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

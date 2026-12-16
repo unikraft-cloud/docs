@@ -1,7 +1,15 @@
 ---
-title: Docker To Unikraft Cloud
-navigation_icon: package
+$schema: https://holocron.so/frontmatter.json
+title: "Docker To Unikraft Cloud"
+description: "Turn a Docker container image into a Unikraft Cloud deployment, then slim the root filesystem with a multi-stage Dockerfile and deploy it with EROFS."
+icon: "lucide:package"
+prompt: |
+  Write a tutorial that turns a container image into a Unikraft Cloud deployment.
+  Deploy the upstream image first, then slim the root filesystem with stripped binaries and a multi-stage `Dockerfile`.
+  Give the recommended deployment settings, a checklist, and the settings for environment variables, users, and scale-to-zero.
 ---
+
+import { PageFooter } from "../../src/PageFooter";
 
 This tutorial shows how to take an existing container image and turn it into a Unikraft Cloud deployment.
 It starts with a safe first pass that keeps the upstream filesystem intact.
@@ -12,7 +20,7 @@ They follow the same general pattern used in the [Unikraft Cloud example reposit
 
 ## Prerequisites
 
-Make sure you have the [unikraft CLI](/docs/cli/overview) installed.
+Make sure you have the [unikraft CLI](../cli/overview.mdx) installed.
 You also need a container runtime such as Docker because the `Dockerfile` builds the root filesystem.
 
 Log into Unikraft Cloud before you deploy:
@@ -26,10 +34,12 @@ unikraft login
 The fastest way to get an existing container running on Unikraft Cloud is to keep its root filesystem as-is.
 For that, BuildKit fetches the upstream image through a `FROM image:latest` line and the `Kraftfile` reproduces the original start command.
 
-:::tip
+<Tip>
+
 A `rootfs` source of `type: oci` skips the `Dockerfile` entirely and keeps the image's command and environment, so the steps below only matter when you want to change them.
-See [root filesystem from an existing image](/platform/images#root-filesystem-from-an-existing-image).
-:::
+See [root filesystem from an existing image](../platform/images.mdx#root-filesystem-from-an-existing-image).
+
+</Tip>
 
 ### Inspect the upstream image
 
@@ -83,16 +93,18 @@ In this first-pass `Kraftfile`:
 * `cmd: [...]` explicitly sets the process arguments that should run inside the instance.
 
 If the `Kraftfile` sets a `runtime`, it will build with that guest kernel in the image.
-You can also remove it, so that the image boots on the [platform kernel](/platform/images#platform-kernel).
+You can also remove it, so that the image boots on the [platform kernel](../platform/images.mdx#platform-kernel).
 
 Replace the placeholder command with the exact values extracted from `docker image inspect`.
 For example, if the image reports `Entrypoint=["/usr/local/bin/docker-entrypoint.sh"]` and `Cmd=["postgres"]`, then use `cmd: ["/usr/local/bin/docker-entrypoint.sh", "postgres"]`.
 
-:::caution
+<Warning>
+
 These `Dockerfile` keywords aren't deployment controls on Unikraft Cloud.
 In particular, `EXPOSE`, `HEALTHCHECK`, `ONBUILD`, `SHELL`, `STOPSIGNAL`, and `VOLUME` are ignored as Docker deployment semantics.
 Also note that instances run as `root` unless you explicitly switch users at runtime.
-:::
+
+</Warning>
 
 ### Deploy the first pass
 
@@ -107,17 +119,19 @@ unikraft run --metro fra \
   --image <my-org>/docker-port:latest
 ```
 
-Replace [`<container-port>`](/platform/services) with the app's listen port.
+Replace [`<container-port>`](../platform/services.mdx) with the app's listen port.
 Take this value from the image documentation or from the `ExposedPorts` field you inspected earlier.
 Public port 443 must use the `tls` and `http` handlers (`/tls+http`): without them, the platform rejects the instance with `Port 443 must use HTTP and TLS termination`.
 
 If the instance fails to boot, inspect the logs and fix the command line first.
 In most broken first attempts, the issue is either a wrong executable path, a missing wrapper script, or insufficient memory.
 
-:::tip
+<Tip>
+
 If the upstream image depends on a specific `WORKDIR`, verify whether absolute paths are enough.
 If not, add a small wrapper script that changes directory and then `exec`s the original command.
-:::
+
+</Tip>
 
 ## Slim the root filesystem
 
@@ -149,10 +163,12 @@ docker run --rm --entrypoint sh image:latest -lc '
 If the image doesn't contain a shell, use a temporary debug image or inspect the filesystem with `docker create` and `docker cp`.
 The goal is the same in both cases: copy only what the final process needs at runtime.
 
-:::tip
+<Tip>
+
 Verify whether the upstream image is `glibc`-based or `musl`-based before copying the loader and shared libraries.
 The sample paths above use `musl`-flavoured locations because that's a common pattern in the examples, but your image may differ.
-:::
+
+</Tip>
 
 ### Strip binaries and libraries
 
@@ -162,9 +178,11 @@ This helps most with native apps and compiled dependencies.
 The common tool for this is `strip` from `binutils`.
 It removes symbol and debug information that the app doesn't need at runtime.
 
-:::tip
+<Tip>
+
 Use stripping only after the app already boots correctly.
-:::
+
+</Tip>
 
 Start with the main executable and the libraries you identified with `ldd`:
 
@@ -196,9 +214,11 @@ As a rule of thumb, strip these files only when they're part of your runtime pat
 * helper executables started by wrapper scripts;
 * shared libraries reported by `ldd`.
 
-:::warning
+<Warning>
+
 Don't strip files if you will need them for debugging later.
-:::
+
+</Warning>
 
 ### Convert the `Dockerfile` to a multi-stage build
 
@@ -232,7 +252,7 @@ This is the same shape used by examples such as [`httpserver-node21-nextjs`](htt
 
 ## Recommended deployment settings for the slim image
 
-After reducing the filesystem, deploy it with [EROFS](/tutorials/rootfs-formats) when possible.
+After reducing the filesystem, deploy it with [EROFS](./rootfs-formats.mdx) when possible.
 This often gives better cold-boot behaviour and lower memory pressure than CPIO for larger images.
 
 ```bash
@@ -260,7 +280,7 @@ Before calling the image minimized, check the following:
 * copy only runtime files into the final stage;
 * no package manager cache or compiler output remains;
 * expose the instance port through the CLI `-p` flag;
-* use [EROFS](/tutorials/rootfs-formats) unless you have a reason to stay on CPIO.
+* use [EROFS](./rootfs-formats.mdx) unless you have a reason to stay on CPIO.
 
 ## More configurations
 
@@ -280,11 +300,13 @@ unikraft run --metro fra \
 ```
 
 If the image expects a wrapper entrypoint that prepares environment variables before starting the main process, keep that wrapper in your `cmd` line or replace it with your own script.
-The [Environment Variables](/tutorials/environment-variables) tutorial describes the wrapper pattern in more detail.
+The [Environment Variables](./environment-variables.mdx) tutorial describes the wrapper pattern in more detail.
 
-:::tip
+<Tip>
+
 `Dockerfile` `ENV` instructions carry over into the image, but you might want to override them at deployment time for better visibility and control.
-:::
+
+</Tip>
 
 ### Users and permissions
 
@@ -335,11 +357,17 @@ unikraft instances list
 If everything is working, the instance should transition to `standby` when idle and wake up again on the next request.
 
 Apps with long initialization phases, background work, or long-lived connections may need extra adjustments before scale-to-zero behaves well.
-In those cases, review the [Scale-to-Zero](/features/scale-to-zero) feature page and consider a longer cooldown, stateful mode, or [temporarily disabling scale-to-zero](/tutorials/scale-to-zero-triggers#manual-triggers) from inside the app during startup.
+In those cases, review the [Scale-to-Zero](../features/scale-to-zero.mdx) feature page and consider a longer cooldown, stateful mode, or [temporarily disabling scale-to-zero](./scale-to-zero-triggers.mdx#manual-triggers) from inside the app during startup.
 
 ## Learn more
 
-* [Images](/platform/images) and how `Dockerfile`s, `Kraftfile`s, and runtimes fit together.
-* [Rootfs Formats](/tutorials/rootfs-formats) for understanding the CPIO and EROFS tradeoffs.
-* The [`Kraftfile` reference](/docs/kraftfile/v0.7) for all supported top-level fields.
-* The [Next.js guide](/guides/httpserver-node21-nextjs) as a concrete example of a multi-stage Docker build trimmed down for deployment.
+* [Images](../platform/images.mdx) and how `Dockerfile`s, `Kraftfile`s, and runtimes fit together.
+* [Rootfs Formats](./rootfs-formats.mdx) for understanding the CPIO and EROFS tradeoffs.
+* The [`Kraftfile` reference](../kraftfile/v0.7.md) for all supported top-level fields.
+* The [Next.js guide](../guides/httpserver-node21-nextjs.mdx) as a concrete example of a multi-stage Docker build trimmed down for deployment.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/tutorials/docker-to-ukc.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

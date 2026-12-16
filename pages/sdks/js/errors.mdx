@@ -1,8 +1,14 @@
 ---
-title: Errors
-description: The error classes that the SDK throws, the error kinds, and how waits behave
-navigation_icon: triangle-alert
+$schema: https://holocron.so/frontmatter.json
+title: "Errors"
+description: "The error classes that the SDK throws, the error kinds, and how waits behave"
+icon: "lucide:triangle-alert"
+prompt: |
+  Document the errors that the JavaScript SDK throws.
+  Cover UnikraftCloudError, the error kinds, the errors of the metro fan-out, and how waits and retries behave.
 ---
+
+import { PageFooter } from "../../../src/PageFooter";
 
 The SDK throws for every network failure and for every response with a status outside 2xx.
 It never returns an error envelope as a value.
@@ -52,7 +58,7 @@ try {
 ## Errors of the metro fan-out
 
 Two subclasses come from operations that span metros.
-[Metros](/sdks/js/metros) explains both in context.
+[Metros](./metros.mdx) explains both in context.
 
 | Class               | When                                                                            | Extra properties                                |
 | ------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------- |
@@ -78,3 +84,9 @@ A wait is a separate, explicit step, and it takes one of two shapes:
 
 Both shapes reject on failure.
 A poll that runs out of time throws `kind: "timeout"`.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/sdks/js/errors.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

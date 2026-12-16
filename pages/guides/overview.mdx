@@ -1,6 +1,13 @@
 ---
+$schema: https://holocron.so/frontmatter.json
 title: "Guides Overview"
+description: "Find a Unikraft Cloud guide: tutorials on platform topics, and example apps for HTTP servers, databases, AI servers, browser automation, and more."
+prompt: |
+  Write an overview page that lists all guides in two groups: tutorials and example apps.
+  Group the example apps by category and language, as in @https://github.com/unikraft-cloud/examples.
 ---
+
+import { PageFooter } from "../../src/PageFooter";
 
 This page lists all available guides for Unikraft Cloud.
 The guides are in two groups:
@@ -10,20 +17,22 @@ The guides are in two groups:
 * **Example apps** show how to deploy one specific app or service.
   They mimic the [examples](https://github.com/unikraft-cloud/examples) repository, and are constantly updated with new content.
 
-:::note
+<Note>
+
 Unikraft Cloud can run any workload—define it in a `Dockerfile` and it will run it.
 These guides are here to make that journey as fast as possible for you.
-:::
+
+</Note>
 
 ## Tutorials
 
-- [Docker To Unikraft Cloud](/tutorials/docker-to-ukc)
-- [KraftKit To Unikraft](/tutorials/kraftkit-to-unikraft)
-- [Environment Variables](/tutorials/environment-variables)
-- [Rootfs Formats](/tutorials/rootfs-formats)
-- [Rootfs Compression](/tutorials/rootfs-compression)
-- [Rootfses, Volumes and ROMs](/tutorials/rootfs-volumes-roms)
-- [Scale To Zero Triggers](/tutorials/scale-to-zero-triggers)
+- [Docker To Unikraft Cloud](../tutorials/docker-to-ukc.mdx)
+- [KraftKit To Unikraft](../tutorials/kraftkit-to-unikraft.mdx)
+- [Environment Variables](../tutorials/environment-variables.mdx)
+- [Rootfs Formats](../tutorials/rootfs-formats.mdx)
+- [Rootfs Compression](../tutorials/rootfs-compression.mdx)
+- [Rootfses, Volumes and ROMs](../tutorials/rootfs-volumes-roms.mdx)
+- [Scale To Zero Triggers](../tutorials/scale-to-zero-triggers.mdx)
 
 The sections below list the example apps, grouped by category.
 
@@ -35,186 +44,192 @@ Deploy HTTP servers written in your language of choice on Unikraft Cloud.
 
 ### C / C++
 
-- [C HTTP Server](/guides/httpserver-gcc13.2)
-- [C++ HTTP Server](/guides/httpserver-gpp13.2)
-- [C++ Boost HTTP Server](/guides/httpserver-boost1.74-gpp13.2)
-- [SSH and HTTP Server with C and Debugging Tools](/guides/httpserver-c-debug)
+- [C HTTP Server](./httpserver-gcc13.2.mdx)
+- [C++ HTTP Server](./httpserver-gpp13.2.mdx)
+- [C++ Boost HTTP Server](./httpserver-boost1.74-gpp13.2.mdx)
+- [SSH and HTTP Server with C and Debugging Tools](./httpserver-c-debug.mdx)
 
 ### .NET
 
-- [.NET HTTP Server](/guides/httpserver-dotnet10.0)
+- [.NET HTTP Server](./httpserver-dotnet10.0.mdx)
 
 ### Elixir / Erlang
 
-- [Elixir HTTP Server](/guides/httpserver-elixir1.19)
-- [Erlang HTTP Server](/guides/httpserver-erlang26.2)
+- [Elixir HTTP Server](./httpserver-elixir1.19.mdx)
+- [Erlang HTTP Server](./httpserver-erlang26.2.mdx)
 
 ### Go
 
-- [Go HTTP Server](/guides/httpserver-go1.21)
-- [Go and Redis HTTP Server](/guides/httpserver-go1.22-redis)
+- [Go HTTP Server](./httpserver-go1.21.mdx)
+- [Go and Redis HTTP Server](./httpserver-go1.22-redis.mdx)
 
 ### Java
 
-- [Java HTTP Server](/guides/httpserver-java21)
-- [Spring Boot HTTP Server](/guides/httpserver-java17-springboot)
-- [Spring Petclinic](/guides/httpserver-java17-spring-petclinic)
+- [Java HTTP Server](./httpserver-java21.mdx)
+- [Spring Boot HTTP Server](./httpserver-java17-springboot.mdx)
+- [Spring Petclinic](./httpserver-java17-spring-petclinic.mdx)
 
 ### JavaScript / TypeScript
 
-- [Node HTTP Server](/guides/httpserver-node26)
-- [Bun HTTP Server](/guides/httpserver-bun)
-- [Express HTTP Server](/guides/httpserver-expressjs4.18-node21)
-- [Puppeteer HTTP Server](/guides/httpserver-node-express-puppeteer)
-- [Prisma HTTP Server](/guides/httpserver-prisma-expressjs4.19-node18)
-- [Next.js HTTP Server](/guides/httpserver-node21-nextjs)
-- [React Router HTTP Server](/guides/httpserver-node22-react-router)
-- [SolidJS HTTP Server](/guides/httpserver-node21-solid-start)
-- [SvelteKit HTTP Server](/guides/httpserver-node22-sveltekit)
-- [Vite HTTP Server (Nginx)](/guides/httpserver-nginx-vite-vanilla)
-- [Vite HTTP Server (Node)](/guides/httpserver-node-vite-vanilla)
-- [Vite SSR HTTP Server (Node)](/guides/httpserver-node-vite-ssr-vanilla)
+- [Node HTTP Server](./httpserver-node26.mdx)
+- [Bun HTTP Server](./httpserver-bun.mdx)
+- [Express HTTP Server](./httpserver-expressjs4.18-node21.mdx)
+- [Puppeteer HTTP Server](./httpserver-node-express-puppeteer.mdx)
+- [Prisma HTTP Server](./httpserver-prisma-expressjs4.19-node18.mdx)
+- [Next.js HTTP Server](./httpserver-node21-nextjs.mdx)
+- [React Router HTTP Server](./httpserver-node22-react-router.mdx)
+- [SolidJS HTTP Server](./httpserver-node21-solid-start.mdx)
+- [SvelteKit HTTP Server](./httpserver-node22-sveltekit.mdx)
+- [Vite HTTP Server (Nginx)](./httpserver-nginx-vite-vanilla.mdx)
+- [Vite HTTP Server (Node)](./httpserver-node-vite-vanilla.mdx)
+- [Vite SSR HTTP Server (Node)](./httpserver-node-vite-ssr-vanilla.mdx)
 
 ### Lua
 
-- [Lua HTTP Server](/guides/httpserver-lua5.1)
+- [Lua HTTP Server](./httpserver-lua5.1.mdx)
 
 ### Perl
 
-- [Perl HTTP Server](/guides/httpserver-perl5.42)
+- [Perl HTTP Server](./httpserver-perl5.42.mdx)
 
 ### PHP
 
-- [PHP HTTP Server](/guides/httpserver-php8.2)
+- [PHP HTTP Server](./httpserver-php8.2.mdx)
 
 ### Python
 
-- [Python HTTP Server](/guides/httpserver-python3.12)
-- [Django HTTP Server](/guides/httpserver-python3.12-django5.0)
-- [FastAPI HTTP Server](/guides/httpserver-python3.12-fastapi-0.121.3)
-- [Flask HTTP Server](/guides/httpserver-python3.12-flask3.0)
-- [Flask and SQLite HTTP Server](/guides/httpserver-python3.12-flask3.0-sqlite)
-- [Flask + Redis HTTP Server](/guides/httpserver-flask-redis)
+- [Python HTTP Server](./httpserver-python3.12.mdx)
+- [Django HTTP Server](./httpserver-python3.12-django5.0.mdx)
+- [FastAPI HTTP Server](./httpserver-python3.12-fastapi-0.121.3.mdx)
+- [Flask HTTP Server](./httpserver-python3.12-flask3.0.mdx)
+- [Flask and SQLite HTTP Server](./httpserver-python3.12-flask3.0-sqlite.mdx)
+- [Flask + Redis HTTP Server](./httpserver-flask-redis.mdx)
 
 ### Ruby
 
-- [Ruby HTTP Server](/guides/httpserver-ruby3.2)
+- [Ruby HTTP Server](./httpserver-ruby3.2.mdx)
 
 ### Rust
 
-- [Rust HTTP Server](/guides/httpserver-rust1.91)
-- [Rust (Actix Web) HTTP Server](/guides/httpserver-rust1.88-actix-web4)
-- [Rust (Leptos + Trunk) HTTP Server](/guides/httpserver-rust-trunkrs-leptos)
-- [Rust (Rocket) HTTP Server](/guides/httpserver-rust1.88-rocket0.5)
-- [Rust (Tokio) HTTP Server](/guides/httpserver-rust1.75-tokio)
+- [Rust HTTP Server](./httpserver-rust1.91.mdx)
+- [Rust (Actix Web) HTTP Server](./httpserver-rust1.88-actix-web4.mdx)
+- [Rust (Leptos + Trunk) HTTP Server](./httpserver-rust-trunkrs-leptos.mdx)
+- [Rust (Rocket) HTTP Server](./httpserver-rust1.88-rocket0.5.mdx)
+- [Rust (Tokio) HTTP Server](./httpserver-rust1.75-tokio.mdx)
 
 ## Web Servers & Reverse Proxies
 
 Serve static content or route traffic with popular web server and proxy tools.
 
-- [Nginx](/guides/nginx)
-- [Caddy](/guides/caddy2.7-go1.21)
-- [HAProxy](/guides/haproxy)
-- [Skipper](/guides/skipper0.18)
-- [Traefik](/guides/traefik)
-- [Tyk](/guides/tyk)
+- [Nginx](./nginx.mdx)
+- [Caddy](./caddy2.7-go1.21.mdx)
+- [HAProxy](./haproxy.mdx)
+- [Skipper](./skipper0.18.mdx)
+- [Traefik](./traefik.mdx)
+- [Tyk](./tyk.mdx)
 
 ## Databases & Caching
 
 Run databases and caching layers on Unikraft Cloud.
 
-- [DragonflyDB](/guides/dragonflydb)
-- [DuckDB with Go](/guides/duckdb-go1.21)
-- [MariaDB](/guides/mariadb)
-- [Memcached](/guides/memcached1.6)
-- [MongoDB](/guides/mongodb)
-- [MySQL](/guides/mysql)
-- [Neo4j](/guides/neo4j)
-- [PostgreSQL](/guides/postgres)
-- [Redis](/guides/redis7.2)
+- [DragonflyDB](./dragonflydb.mdx)
+- [DuckDB with Go](./duckdb-go1.21.mdx)
+- [MariaDB](./mariadb.mdx)
+- [Memcached](./memcached1.6.mdx)
+- [MongoDB](./mongodb.mdx)
+- [MySQL](./mysql.mdx)
+- [Neo4j](./neo4j.mdx)
+- [PostgreSQL](./postgres.mdx)
+- [Redis](./redis7.2.mdx)
 
 ## Storage & Media
 
 Host object storage and image processing services.
 
-- [MinIO](/guides/minio)
-- [Imaginary](/guides/imaginary)
+- [MinIO](./minio.mdx)
+- [Imaginary](./imaginary.mdx)
 
 ## WebAssembly Runtimes
 
 Run WebAssembly workloads on Unikraft Cloud.
 
-- [Spin](/guides/spin-wagi-http)
-- [Wazero](/guides/wazero-import-go)
+- [Spin](./spin-wagi-http.mdx)
+- [Wazero](./wazero-import-go.mdx)
 
 ## Code Execution & Build Environments
 
 Package user code as auxiliary ROMs and run it on a generic base image.
 
-- [Build/Test Environments with ROMs](/guides/build-environments)
-- [Node.js Code Execution with ROMs](/guides/node-code-execution)
+- [Build/Test Environments with ROMs](./build-environments.mdx)
+- [Node.js Code Execution with ROMs](./node-code-execution.mdx)
 
 ## AI & MCP Servers
 
 Deploy Model Context Protocol (MCP) servers and AI-enabled services.
 
-- [Simple MCP Server](/guides/mcp-server-simple)
-- [ArXiv MCP Server](/guides/mcp-server-arxiv)
-- [OpenClaw](/guides/openclaw)
+- [Simple MCP Server](./mcp-server-simple.mdx)
+- [ArXiv MCP Server](./mcp-server-arxiv.mdx)
+- [OpenClaw](./openclaw.mdx)
 
 ## Observability & Monitoring
 
 Collect metrics and visualise them with standard tools.
 
-- [Grafana](/guides/grafana)
-- [OpenTelemetry Collector](/guides/opentelemetry-collector)
-- [Prometheus and Grafana](/guides/prometheus-grafana)
+- [Grafana](./grafana.mdx)
+- [OpenTelemetry Collector](./opentelemetry-collector.mdx)
+- [Prometheus and Grafana](./prometheus-grafana.mdx)
 
 ## Developer Tools & Remote Access
 
 Access remote development environments and file transfer services.
 
-- [Visual Studio Code Server](/guides/visual-studio-code-server)
-- [noVNC](/guides/novnc-browser)
-- [Debian SSH Server](/guides/debian-ssh)
-- [vsftpd](/guides/vsftpd)
+- [Visual Studio Code Server](./visual-studio-code-server.mdx)
+- [noVNC](./novnc-browser.mdx)
+- [Debian SSH Server](./debian-ssh.mdx)
+- [vsftpd](./vsftpd.mdx)
 
 ## Full-Stack Applications & CMS
 
 Deploy complete web applications and content management systems.
 
-- [WordPress (All-in-One)](/guides/wordpress-all-in-one)
-- [WordPress with Nginx and MariaDB](/guides/wordpress)
-- [Ruby on Rails](/guides/ruby3.2-rails)
-- [Phoenix with PostgreSQL](/guides/phoenix-postgres)
-- [Flask with MongoDB](/guides/nginx-flask-mongo)
-- [Hugo](/guides/hugo0.122)
+- [WordPress (All-in-One)](./wordpress-all-in-one.mdx)
+- [WordPress with Nginx and MariaDB](./wordpress.mdx)
+- [Ruby on Rails](./ruby3.2-rails.mdx)
+- [Phoenix with PostgreSQL](./phoenix-postgres.mdx)
+- [Flask with MongoDB](./nginx-flask-mongo.mdx)
+- [Hugo](./hugo0.122.mdx)
 
 ## Browser Automation
 
 Run browser automation and end-to-end testing workloads on Unikraft Cloud.
 
-- [Chromium CDP](/guides/chromium-cdp)
-- [Chromium CDP with Token Authentication](/guides/chromium-cdp-auth)
-- [Playwright Chromium (Node)](/guides/node-playwright-chromium)
-- [Playwright Firefox (Node)](/guides/node-playwright-firefox)
-- [Playwright WebKit (Node)](/guides/node-playwright-webkit)
-- [Playwright Chromium (Python)](/guides/python-playwright-chromium)
+- [Chromium CDP](./chromium-cdp.mdx)
+- [Chromium CDP with Token Authentication](./chromium-cdp-auth.mdx)
+- [Playwright Chromium (Node)](./node-playwright-chromium.mdx)
+- [Playwright Firefox (Node)](./node-playwright-firefox.mdx)
+- [Playwright WebKit (Node)](./node-playwright-webkit.mdx)
+- [Playwright Chromium (Python)](./python-playwright-chromium.mdx)
 
 ## Real-time & Gaming
 
 Multiplayer and WebSocket-based applications.
 
-- [Node WebSocket Server](/guides/node21-websocket)
-- [Agar.io Clone](/guides/node18-agario)
-- [Wings.io Clone](/guides/node18-wingsio)
-- [Node AllKaraoke](/guides/node24-karaoke)
-- [Minecraft](/guides/minecraft)
+- [Node WebSocket Server](./node21-websocket.mdx)
+- [Agar.io Clone](./node18-agario.mdx)
+- [Wings.io Clone](./node18-wingsio.mdx)
+- [Node AllKaraoke](./node24-karaoke.mdx)
+- [Minecraft](./minecraft.mdx)
 
 ## Integration & Automation
 
 Examples for webhooks, background jobs, and automation.
 
-- [GitHub Webhook Receiver](/guides/github-webhook-node)
+- [GitHub Webhook Receiver](./github-webhook-node.mdx)
 
 {/* vale on */}
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/guides/overview.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

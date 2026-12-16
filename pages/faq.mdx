@@ -1,7 +1,14 @@
 ---
-title: FAQ
-navigation_icon: circle-question-mark
+$schema: https://holocron.so/frontmatter.json
+title: "FAQ"
+description: "Answers to common questions about Unikraft and Unikraft Cloud: microVMs, unikernels, scale-to-zero, cold boots, images, security, cost, and Kubernetes."
+icon: "lucide:circle-question-mark"
+prompt: |
+  Document the frequently asked questions about Unikraft and Unikraft Cloud.
+  Answer questions about microVMs, unikernels, images, boot times, scale-to-zero, security, cost, and integrations.
 ---
+
+import { PageFooter } from "../src/PageFooter";
 
 {/* vale off */}
 #### What is Unikraft?
@@ -23,7 +30,7 @@ And any microVM *is* a VM, so it has the same strong, hardware-level isolation a
 #### Can you do cloud-prem, or on-prem deployments?
 
 Yes.
-Unikraft Cloud also runs on [dedicated hosts, in your cloud account, or on your own servers](/platform/hosting-options).
+Unikraft Cloud also runs on [dedicated hosts, in your cloud account, or on your own servers](./platform/hosting-options.mdx).
 Please [get in touch](https://unikraft.com/contact) to discuss them.
 
 
@@ -59,13 +66,13 @@ Yes, especially stemming from the fact that they have a minimal Trusted Computin
 Definitely.
 Every instance on Unikraft Cloud has a private IP and DNS name.
 You can plug instances together.
-Follow this [guide](/platform/services) for instructions.
+Follow this [guide](./platform/services.mdx) for instructions.
 
 
 #### With an access token and an app, what should you do?
 
 You'll need a `Dockerfile` and `Kraftfile`.
-See any of the apps/langs guides [here](/guides/httpserver-bun) to see examples.
+See any of the apps/langs guides [here](./guides/httpserver-bun.mdx) to see examples.
 
 
 {/* vale off */}
@@ -98,14 +105,14 @@ rootfs:
 cmd: ["/usr/bin/python3", "/src/server.py"]
 ```
 
-The `Kraftfile` sets no `runtime`, so the image boots on the [platform kernel](/platform/images#platform-kernel).
+The `Kraftfile` sets no `runtime`, so the image boots on the [platform kernel](./platform/images.mdx#platform-kernel).
 
 The `targets` parameter specifies the platform and architecture pairs to build for.
 Here it targets `kraftcloud` (Unikraft Cloud) on `x86_64`, which is the architecture the hosted platform runs on.
 Without `targets` or `runtime`, the build fails unless you pass `--arch`, so list every architecture you need, for example `kraftcloud/arm64` alongside `kraftcloud/x86_64`.
-See [architectures](/platform/images#architectures) for more detail.
+See [architectures](./platform/images.mdx#architectures) for more detail.
 
-The `rootfs` parameter tells the CLI to use a `Dockerfile` in the same directory to build the root filesystem as an [EROFS image](/tutorials/rootfs-formats).
+The `rootfs` parameter tells the CLI to use a `Dockerfile` in the same directory to build the root filesystem as an [EROFS image](./tutorials/rootfs-formats.mdx).
 
 The `cmd` parameter tells the platform which command to run when deployed.
 
@@ -201,7 +208,7 @@ The VM (the unikernel) itself has only the minimal code needed to run the WASM r
 #### Can you deploy within hyperscaler infra and connect to their services with Unikraft Cloud?
 
 Yes.
-Unikraft supports [metros](/platform/metros) (regions) within existing hyperscaler infra, and also connectivity to their services.
+Unikraft supports [metros](./platform/metros.mdx) (regions) within existing hyperscaler infra, and also connectivity to their services.
 For example, you could run an API server on Unikraft Cloud and connect to S3 as a storage back end.
 Contact information is available for more details.
 
@@ -219,13 +226,15 @@ Both `x86_64` and `arm64`, and the hosted platform runs on `x86_64`.
 The architecture of the guest image must match the host architecture, so name the architectures you deploy to in the `targets` key of your `Kraftfile` or through the `--arch` flag.
 A `runtime` with no `targets` builds for `x86_64` only, and a `Kraftfile` without a `runtime` fails to build without `targets` or `--arch`.
 A single `unikraft build` invocation produces an image for every architecture you ask for.
-See [architectures](/platform/images#architectures) for more detail.
+See [architectures](./platform/images.mdx#architectures) for more detail.
 
 {/* vale off */}
-:::caution[**Limited Access**]
+<Warning title="Limited Access">
+
 `arm64` hosts are available as part of enterprise plans.
 To deploy to them, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
-:::
+
+</Warning>
 {/* vale on */}
 
 
@@ -259,7 +268,7 @@ Other unikernel projects exist, but most are research efforts, unmaintained, or 
 
 #### Do you have a Kubernetes integration?
 
-[Yes!](/integrations/kubernetes)
+[Yes!](./integrations/kubernetes.mdx)
 
 
 #### When should you use the CLI stable and/or staging?
@@ -278,7 +287,7 @@ At runtime, Unikraft Cloud instances run as `root` user, unless explicitly switc
 
 #### How does the image size and memory relate to boot times?
 
-When using CPIO, there is a [strong correlation](/tutorials/rootfs-formats) between the image size and the boot time.
+When using CPIO, there is a [strong correlation](./tutorials/rootfs-formats.mdx) between the image size and the boot time.
 This is because it needs to load the whole image into memory first.
 
 When using EROFS, there is no such correlation, as the operating system loads pages directly from disk, on demand.
@@ -291,7 +300,7 @@ This is irrespective of the file system used.
 
 End-result wise, cold and warm boots are no different, the instance still works.
 The server handles the request in both cases if the app is stateless.
-The main difference appears in [stateful](/features/snapshots) apps and when considering latency.
+The main difference appears in [stateful](./features/snapshots.mdx) apps and when considering latency.
 
 A cold boot equates to starting the instance every time and then stopping it if no traffic hit it for a while.
 
@@ -299,7 +308,7 @@ A warm boot resembles the suspend and resume operations in virtual machines.
 The platform saves the system memory to disk and loads it when a request comes.
 
 Warm boots offer clear advantages over cold boots, having lower boot times, no setup time, and are better in general, with the trade-off of using space on the disk.
-Thus, for most use cases, using [stateful scale-to-zero](/features/scale-to-zero#stateful-scale-to-zero) is the better alternative.
+Thus, for most use cases, using [stateful scale-to-zero](./features/scale-to-zero.mdx#stateful-scale-to-zero) is the better alternative.
 
 Cases exist where short lived VMs are small enough to have a small boot time, but they use a lot of memory.
 In this case, it might be better to use cold boots to use disk efficiently.
@@ -312,10 +321,10 @@ An image typically bundles a kernel and a rootfs together as different layers of
 To keep things light, certain optimizations are in place to not repush existing kernels and to reuse them from your account.
 If these aren't automatically detected, the CLI pushes the kernel again.
 
-At the same time, things like [ROMs](/features/roms) use the same packaging systems, but push images with a missing kernel and only a rootfs.
+At the same time, things like [ROMs](./features/roms.mdx) use the same packaging systems, but push images with a missing kernel and only a rootfs.
 These have specific metadata that identifies them as ROMs.
 
-An image can also ship a rootfs alone and boot on the kernel installed on the node instead of one of its own, which the [platform kernel](/platform/images#platform-kernel) section covers.
+An image can also ship a rootfs alone and boot on the kernel installed on the node instead of one of its own, which the [platform kernel](./platform/images.mdx#platform-kernel) section covers.
 
 Finally, kernels can also run without a rootfs.
 They don't do anything, but support exists to run them.
@@ -336,7 +345,7 @@ Other examples of unsupported formats are 32bit executables and non-PIE (Positio
 Other small differences exist, which you should report to the Unikraft Team for fixing, as the Unikraft kernel tries to follow Linux and the POSIX format.
 
 
-#### How does the [rootfs format](/tutorials/rootfs-formats) and size equate to the memory used?
+#### How does the [rootfs format](./tutorials/rootfs-formats.mdx) and size equate to the memory used?
 
 When using the CPIO file system, the memory allocated to the instance needs to be at least twice as big as the image size.
 This is because the system must load and unpack the CPIO rootfs format in memory before using it.
@@ -348,3 +357,9 @@ The system loads files on demand and maps them directly from disk, ensuring lowe
 If you have files that you know are never used, it's better to remove them from the image to slim it down.
 Thus, in theory, EROFS uses only the allocated pages, but it's also highly dependent on the workload.
 An instance with a 3GB image might use 128MB of RAM at one point, whilst an instance with a 300MB image might use 1GB of RAM at some point.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/faq.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

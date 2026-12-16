@@ -1,7 +1,15 @@
 ---
-title: KraftKit To Unikraft
-navigation_icon: book-open
+$schema: https://holocron.so/frontmatter.json
+title: "KraftKit To Unikraft"
+description: "Move from the legacy kraft cloud CLI to the unikraft CLI. Compare login, profiles, the build and run flow, common commands, and flag differences."
+icon: "lucide:book-open"
+prompt: |
+  Write a tutorial for users who move from the legacy `kraft cloud` CLI to the `unikraft` CLI.
+  Explain the separate build and run steps, login and profiles, and the new form of the most common commands.
+  Cover the flag differences, a side-by-side example, and a checklist.
 ---
+
+import { PageFooter } from "../../src/PageFooter";
 
 This tutorial shows how to migrate from the legacy `kraft cloud` CLI to the new `unikraft` CLI for Unikraft Cloud.
 It focuses on the differences that matter during day-to-day work: authentication, profiles, deployment flow, common commands, and flag behaviour.
@@ -9,7 +17,7 @@ It focuses on the differences that matter during day-to-day work: authentication
 ## Prerequisites
 
 Make sure you have the new CLI installed.
-See the [unikraft CLI overview](/docs/cli/overview) for installation instructions.
+See the [unikraft CLI overview](../cli/overview.mdx) for installation instructions.
 If you still need the legacy syntax during the migration, keep the [`kraft cloud` reference](https://unikraft.org/docs/cli/reference/kraft/cloud) nearby.
 
 ## Main mental shift
@@ -53,7 +61,7 @@ It also means you need to think about whether a flag belongs to image creation t
 For the public service, the new CLI uses an interactive login flow that opens a browser window to authenticate with the Unikraft Cloud dashboard.
 The legacy CLI relies on environment variables to store the access token and metro selection.
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 
 ```bash title="unikraft"
 unikraft login
@@ -66,7 +74,7 @@ export UKC_TOKEN=token
 export UKC_METRO=fra
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 The environment variables `UKC_TOKEN` and `UKC_METRO` are only supported by the legacy CLI.
 They aren't the normal way to authenticate with the new CLI.
@@ -80,14 +88,14 @@ The `default` profile contains all the publicly available metros:
 unikraft profile list
 ```
 
-```ansi title=""
+```ansi
 [1mNAME[0m     [1mACTIVE[0m  [1mMETROS[0m
 default  true    ["fra0", "dal0", "sin0", "was1", "fra", "dal", "sin", "was", "sfo"]
 ```
 
 Thus, listing instances with `unikraft` is more convenient than with `kraft cloud`:
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 
 ```bash title="unikraft"
 unikraft instances list
@@ -101,11 +109,11 @@ export UKC_METRO=was
 kraft cloud instance list
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 <div style={{ marginTop: '0.8em' }} />
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 
 ```ansi title="unikraft"
 [1mMETRO[0m  [1mNAME[0m                    [1mSTATE[0m    [1mIMAGE[0m                      [1mARGS[0m  [1mMEMORY[0m  [1mVCPUS[0m  [1mFQDN[0m                                        [1mCREATED[0m
@@ -122,7 +130,7 @@ httpserver-go121-bhjvm  restless-gorilla-dalzi9bs.fra.unikraft.app  [0;31mstopp
 httpserver-go121-xjsli  bitter-bonobo-20plsjfu.was.unikraft.app     [0;36mstandby[0m  standby  <my-org>/httpserver-go121@sha256:7785ebdf6c1ffaf05c3be...  256 MiB  1            165.63 ms
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 Write operations require an explicit metro selection with `--metro`:
 
@@ -154,10 +162,12 @@ unikraft profile use <metro_subdomain>
 unikraft profile list
 ```
 
-:::tip
+<Tip>
+
 If you work against more than one metro or installation, create one profile per environment and switch with `unikraft profile use` instead of rewriting shell variables.
 This has the advantage of persistence through configuration files.
-:::
+
+</Tip>
 
 ## Translate the most common commands
 
@@ -165,7 +175,7 @@ Use the following mappings as a quick migration reference.
 
 ### Log in
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 
 ```bash title="unikraft"
 unikraft login
@@ -176,11 +186,11 @@ export UKC_TOKEN=<token>
 export UKC_METRO=<metro>
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 ### Select a configured environment
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 
 ```bash title="unikraft"
 unikraft profile use <profile>
@@ -191,11 +201,11 @@ export UKC_TOKEN=<token>
 export UKC_METRO=<metro>
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 ### Build and push an image
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 
 ```bash title="unikraft"
 unikraft build . --output <my-org>/my-app:latest
@@ -211,11 +221,11 @@ kraft pkg \
   .
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 ### Run an instance from an image
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 
 ```bash title="unikraft"
 unikraft run --metro fra \
@@ -232,11 +242,11 @@ kraft cloud vm create \
   <my-org>/my-app:latest
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 ### List instances
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 
 ```bash title="unikraft"
 unikraft instances list
@@ -246,11 +256,11 @@ unikraft instances list
 kraft cloud instance list
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 ### Remove an instance
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 
 ```bash title="unikraft"
 unikraft instances delete <name>
@@ -260,11 +270,11 @@ unikraft instances delete <name>
 kraft cloud instance remove <name>
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 ### Create a volume
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 
 ```bash title="unikraft"
 unikraft volume create \
@@ -279,7 +289,7 @@ kraft cloud volume create \
   --size 200Mi
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 ## Flags differences
 
@@ -287,7 +297,7 @@ kraft cloud volume create \
 
 Memory units behave differently in the new CLI.
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 
 ```bash title="unikraft"
 unikraft run --metro fra \
@@ -301,7 +311,7 @@ kraft cloud deploy \
   .
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 `unikraft` only accepts units in the binary system, for example, `512M` or `512MiB` for Mebibytes.
 It rejects the `kraft`-style `Mi` and `Gi` suffixes, so `-m 512Mi` fails with `invalid suffix: 'mi'`.
@@ -311,7 +321,7 @@ The legacy `kraft cloud` works with the decimal system as well—so `512M` would
 
 The new CLI folds three legacy switches into one structured flag:
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 
 ```bash title="unikraft"
 unikraft run --metro fra \
@@ -327,7 +337,7 @@ kraft cloud deploy \
   .
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 Not specifying any scale-to-zero configuration means **don't scale-to-zero**.
 Note that, besides `policy`, each of the options for scale-to-zero are optional.
@@ -349,7 +359,7 @@ unikraft instance wait my-instance --until state==running
 
 These `--filter` and `--until` expressions are features of the new CLI.
 They aren't available in the legacy `kraft cloud` CLI.
-See [Fields](/docs/cli/fields#filter-expression-reference) for the full syntax.
+See [Fields](../cli/fields.mdx#filter-expression-reference) for the full syntax.
 
 ## A side-by-side migration example
 
@@ -402,7 +412,7 @@ Unikraft no longer recommends the `kraft cloud` CLI.
 
 Use the `--help` option for detailed information on using Unikraft Cloud:
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 
 ```bash title="unikraft"
 unikraft --help
@@ -412,11 +422,17 @@ unikraft --help
 kraft cloud --help
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 For more details, check the following references:
 
-* The [unikraft CLI overview](/docs/cli/overview).
+* The [unikraft CLI overview](../cli/overview.mdx).
 * The [`kraft cloud` reference](https://unikraft.org/docs/cli/reference/kraft/cloud) on unikraft.org.
-* The [Fields](/docs/cli/fields#filter-expression-reference) reference for the new filtering language.
-* The [Environment Variables](/tutorials/environment-variables) tutorial for runtime configuration patterns.
+* The [Fields](../cli/fields.mdx#filter-expression-reference) reference for the new filtering language.
+* The [Environment Variables](./environment-variables.mdx) tutorial for runtime configuration patterns.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/tutorials/kraftkit-to-unikraft.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

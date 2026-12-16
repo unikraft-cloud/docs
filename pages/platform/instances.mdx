@@ -1,16 +1,23 @@
 ---
-title: Instances
-navigation_icon: rocket
+$schema: https://holocron.so/frontmatter.json
+title: "Instances"
+icon: "lucide:rocket"
 description: |
   Learn how to deploy your apps on the Unikraft Cloud platform.
+prompt: |
+  Document the instance, a microVM that runs one copy of an app, and its lifecycle through the API, the CLI, and the SDKs.
+  Cover the states, stop reasons, restart policies, the create options, stop and drain, instance templates, metrics, and logs.
 ---
+
+import { PageFooter } from "../../src/PageFooter";
 
 This document describes the Unikraft Cloud Instances API (v1) for managing Unikraft instances.
 An *instance* is a MicroVM running a single instance of your app.
 
 {/* vale off */}
-:::tip[Drive instances from your own code]
-Everything on this page is in the [SDKs](/sdks/overview), so instances are
+<Tip title="Drive instances from your own code">
+
+Everything on this page is in the [SDKs](../sdks/overview.mdx), so instances are
 something your program creates and drives directly:
 
 ```ts
@@ -19,8 +26,9 @@ const inst = await ukc.metro("fra").instances
   .wait({ state: "running" });
 ```
 
-See the [JavaScript](/sdks/js), [Python](/sdks/python), [Ruby](/sdks/ruby) and [Go](/sdks/go) SDKs.
-:::
+See the [JavaScript](../sdks/js.mdx), [Python](../sdks/python.mdx), [Ruby](../sdks/ruby.mdx) and [Go](../sdks/go.mdx) SDKs.
+
+</Tip>
 {/* vale on */}
 
 ## Instance states
@@ -82,7 +90,7 @@ curl -X GET \
   https://api.fra.unikraft.cloud/v1/instances/bd281cc4-7640-4cbc-af48-5a44c2bd7b74
 ```
 
-```json title=""
+```json
 {
   "status": "success",
   "data": {
@@ -163,14 +171,18 @@ For example, the `stop_reason` has the following values in these scenarios:
 | `1`   | `000001`/`-----K` | The instance likely experienced a fatal crash and the `stop_code` contains more information about the cause of the crash. |
 | `0`   | `000000`/`------` | The stop reason is unknown. |
 
-:::note
-There can be a short delay of a few milliseconds between the instance reaching the `stopped` state and Unikraft Cloud updating the `stop_reason` (or vice versa).
-:::
+<Note>
 
-:::note
+There can be a short delay of a few milliseconds between the instance reaching the `stopped` state and Unikraft Cloud updating the `stop_reason` (or vice versa).
+
+</Note>
+
+<Note>
+
 The scale-to-zero shutdown is a special case where the platform initiates the stop because the instance scaled to zero, and both the app and kernel exited.
 In the API, the instance appears in the `standby` state, instead of `stopped`.
-:::
+
+</Note>
 
 #### Exitcode
 
@@ -192,12 +204,12 @@ Currently the platform-defined values are:
 |-------|--------------|----------|
 | `0`   | `UNKNOWN`    | No platform-specific stop code is available. |
 | `1`   | `NOMEDIUM`   | The instance couldn't start because the image or another required medium wasn't available, for example because an image pull failed. |
-| `2`   | `BRANCH`     | [Branching](/features/branching) the instance failed. |
-| `3`   | `QUOTA`      | The platform refused the start because it would exceed a [quota](/platform/quotas). |
+| `2`   | `BRANCH`     | [Branching](../features/branching.mdx) the instance failed. |
+| `3`   | `QUOTA`      | The platform refused the start because it would exceed a [quota](./quotas.mdx). |
 | `4`   | `NO_GPU`     | The platform refused the start because no GPU was free. |
-| `5`   | `NO_MEM_VSCALING` | The platform refused the start because the image can't scale its memory, see [vertical scaling](/features/vertical-scaling). |
-| `6`   | `NO_CPU_VSCALING` | The platform refused the start because the image can't scale its vCPUs, see [vertical scaling](/features/vertical-scaling). |
-| `7`   | `RESUME_FAILED` | The instance stopped before it resumed from its [snapshot](/features/snapshots), and the next start resumes from the same snapshot until a stop request discards it. |
+| `5`   | `NO_MEM_VSCALING` | The platform refused the start because the image can't scale its memory, see [vertical scaling](../features/vertical-scaling.mdx). |
+| `6`   | `NO_CPU_VSCALING` | The platform refused the start because the image can't scale its vCPUs, see [vertical scaling](../features/vertical-scaling.mdx). |
+| `7`   | `RESUME_FAILED` | The instance stopped before it resumed from its [snapshot](../features/snapshots.mdx), and the next start resumes from the same snapshot until a stop request discards it. |
 
 When the guest kernel reports a stop code, it uses the following encoding:
 
@@ -236,10 +248,12 @@ A level of `127` means the instance was executing the app.
 
 `errno` is a [Linux error code number](https://www.man7.org/linux/man-pages/man3/errno.3.html) that provides more detail about the root cause.
 
-:::note
+<Note>
+
 For example, an out-of-memory (OOM) situation triggers a page fault `PGFAULT(4)` with `errno` set to `ENOMEM(12)`.
 In that case the `stop_code` is `0x000C7F04=818948` and the `stop_reason` is `-----K (1)` if the stop occurred during app execution.
-:::
+
+</Note>
 
 By default, a guest that runs out of memory stops the whole instance instead of killing a single process.
 The workload then doesn't continue in a partial state.
@@ -290,10 +304,10 @@ Every instance runs as one of two virtual machine types, which you pick with `--
 | `full` | Runs on QEMU, which [GPU support](#gpus) requires, and needs a plan with full VM support. |
 
 Full VMs running on QEMU are required for [GPU support](#gpus).
-They don't support [branching](/features/branching), [checkpointing](/features/checkpoints), or [vertical scaling](/features/vertical-scaling) yet, and work only with block-based volumes rather than [virtiofs](/platform/volumes#filesystems).
+They don't support [branching](../features/branching.mdx), [checkpointing](../features/checkpoints.mdx), or [vertical scaling](../features/vertical-scaling.mdx) yet, and work only with block-based volumes rather than [virtiofs](./volumes.mdx#filesystems).
 A create request therefore can't combine `--type=full` with `--branch` or `--checkpoint`.
 A `full` instance needs an image with a kernel of its own built for full VMs.
-[Kernel-less images](/platform/images#platform-kernel) run as `micro` only.
+[Kernel-less images](./images.mdx#platform-kernel) run as `micro` only.
 
 ### Replicas
 
@@ -319,15 +333,17 @@ unikraft instance create --replicas 2 ...
 An instance can grow and shrink its memory and vCPUs while it runs.
 Opt in by setting a range in the create request: `min_memory_mb` and `max_memory_mb` for memory, `min_vcpus` and `max_vcpus` for vCPUs.
 The instance boots with the minimum, and the platform adjusts the size within the range based on the instance's memory utilization and CPU pressure.
-See [Vertical scaling](/features/vertical-scaling) for the details, requirements, and limitations.
+See [Vertical scaling](../features/vertical-scaling.mdx) for the details, requirements, and limitations.
 
 ### GPUs
 
-:::caution[**Limited Access**]
+<Warning title="Limited Access">
+
 GPU support is currently only available as a preview for enterprise customers.
 To try out the preview, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
 The interface described here reflects the current implementation and may change before general availability.
-:::
+
+</Warning>
 
 Instances can run with an NVIDIA GPU attached.
 Depending on the host, that GPU is either a whole physical GPU or a vGPU.
@@ -373,11 +389,11 @@ The `gpus.*.uuid` and `gpus.*.model` fields identify that GPU.
 The model is the GPU's vendor and device ID in hexadecimal form, such as `10de:1eb8` for an NVIDIA Tesla T4.
 A stopped instance holds no GPU, so it reports `allocated` as `false` and no UUID, but keeps the model it last ran on.
 `resources.gpus` reports how many GPUs the instance requests.
-Listings sort and filter on these fields like any other [field](/docs/cli/fields).
+Listings sort and filter on these fields like any other [field](../cli/fields.mdx).
 
 #### Scale-to-zero and templates for GPU instances
 
-GPU instances backed by a vGPU support [scale-to-zero](/features/scale-to-zero), suspend and resume, and [instance templates](#instance-templates).
+GPU instances backed by a vGPU support [scale-to-zero](../features/scale-to-zero.mdx), suspend and resume, and [instance templates](#instance-templates).
 Suspending a GPU instance requires a GPU that can save and restore its device state, which vGPUs support.
 
 When a vGPU instance scales to zero, the platform snapshots the VM together with the state of its GPU, detaches the GPU, and returns it to the pool.
@@ -397,7 +413,7 @@ The value comes from the template.
 
 By default [`POST /instances`](/api/platform/v1/instances#create-instance) returns as soon as the platform queues the instance.
 Set `timeout_s` non-zero to block until the instance reaches the `running` state or the timeout expires.
-For example, with the image that the [Nginx guide](/guides/nginx) builds:
+For example, with the image that the [Nginx guide](../guides/nginx.mdx) builds:
 
 ```json title="POST /instances"
 {
@@ -410,15 +426,19 @@ For example, with the image that the [Nginx guide](/guides/nginx) builds:
 }
 ```
 
-:::note
+<Note>
+
 `wait_timeout_ms` is a deprecated compatibility field.
 When set, the platform rounds the value up to the next full second.
 Use `timeout_s` instead.
-:::
 
-:::note
+</Note>
+
+<Note>
+
 The `unikraft` CLI automatically waits for the instance to be running after creation, up until a preconfigured timeout of 10 seconds.
-:::
+
+</Note>
 
 To wait for an existing instance, pass query parameters to the `wait` endpoint:
 
@@ -449,17 +469,21 @@ You can also use the CLI to set this up:
 unikraft instance create --rm ...
 ```
 
-:::note
+<Note>
+
 To use the "delete-on-stop" feature, set the `restart_policy` to `never`.
-:::
+
+</Note>
 
 ### Nested virtualization
 
 {/* vale off */}
-:::caution[**Limited Access**]
+<Warning title="Limited Access">
+
 Nested virtualization is available as part of enterprise plans.
 To enable it for your account, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
-:::
+
+</Warning>
 {/* vale on */}
 
 An instance runs without the host's virtualization extensions by default, since the platform hides them from the guest.
@@ -488,10 +512,12 @@ On `arm64`, a Linux guest needs `CONFIG_KVM`, which the kernel builds in rather 
 The host must support nested virtualization itself.
 An instance with `nested-virt` doesn't start on a host without this support.
 
-:::note
-A create request that starts from a snapshot—an [instance template](#instance-templates), a [branch](/features/branching), or a [checkpoint](/features/checkpoints)—can't add `nested-virt`.
+<Note>
+
+A create request that starts from a snapshot—an [instance template](#instance-templates), a [branch](../features/branching.mdx), or a [checkpoint](../features/checkpoints.mdx)—can't add `nested-virt`.
 Set the feature on the instance that you snapshot instead, and every instance that starts from that snapshot inherits it.
-:::
+
+</Note>
 
 ## Stopping instances
 
@@ -525,10 +551,12 @@ While draining, the instance enters the `draining` state.
 The platform accepts no new connections.
 The instance stops once all connections close or the timeout elapses.
 
-:::note
+<Note>
+
 You can't combine `drain_timeout_ms` with `force: true`.
 Setting both returns a `400` error.
-:::
+
+</Note>
 
 A [`DELETE /instances`](/api/platform/v1/instances#delete-instances) request doesn't drain connections.
 To drain an instance before you delete it, stop it with a drain timeout first, and then delete it:
@@ -555,7 +583,7 @@ This action instructs the controller to freeze running processes and save the in
 The write blocks until the platform has snapshotted the instance and created the new instance from the resulting template.
 When the write returns, the guest is already running as the freshly cloned instance, restored from the snapshot rather than continuing as the original.
 {/* vale Microsoft.Dashes = NO */}
-This lets the guest finish any instance-specific setup—such as reading per-instance data from an attached [inline ROM](/features/roms#inline-roms)—immediately after the write completes.
+This lets the guest finish any instance-specific setup—such as reading per-instance data from an attached [inline ROM](../features/roms.mdx#inline-roms)—immediately after the write completes.
 {/* vale Microsoft.Dashes = YES */}
 If the template already exists, the clone happens right away and the write returns without re-snapshotting.
 You can also create a template from an instance (even when it's running) by calling [`POST /instances/templates`](/api/platform/v1/instances#create-template-instances-from-instances), or using the CLI:
@@ -621,18 +649,20 @@ unikraft instance create --metro fra \
 [3m  cooldown-time[23m: 1s
 ```
 
-Templates support [delete locks](/platform/delete-locks), [tags](/platform/tagging), and [autokill](/features/autokill).
+Templates support [delete locks](./delete-locks.mdx), [tags](./tagging.mdx), and [autokill](../features/autokill.mdx).
 The platform measures autokill on a template from the time of last clone, not from instance stop time.
 
-:::info
+<Info>
+
 You can also have the platform create a template implicitly as part of an instance-create call, instead of converting and managing it yourself.
-See [On-demand templates](/features/on-demand-templates).
-:::
+See [On-demand templates](../features/on-demand-templates.mdx).
+
+</Info>
 
 ### Updating a template
 
 You can move a template to new images without recreating it.
-A `PATCH /instances/templates` request changes the image of a template, and the images of its [ROMs](/features/roms) and [plugins](/plugins):
+A `PATCH /instances/templates` request changes the image of a template, and the images of its [ROMs](../features/roms.mdx) and [plugins](../plugins.mdx):
 
 ```bash
 unikraft api /v1/instances/templates -X PATCH --metro fra \
@@ -647,7 +677,7 @@ The CLI sends the same request for the image of the template:
 unikraft instance template edit web-base --image <my-org>/web:v2
 ```
 
-To set a [pull policy or fetch headers](/platform/images#pull-policy-and-fetch-headers) for the new image, add `--pull-policy` or `--image-header`.
+To set a [pull policy or fetch headers](./images.mdx#pull-policy-and-fetch-headers) for the new image, add `--pull-policy` or `--image-header`.
 
 These properties only take the `set` operation.
 The patches for one template in a request make up a single update, and if one of them fails, none of them applies.
@@ -660,9 +690,9 @@ If the new revision fails, the template doesn't change, and `updates` reports th
 The instances of the template then follow the update:
 
 - An instance created from the template uses the new revision at its next start, unless it has a snapshot of its own.
-  This includes instances that [scale to zero](/features/scale-to-zero) in stateless mode.
+  This includes instances that [scale to zero](../features/scale-to-zero.mdx) in stateless mode.
 - An instance with a snapshot of its own, for example a suspended one, keeps its revision as long as it has that snapshot.
-- Templates created from the updated template follow it, and [autoscale](/features/autoscale) uses the new revision for new instances.
+- Templates created from the updated template follow it, and [autoscale](../features/autoscale.mdx) uses the new revision for new instances.
 - An instance with an image of its own, or with ROMs or plugins that replace those of the template, keeps its revision.
   That holds whether you set them at creation or later.
 
@@ -685,9 +715,11 @@ This enables layered configurations, for example a base template with a warm dat
 
 No depth limit applies to nesting, and circular references aren't possible because the template state is immutable once set.
 
-:::info
-You can also build such a hierarchy in a single API call with [on-demand templates](/features/on-demand-templates#nested-templates), where the platform creates each level only if it doesn't already exist.
-:::
+<Info>
+
+You can also build such a hierarchy in a single API call with [on-demand templates](../features/on-demand-templates.mdx#nested-templates), where the platform creates each level only if it doesn't already exist.
+
+</Info>
 
 For more information, check out the API reference for instance templates [here](/api/platform/v1/instances#create-template-instances-from-instances).
 
@@ -695,7 +727,7 @@ For more information, check out the API reference for instance templates [here](
 
 Use the [`GET /instances/metrics`](/api/platform/v1/instances#get-instances-metrics) endpoint to retrieve runtime statistics for one or more instances.
 With no identifiers, the platform returns metrics for all instances in your account.
-For more information, check out this dedicated section on [instance metrics](/platform/metrics).
+For more information, check out this dedicated section on [instance metrics](./metrics.mdx).
 
 ## Instance logs
 
@@ -719,5 +751,11 @@ unikraft instance logs --follow my-instance
 
 ## Learn more
 
-* The [CLI reference](/docs/cli/unikraft).
+* The [CLI reference](../cli/unikraft.mdx).
 * Unikraft Cloud's [REST API reference](/api/platform/v1), in particular the section on [instances](/api/platform/v1/instances).
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/platform/instances.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

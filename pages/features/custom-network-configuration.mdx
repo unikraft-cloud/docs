@@ -1,20 +1,48 @@
 ---
-title: Custom Network Configuration
-navigation_icon: network
+$schema: https://holocron.so/frontmatter.json
+title: "Custom Network Configuration"
+description: "Attach up to four network interfaces to an instance with your own IP addresses, MAC addresses, and TAP devices, and set the gateway and nameserver."
+icon: "lucide:network"
 availability:
   hosting: { cloud: false, dedicated: true, byoc: true, on-prem: true }
   plan: enterprise
   status: ga
   since: 11
   interfaces: { api: true, cli: true, sdk: true }
+prompt: |
+  Document how custom network configuration attaches up to four network interfaces to an instance.
+  Cover your own IP addresses, MAC addresses, and TAP devices, interfaces without an address, the gateway, the nameserver, and the managed network mode.
 ---
+
+import { Availability } from "../../src/Availability";
+import { PageFooter } from "../../src/PageFooter";
+
+{/* AUTO-GENERATED:AVAILABILITY-START */}
+<Visibility for="humans">
+<Availability spec={{"hosting": {"cloud": false, "dedicated": true, "byoc": true, "on-prem": true}, "plan": "enterprise", "status": "ga", "since": {"number": 11, "name": "Metis", "href": "/releases/r11-metis"}, "interfaces": {"api": true, "cli": true, "sdk": true}}} />
+</Visibility>
+
+<Visibility for="agents">
+
+> **Availability**
+>
+> Available on dedicated hosts, BYOC and on-prem. Not available on Unikraft Cloud.
+>
+> Exposed by the API, the CLI and the SDKs.
+>
+> Introduced in [Release 11: Metis](https://unikraft.com/docs/releases/r11-metis).
+>
+> See [Hosting options](https://unikraft.com/docs/platform/hosting-options).
+
+</Visibility>
+{/* AUTO-GENERATED:AVAILABILITY-END */}
 
 By default, Unikraft Cloud gives every instance a single network interface, allocated from the platform's address and TAP device pool.
 Custom network configuration lets you take control of this setup.
 It allows you to attach up to four interfaces, supply your own IP addresses, MAC addresses, and TAP devices, or take an interface with no address at all.
 You can also override the gateway and nameserver that the guest uses.
 
-This is the building block for private networking between your instances, and for the [network shield and relay](/features/network-shield).
+This is the building block for private networking between your instances, and for the [network shield and relay](./network-shield.mdx).
 
 ## How it works
 
@@ -36,7 +64,7 @@ Leaving out `network_interfaces` is the same as requesting a single pool-allocat
 ## Creating an instance with custom interfaces
 
 Add a `network_interfaces` array to your [`POST /instances`](/api/platform/v1/instances#create-instance) request.
-This example uses the image that the [Nginx guide](/guides/nginx) builds:
+This example uses the image that the [Nginx guide](../guides/nginx.mdx) builds:
 
 ```bash
 unikraft api /v1/instances --metro fra \
@@ -68,7 +96,7 @@ Each entry in `network_interfaces` accepts the following fields:
 | `mac` | No | The interface MAC address as `hh:hh:hh:hh:hh:hh`, see [custom MAC addresses](#custom-mac-addresses). |
 | `tap_name` | No | The TAP device to attach the interface to (15 characters or less), which on its own gives you [an interface without an address](#interfaces-without-an-address). |
 | `autoconfig` | No | Whether the platform configures the interface inside the guest, as described under [autoconfiguration](#autoconfiguration). |
-| `relay` | No | An object that routes all traffic through another interface, as described under [network shield and relay](/features/network-shield). |
+| `relay` | No | An object that routes all traffic through another interface, as described under [network shield and relay](./network-shield.mdx). |
 
 An `ip` and a `mac` each require a `tap_name`, while a `tap_name` on its own is enough.
 When you omit all three, Unikraft Cloud allocates the interface, its address, and its MAC from the platform's own pools.
@@ -95,7 +123,7 @@ unikraft instance create --metro fra \
   --network name=my-instance-public,ip=192.168.0.1/30,tap-name=vpc0,autoconfig=true
 ```
 
-`--network` takes `name`, `ip`, `mac`, `tap-name`, and `autoconfig`, and `relay.name`, `relay.uuid`, and `relay.dns` for a [relay](/features/network-shield).
+`--network` takes `name`, `ip`, `mac`, `tap-name`, and `autoconfig`, and `relay.name`, `relay.uuid`, and `relay.dns` for a [relay](./network-shield.mdx).
 It can't set `gateway` or `nameserver`, so use the API for these.
 With `--replicas`, a `--network` can't set `name`, `tap-name`, `ip`, or `mac`, because each replica needs its own.
 `unikraft instance get` shows the interfaces of an instance.
@@ -147,8 +175,8 @@ This is what a fully customer-managed network needs—an external IPAM, a CNI pl
 Your side provides the TAP device and decides the addressing on it, and the platform only attaches the guest's interface to that device.
 
 A CNI plugin can also supply the link's addressing and routes without requiring your app or image to configure them.
-Write the plugin's result into the instance's [`unikraft.com/cni` annotation](/features/annotations#guest-network-configuration-with-cni), and the guest matches the addresses in it to this interface by MAC address.
-It then configures those addresses and the result's [routes](/features/annotations#routes) itself.
+Write the plugin's result into the instance's [`unikraft.com/cni` annotation](./annotations.mdx#guest-network-configuration-with-cni), and the guest matches the addresses in it to this interface by MAC address.
+It then configures those addresses and the result's [routes](./annotations.mdx#routes) itself.
 The guest doesn't use stateless address autoconfiguration, so IPv6 addresses on the link have to come from that document or from inside the guest.
 A router advertisement on the link can still set the IPv6 default router and the maximum transmission unit.
 
@@ -159,7 +187,7 @@ Such an interface differs from an addressed one in three ways:
 - The platform keeps the interface out of the internal DNS and routes no service traffic to it.
 
 The platform also never derives a gateway or nameserver from a custom interface's network.
-Set the instance-level `nameserver` field, and either set `gateway` or list a default route in the [CNI annotation](/features/annotations#default-routes).
+Set the instance-level `nameserver` field, and either set `gateway` or list a default route in the [CNI annotation](./annotations.mdx#default-routes).
 Otherwise, configure both inside the guest.
 
 ### Autoconfiguration
@@ -173,7 +201,7 @@ An interface without one has to keep it off, because the platform then has no ad
 
 ### Network shield and relay
 
-An interface can route all its traffic through another instance's interface, which is how the [network shield](/features/network-shield) filters a workload's traffic and injects secrets on its behalf.
+An interface can route all its traffic through another instance's interface, which is how the [network shield](./network-shield.mdx) filters a workload's traffic and injects secrets on its behalf.
 Configure it with the `relay` field of a `network_interfaces` entry.
 
 Both ends of a relay have to be interfaces that Unikraft Cloud allocates, meaning entries where you set no `ip`, `mac`, or `tap_name` of your own.
@@ -181,18 +209,20 @@ Both ends of a relay have to be interfaces that Unikraft Cloud allocates, meanin
 ## Managed network mode
 
 {/* vale off */}
-:::caution[**Limited Access**]
+<Warning title="Limited Access">
+
 Managed network mode is only available in BYOC or on-prem Unikraft Cloud installations.
 Each host sets its network mode through host-level configuration.
 To explore such a deal - reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
-:::
+
+</Warning>
 {/* vale on */}
 
 Operators can hand a node's networking over to their own infrastructure entirely with `managed` network mode.
 
 In this mode the platform creates no network devices and assigns no IP addresses on that node.
 Every interface of an instance attaches to a TAP device that you create on the host before the instance starts, so every `network_interfaces` entry needs a `tap_name`.
-The address, gateway, and nameserver come from the request or from a [`unikraft.com/cni` annotation](/features/annotations#guest-network-configuration-with-cni):
+The address, gateway, and nameserver come from the request or from a [`unikraft.com/cni` annotation](./annotations.mdx#guest-network-configuration-with-cni):
 
 ```json title="POST /instances"
 {
@@ -231,21 +261,27 @@ The default mode, `isolates`, keeps the behavior that the rest of this page desc
 ## Limitations
 
 - An instance can have at most **four** network interfaces.
-- The feature requires the `net_manager` permission, so it's only available on [dedicated, BYOC, and on-prem installations](/platform/hosting-options#dedicated-byoc-and-on-prem-installations).
-- Creating a [template](/platform/instances#instance-templates) from an instance **drops** its network configuration, since binding a template to a specific TAP device or IP defeats the purpose of cloning many instances from it.
-- You currently **can't** [branch](/features/branching) or [checkpoint](/features/checkpoints) an instance with more than one interface.
-- The [relay](/features/network-shield) feature works between pool-allocated interfaces only, on both ends.
+- The feature requires the `net_manager` permission, so it's only available on [dedicated, BYOC, and on-prem installations](../platform/hosting-options.mdx#dedicated-byoc-and-on-prem-installations).
+- Creating a [template](../platform/instances.mdx#instance-templates) from an instance **drops** its network configuration, since binding a template to a specific TAP device or IP defeats the purpose of cloning many instances from it.
+- You currently **can't** [branch](./branching.mdx) or [checkpoint](./checkpoints.mdx) an instance with more than one interface.
+- The [relay](./network-shield.mdx) feature works between pool-allocated interfaces only, on both ends.
 - The create call sets the configuration once; **no** PATCH support exists yet.
 - [Managed network mode](#managed-network-mode) is only available on BYOC and on-prem installations, and requires the same permission as the rest of this feature.
 - On a node in managed mode, the TAP device of every interface has to exist before the instance starts.
-- On a node in managed mode, [autoscale](/features/autoscale), [relay](/features/network-shield) interfaces, internal [service groups](/platform/services), and the internal DNS for instance names aren't available.
+- On a node in managed mode, [autoscale](./autoscale.mdx), [relay](./network-shield.mdx) interfaces, internal [service groups](../platform/services.mdx), and the internal DNS for instance names aren't available.
 
 ## Learn more
 
-* [Network shield and relay](/features/network-shield): route an instance's traffic through another instance that filters it and injects credentials.
-* [Annotations](/features/annotations#guest-network-configuration-with-cni): hand a CNI result to the guest through the `unikraft.com/cni` annotation, and let it address its own interfaces.
-* [Kubernetes](/integrations/kubernetes#custom-networking-with-cni): how Kraftlet runs the CNI plugins of your cluster for Unikraft Cloud instances.
-* [Instances](/platform/instances): how instances work, including their lifecycle and configuration.
-* [Branching](/features/branching) and [Checkpoints](/features/checkpoints): create independent copies and reusable restore points of running instances.
-* [Instance templates](/platform/instances#instance-templates): reusable images that you clone into new instances.
+* [Network shield and relay](./network-shield.mdx): route an instance's traffic through another instance that filters it and injects credentials.
+* [Annotations](./annotations.mdx#guest-network-configuration-with-cni): hand a CNI result to the guest through the `unikraft.com/cni` annotation, and let it address its own interfaces.
+* [Kubernetes](../integrations/kubernetes.mdx#custom-networking-with-cni): how Kraftlet runs the CNI plugins of your cluster for Unikraft Cloud instances.
+* [Instances](../platform/instances.mdx): how instances work, including their lifecycle and configuration.
+* [Branching](./branching.mdx) and [Checkpoints](./checkpoints.mdx): create independent copies and reusable restore points of running instances.
+* [Instance templates](../platform/instances.mdx#instance-templates): reusable images that you clone into new instances.
 * Unikraft Cloud's [REST API reference](/api/platform/v1), in particular the section on [instances](/api/platform/v1/instances).
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/features/custom-network-configuration.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

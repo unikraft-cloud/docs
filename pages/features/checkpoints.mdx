@@ -1,6 +1,8 @@
 ---
-title: Checkpoints
-navigation_icon: save
+$schema: https://holocron.so/frontmatter.json
+title: "Checkpoints"
+description: "A checkpoint saves the memory and volume state of an instance as a named restore point. Create new instances from it, and keep a checkpoint history."
+icon: "lucide:save"
 availability:
   hosting: { cloud: true, dedicated: true, byoc: true, on-prem: true }
   plan: enterprise
@@ -9,23 +11,51 @@ availability:
   interfaces: { api: true, cli: true, sdk: true }
   notes:
     - text: Checkpoints are part of enterprise plans. Contact support to enable them for your account.
-      link: mailto:support@unikraft.com
+      link: "mailto:support@unikraft.com"
       linkText: support@unikraft.com
+prompt: |
+  Document how a checkpoint saves the full state of an instance as a reusable restore point, and how new instances load it.
+  Cover the checkpoint history, the checkpoint information, autokill, edits, deletion, the errors, and the limitations.
 ---
 
+import { Availability } from "../../src/Availability";
+import { PageFooter } from "../../src/PageFooter";
+
+{/* AUTO-GENERATED:AVAILABILITY-START */}
+<Visibility for="humans">
+<Availability spec={{"hosting": {"cloud": true, "dedicated": true, "byoc": true, "on-prem": true}, "plan": "enterprise", "status": "ga", "since": {"number": 11, "name": "Metis", "href": "/releases/r11-metis"}, "interfaces": {"api": true, "cli": true, "sdk": true}, "notes": [{"text": "Checkpoints are part of enterprise plans. Contact support to enable them for your account.", "link": "mailto:support@unikraft.com", "linkText": "support@unikraft.com"}]}} />
+</Visibility>
+
+<Visibility for="agents">
+
+> **Availability**
+>
+> Available on Unikraft Cloud (enterprise plan), dedicated hosts, BYOC and on-prem.
+>
+> Exposed by the API, the CLI and the SDKs.
+>
+> Introduced in [Release 11: Metis](https://unikraft.com/docs/releases/r11-metis).
+>
+> - Checkpoints are part of enterprise plans. Contact support to enable them for your account. [support@unikraft.com](mailto:support@unikraft.com)
+>
+> See [Hosting options](https://unikraft.com/docs/platform/hosting-options).
+
+</Visibility>
+{/* AUTO-GENERATED:AVAILABILITY-END */}
+
 A **checkpoint** captures the full state of an instance—its memory and volume state—at any moment, so you can later start new instances that resume from exactly that state.
-Unlike a [branch](/features/branching), which creates a single independent copy right away, a checkpoint is a reusable, named restore point that you can load as many times as you like.
+Unlike a [branch](./branching.mdx), which creates a single independent copy right away, a checkpoint is a reusable, named restore point that you can load as many times as you like.
 
 You can take a checkpoint of a running instance without stopping it, keep a history of successive checkpoints, and create new instances from any checkpoint later on.
 
 ## How it works
 
-Checkpointing builds on the same machinery as [branching](/features/branching).
+Checkpointing builds on the same machinery as [branching](./branching.mdx).
 When you create a checkpoint, Unikraft Cloud:
 
 1. Branches the source instance using copy-on-write (CoW) asynchronous snapshotting.
    Because the snapshot is copy-on-write and taken asynchronously, the source instance only pauses for a few milliseconds before it resumes running.
-2. Converts the resulting branch into an [instance template](/platform/instances#instance-templates) and marks it as a checkpoint.
+2. Converts the resulting branch into an [instance template](../platform/instances.mdx#instance-templates) and marks it as a checkpoint.
 
 This means checkpoints reuse the entire template lifecycle—storage, cloning, autokill, tags, and delete locks—but with their own dedicated endpoints.
 
@@ -63,7 +93,7 @@ unikraft api /v1/instances/checkpoints --metro fra \
   }'
 ```
 
-To take checkpoints on a recurring schedule rather than on demand, give the instance a `checkpoint` [scheduled operation](/features/cron-jobs#scheduled-checkpoints).
+To take checkpoints on a recurring schedule rather than on demand, give the instance a `checkpoint` [scheduled operation](./cron-jobs.mdx#scheduled-checkpoints).
 
 ## Checkpoint history
 
@@ -131,7 +161,7 @@ unikraft instance create --metro fra \
 Use `unikraft run --checkpoint` instead to load the checkpoint and follow the new instance's logs in one step.
 
 The new instance inherits the image, vCPUs, memory, arguments, environment, and saved memory and volume state from the checkpoint.
-As with [branching](/features/branching) and [instance templates](/platform/instances#instance-templates), you can configure the remaining properties—the instance `name`, [volumes](/platform/volumes), [ROMs](/features/roms), and [services](/platform/services).
+As with [branching](./branching.mdx) and [instance templates](../platform/instances.mdx#instance-templates), you can configure the remaining properties—the instance `name`, [volumes](../platform/volumes.mdx), [ROMs](./roms.mdx), and [services](../platform/services.mdx).
 
 The checkpoint must be ready (in the `checkpoint` state) before you can load it.
 Loading a checkpoint that's still in the `starting` state fails (see [Error handling](#error-handling)).
@@ -139,7 +169,7 @@ Loading a checkpoint that's still in the `starting` state fails (see [Error hand
 ## Autokill
 
 Like instance templates, checkpoints persist on the machine once created, holding onto the storage their snapshot occupies.
-A checkpoint can carry an [autokill](/features/autokill) policy that removes it automatically when nothing loads it for a configured time, measured from the last load.
+A checkpoint can carry an [autokill](./autokill.mdx) policy that removes it automatically when nothing loads it for a configured time, measured from the last load.
 
 Set the policy with `--autokill` when you create the checkpoint:
 
@@ -179,13 +209,15 @@ Delete a checkpoint by name or UUID:
 unikraft instance checkpoint delete my-checkpoint
 ```
 
-:::note
-If a checkpoint has a [delete lock](/platform/delete-locks) set, the delete request fails until you remove the lock:
+<Note>
+
+If a checkpoint has a [delete lock](../platform/delete-locks.mdx) set, the delete request fails until you remove the lock:
 
 ```bash
 unikraft instance checkpoint edit my-checkpoint --set delete-lock=false
 ```
-:::
+
+</Note>
 
 Deleting the instance that owns a set of checkpoints doesn't remove the checkpoints.
 They remain available to load until you delete them explicitly or their [autokill](#autokill) policy removes them.
@@ -199,7 +231,7 @@ Otherwise, a checkpoint request can fail for the following reasons:
 |---------------|-------|
 | `A checkpoint with the name '<name>' already exists` | A checkpoint with the requested name already exists. Choose a different name. |
 | `Failed to create instance from checkpoint: ...` | The referenced checkpoint isn't ready yet. Wait until it reaches the `checkpoint` state before loading it. |
-| `Deletion protection enabled` | The checkpoint has a [delete lock](/platform/delete-locks) set. Remove the lock before deleting. |
+| `Deletion protection enabled` | The checkpoint has a [delete lock](../platform/delete-locks.mdx) set. Remove the lock before deleting. |
 | `Failed to allocate checkpoint: ...` | The platform couldn't create the checkpoint (for example, it hit a quota limit). |
 
 ## Limitations
@@ -207,16 +239,22 @@ Otherwise, a checkpoint request can fail for the following reasons:
 - A checkpoint and the instances you load from it must stay in the same metro.
   The CLI catches a cross-metro checkpoint before it sends the request.
 - Checkpointing is only supported on `--type=micro` instances running on Firecracker (which is the default).
-  Full VMs running on QEMU, which [GPU instances](/platform/instances#gpus) require, don't support checkpointing yet, so a create request can't combine `--type=full` with `--checkpoint`.
-- Checkpointing builds on [branching](/features/branching), so it only works with block-based volumes (for example, `ext4`).
+  Full VMs running on QEMU, which [GPU instances](../platform/instances.mdx#gpus) require, don't support checkpointing yet, so a create request can't combine `--type=full` with `--checkpoint`.
+- Checkpointing builds on [branching](./branching.mdx), so it only works with block-based volumes (for example, `ext4`).
   The checkpoint clones the source's volume state consistently with its memory snapshot, which isn't supported for other volume types.
 
 ## Learn more
 
-* [Branching](/features/branching): create a single independent copy of a running instance—the mechanism checkpoints build on.
-* [Instance templates](/platform/instances#instance-templates): how templates work, the lifecycle checkpoints reuse.
-* [Autokill](/features/autokill): automatically removing checkpoints and templates the platform hasn't loaded recently.
-* [Snapshots](/features/snapshots): the copy-on-write snapshotting that underpins checkpoints.
-* [Serverless databases](/use-cases/serverless-databases): a use case that checkpoints a running PostgreSQL instance to capture and restore its state.
-* [Cron jobs / scheduled wake-ups](/features/cron-jobs#scheduled-checkpoints): the `checkpoint` action periodically creates restore points for an instance.
+* [Branching](./branching.mdx): create a single independent copy of a running instance—the mechanism checkpoints build on.
+* [Instance templates](../platform/instances.mdx#instance-templates): how templates work, the lifecycle checkpoints reuse.
+* [Autokill](./autokill.mdx): automatically removing checkpoints and templates the platform hasn't loaded recently.
+* [Snapshots](./snapshots.mdx): the copy-on-write snapshotting that underpins checkpoints.
+* [Serverless databases](../use-cases/serverless-databases.mdx): a use case that checkpoints a running PostgreSQL instance to capture and restore its state.
+* [Cron jobs / scheduled wake-ups](./cron-jobs.mdx#scheduled-checkpoints): the `checkpoint` action periodically creates restore points for an instance.
 * Unikraft Cloud's [REST API reference](/api/platform/v1), in particular the section on [instances](/api/platform/v1/instances).
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/features/checkpoints.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

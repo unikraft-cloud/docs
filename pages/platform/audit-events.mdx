@@ -1,6 +1,7 @@
 ---
-title: Audit events
-navigation_icon: scroll-text
+$schema: https://holocron.so/frontmatter.json
+title: "Audit events"
+icon: "lucide:scroll-text"
 description: |
   Follow changes to your instances and other objects live, and see who or what caused each one.
 availability:
@@ -11,15 +12,41 @@ availability:
   notes:
     - target: cloud
       text: Audit events are coming soon to Unikraft Cloud.
-      link: mailto:support@unikraft.com
+      link: "mailto:support@unikraft.com"
       linkText: Contact support to try them
     - target: cli
       text: The unikraft api command waits for the response to end, so it shows nothing for a stream. Use a client such as curl -N.
       link: "#subscribing-to-the-stream"
       linkText: Subscribe to the stream
+prompt: |
+  Document the audit event stream that reports changes to instances, volumes, service groups, and certificates, and the source of each change.
+  Cover the subscription, the filters, the event format and types, the attribution, and missed events.
+  Use @/apis/platform.yaml as the source for the event fields.
 ---
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "zudoku/ui/Tabs"
+import { Availability } from "../../src/Availability";
+import { PageFooter } from "../../src/PageFooter";
+
+{/* AUTO-GENERATED:AVAILABILITY-START */}
+<Visibility for="humans">
+<Availability spec={{"hosting": {"cloud": "soon", "dedicated": true, "byoc": true, "on-prem": true}, "plan": "enterprise", "status": "ga", "interfaces": {"api": true, "cli": false, "sdk": false}, "notes": [{"target": "cloud", "text": "Audit events are coming soon to Unikraft Cloud.", "link": "mailto:support@unikraft.com", "linkText": "Contact support to try them"}, {"target": "cli", "text": "The unikraft api command waits for the response to end, so it shows nothing for a stream. Use a client such as curl -N.", "link": "#subscribing-to-the-stream", "linkText": "Subscribe to the stream"}]}} />
+</Visibility>
+
+<Visibility for="agents">
+
+> **Availability**
+>
+> Available on dedicated hosts, BYOC and on-prem. Coming soon on Unikraft Cloud.
+>
+> Exposed by the API. Not exposed by the CLI and the SDKs yet.
+>
+> - Unikraft Cloud: Audit events are coming soon to Unikraft Cloud. [Contact support to try them](mailto:support@unikraft.com)
+> - CLI: The unikraft api command waits for the response to end, so it shows nothing for a stream. Use a client such as curl -N. [Subscribe to the stream](https://unikraft.com/docs/platform/audit-events#subscribing-to-the-stream)
+>
+> See [Hosting options](https://unikraft.com/docs/platform/hosting-options).
+
+</Visibility>
+{/* AUTO-GENERATED:AVAILABILITY-END */}
 
 **Audit events** tell you what changed on your instances, volumes, service groups, and certificates, and who or what changed it.
 Every event carries an `attribution` that names its source, such as an API request, the guest, or scale-to-zero, and the user behind an API request.
@@ -37,7 +64,7 @@ Use the stream to:
 Open a `GET` request on `/v1/audit`.
 The response is a [server-sent events](https://html.spec.whatwg.org/multipage/server-sent-events.html) stream that stays open and delivers each event as it happens:
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 
 ```bash title="curl"
 curl -N \
@@ -45,12 +72,14 @@ curl -N \
   "https://api.fra.unikraft.cloud/v1/audit"
 ```
 
-</CodeTabs>
+</CodeGroup>
 
-:::caution
+<Warning>
+
 Use a client that prints the response as it arrives, such as `curl -N`.
-The [`unikraft api`](/cli/unikraft/api) command currently waits for the response to end, so it shows nothing for a stream.
-:::
+The [`unikraft api`](../cli/unikraft/api.mdx) command currently waits for the response to end, so it shows nothing for a stream.
+
+</Warning>
 
 Any valid API token can subscribe.
 The stream only delivers events for objects that your account owns, and that still holds after you delete the object.
@@ -68,7 +97,7 @@ Each takes a comma-separated list:
 |---|---|
 | `events` | its type is one of the listed [event types](#event-types) |
 | `uuid` | it's about one of the listed objects |
-| `tags` | its instance carries **all** the listed [tags](/platform/tagging) |
+| `tags` | its instance carries **all** the listed [tags](./tagging.mdx) |
 
 An event has to match every parameter you set.
 [Lifecycle](#lifecycle-events) and [domain](#domain-events) events carry no tags, so a `tags` filter excludes them.
@@ -77,7 +106,7 @@ If you repeat a parameter, the last one wins.
 
 For example, to follow the state changes of all instances tagged `prod`:
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 
 ```bash title="curl"
 curl -N \
@@ -85,11 +114,11 @@ curl -N \
   "https://api.fra.unikraft.cloud/v1/audit?events=vm.state_change&tags=prod"
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 And to follow two specific instances:
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 
 ```bash title="curl"
 curl -N \
@@ -97,11 +126,11 @@ curl -N \
   "https://api.fra.unikraft.cloud/v1/audit?uuid=186ac04c-6ede-46eb-b559-7d6a97792e6b,303575f0-2b1e-4c9d-9d0e-7a1f4e2c8b55"
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 And to follow the instances that you create and delete, and the domains that your service groups get:
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 
 ```bash title="curl"
 curl -N \
@@ -109,7 +138,7 @@ curl -N \
   "https://api.fra.unikraft.cloud/v1/audit?events=vm.created,vm.deleted,domain.allocated"
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 The platform answers with `400 Bad Request` for an unknown parameter, an invalid UUID or tag, or a request that carries a body.
 The same goes for an unknown event type, or one the stream doesn't carry such as `vm.annotate`.
@@ -179,12 +208,12 @@ The platform sends `vm.state_change` whenever an instance moves to a different s
 | State | Meaning |
 |---|---|
 | `stopped` | Not running |
-| `standby` | Not running, but starts automatically on incoming requests, for example after [scale-to-zero](/features/scale-to-zero) |
+| `standby` | Not running, but starts automatically on incoming requests, for example after [scale-to-zero](../features/scale-to-zero.mdx) |
 | `starting` | Booting or resuming |
 | `running` | Running |
 | `draining` | Draining connections before it shuts down |
 | `stopping` | Shutting down |
-| `template` | Serving as a [template](/platform/instances#instance-templates) |
+| `template` | Serving as a [template](./instances.mdx#instance-templates) |
 {/* vale on */}
 
 An instance also changes between `stopped` and `standby` when only its autostart setting changes.
@@ -217,7 +246,7 @@ A start that the platform turns down before it changes anything produces no `vm.
 ### Stop information
 
 `data.stop` describes why an instance stopped.
-It holds the same information as the [stop reason](/platform/instances#stop-reason) of the instances API, with names in place of bits:
+It holds the same information as the [stop reason](./instances.mdx#stop-reason) of the instances API, with names in place of bits:
 
 | Field | Description |
 |---|---|
@@ -234,17 +263,17 @@ It holds the same information as the [stop reason](/platform/instances#stop-reas
 | `ukpd` | The platform initiated the stop |
 | `api` | A user initiated the stop through the API |
 | `force` | A force stop |
-| `scale-to-zero` | [Scale-to-zero](/features/scale-to-zero) or a suspend stopped the instance |
+| `scale-to-zero` | [Scale-to-zero](../features/scale-to-zero.mdx) or a suspend stopped the instance |
 
 | `cause` value | Meaning |
 |---|---|
-| `quota-exceeded` | Starting the instance would exceed a [quota](/platform/quotas) |
+| `quota-exceeded` | Starting the instance would exceed a [quota](./quotas.mdx) |
 | `no-gpu` | No GPU was free for the instance |
 | `image-unavailable` | The platform couldn't get the image |
-| `branch-failed` | [Branching](/features/branching) the instance failed |
-| `no-mem-vscaling` | The instance has a memory range for [vertical scaling](/features/vertical-scaling), but its image doesn't support memory vertical scaling |
-| `no-cpu-vscaling` | The instance has a vCPU range for [vertical scaling](/features/vertical-scaling), but its image doesn't support vCPU vertical scaling |
-| `resume-failed` | The instance stopped before it resumed from its [snapshot](/features/snapshots), and the next start resumes from the same snapshot until a stop request discards it |
+| `branch-failed` | [Branching](../features/branching.mdx) the instance failed |
+| `no-mem-vscaling` | The instance has a memory range for [vertical scaling](../features/vertical-scaling.mdx), but its image doesn't support memory vertical scaling |
+| `no-cpu-vscaling` | The instance has a vCPU range for [vertical scaling](../features/vertical-scaling.mdx), but its image doesn't support vCPU vertical scaling |
+| `resume-failed` | The instance stopped before it resumed from its [snapshot](../features/snapshots.mdx), and the next start resumes from the same snapshot until a stop request discards it |
 {/* vale on */}
 
 ### Lifecycle events
@@ -259,7 +288,7 @@ Lifecycle events tell you when an object appears, disappears, or changes its typ
 | `vm.released` | The platform stops keeping a deleted instance |
 | `vm.unnamed` | An instance gives its name to another object, and stays |
 | `vm.converted`, `vol.converted` | An object changes its type, for example an instance to a template |
-| `vm.migrated`, `vol.migrated`, `srvgrp.migrated` | A [migration](/features/live-migration) of the object to this node completes |
+| `vm.migrated`, `vol.migrated`, `srvgrp.migrated` | A [migration](../features/live-migration.mdx) of the object to this node completes |
 {/* vale on */}
 
 ```json
@@ -278,7 +307,7 @@ Lifecycle events tell you when an object appears, disappears, or changes its typ
 | `name` | Name of the object if it has one, or for `vm.unnamed` the name that the instance gave up |
 | `object_type` | What the object is after the change: `instance`, `template`, or `checkpoint` for an instance, and `volume` or `template` for a volume |
 | `retained` | `true` in `vm.deleted` when the platform keeps the deleted instance until a later `vm.released` |
-| `incoming` | `true` for the copy of the object that a [migration](/features/live-migration) creates on the destination |
+| `incoming` | `true` for the copy of the object that a [migration](../features/live-migration.mdx) creates on the destination |
 | `migrated_out` | `true` for the source copy of an object after its migration completes |
 
 Each lifecycle event states what the object is after the change, not what changed.
@@ -304,7 +333,7 @@ A domain belongs to a group from the time that its DNS record exists until the p
 |---|---|
 | `revision` | [Revision](#revisions) of the change |
 | `fqdn` | The domain, without the trailing dot |
-| `certificate` | UUID of the [certificate](/platform/certificates) of a custom domain |
+| `certificate` | UUID of the [certificate](./certificates.mdx) of a custom domain |
 | `internal` | `true` for an internal domain |
 | `migrated_out` | `true` when the source copy of a migrated service group gives up the domain |
 
@@ -337,14 +366,14 @@ The revisions start again at 1 when the platform restarts.
 | `api` | An API request |
 | `guest` | The instance itself, for example because its app exited |
 | `proxy` | The platform proxy, for example waking up an instance for an incoming request |
-| `scale-to-zero` | [Scale-to-zero](/features/scale-to-zero) putting an idle instance to sleep |
-| `autoscale` | [Autoscale](/features/autoscale) adding or removing instances |
-| `scheduled-op` | A [scheduled operation](/features/cron-jobs) reaching its due time |
-| `restart` | The [restart policy](/platform/instances#restart-policy) of a failed instance |
+| `scale-to-zero` | [Scale-to-zero](../features/scale-to-zero.mdx) putting an idle instance to sleep |
+| `autoscale` | [Autoscale](../features/autoscale.mdx) adding or removing instances |
+| `scheduled-op` | A [scheduled operation](../features/cron-jobs.mdx) reaching its due time |
+| `restart` | The [restart policy](./instances.mdx#restart-policy) of a failed instance |
 | `update` | An update that the platform applies to the instance |
 | `network` | A packet arriving for a stopped instance |
-| `autokill` | [Autokill](/features/autokill) |
-| `mtss` | The [snapshot](/features/snapshots) system |
+| `autokill` | [Autokill](../features/autokill.mdx) |
+| `mtss` | The [snapshot](../features/snapshots.mdx) system |
 | `system` | The platform, with no other cause to name |
 | `unknown` | The platform couldn't tell |
 {/* vale on */}
@@ -386,7 +415,8 @@ After a gap, read the current state of the instances you follow from the [instan
 
 ## Changes from earlier releases
 
-:::caution
+<Warning>
+
 Release 14 changes the format of instance events in the node event log:
 
 - `vm.state_change` carries the instance UUID in `object.uuid` rather than `data.vm`.
@@ -395,16 +425,13 @@ Release 14 changes the format of instance events in the node event log:
 - A reliable log sink drops an event after a short wait instead of blocking the controller.
   The sink setting `block_timeout_ms` sets the wait, 50 ms by default, and `0` restores the old blocking behavior.
   The platform configures log sinks at the node level, so coordinate with Unikraft to change it.
-:::
+
+</Warning>
 
 The same state change before and after release 14:
 
-<Tabs defaultValue="new">
-<TabsList>
-<TabsTrigger value="new">Release 14</TabsTrigger>
-<TabsTrigger value="old">Earlier releases</TabsTrigger>
-</TabsList>
-<TabsContent value="new">
+<Tabs>
+<Tab title="Release 14">
 
 ```json
 {
@@ -416,8 +443,8 @@ The same state change before and after release 14:
 }
 ```
 
-</TabsContent>
-<TabsContent value="old">
+</Tab>
+<Tab title="Earlier releases">
 
 ```json
 {
@@ -427,7 +454,7 @@ The same state change before and after release 14:
 }
 ```
 
-</TabsContent>
+</Tab>
 </Tabs>
 
 ## Limitations
@@ -436,16 +463,22 @@ The same state change before and after release 14:
   Beyond that, a new subscription fails until another one closes.
 - The stream doesn't replay older events.
 - Through the public API endpoint, the stream needs the proxy configuration of release 14.
-- You can't subscribe to [`vm.annotate`](/features/annotations#annotation-events).
+- You can't subscribe to [`vm.annotate`](../features/annotations.mdx#annotation-events).
 - Lifecycle and domain events carry no tags, so a `tags` filter excludes them.
 - A restart through the CLI shows up as a stop operation followed by a start operation, not as one `restart` operation.
-- [Autokill](/features/autokill) after a set count of requests shows up with the origin `proxy`.
+- [Autokill](../features/autokill.mdx) after a set count of requests shows up with the origin `proxy`.
 
 ## Learn more
 
-* [Metrics](/platform/metrics): runtime statistics for your instances.
-* [Instances](/platform/instances): instance states and lifecycle.
-* [Tagging](/platform/tagging): label instances to filter the stream.
-* [Scale-to-zero](/features/scale-to-zero) and [autokill](/features/autokill): the platform features that change instance state on their own.
-* [Annotations](/features/annotations#annotation-events): the `vm.annotate` event in the node event log.
+* [Metrics](./metrics.mdx): runtime statistics for your instances.
+* [Instances](./instances.mdx): instance states and lifecycle.
+* [Tagging](./tagging.mdx): label instances to filter the stream.
+* [Scale-to-zero](../features/scale-to-zero.mdx) and [autokill](../features/autokill.mdx): the platform features that change instance state on their own.
+* [Annotations](../features/annotations.mdx#annotation-events): the `vm.annotate` event in the node event log.
 * Unikraft Cloud's [REST API reference](/api/platform/v1).
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/platform/audit-events.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

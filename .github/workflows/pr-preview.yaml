@@ -34,6 +34,10 @@ jobs:
     steps:
     - name: Checkout
       uses: actions/checkout@v4
+      # The page footer reads the date of the last change to each page from
+      # the git history.
+      with:
+        fetch-depth: 0
 
     - name: Validate required secrets
       shell: bash

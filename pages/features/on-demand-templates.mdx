@@ -1,6 +1,8 @@
 ---
-title: On-Demand Templates
-navigation_icon: layers
+$schema: https://holocron.so/frontmatter.json
+title: "On-Demand Templates"
+description: "Create an instance template on demand in the instance create request with prepare and create_args. The platform reuses the template if it exists."
+icon: "lucide:layers"
 availability:
   hosting: { cloud: true, dedicated: true, byoc: true, on-prem: true }
   plan: all
@@ -11,9 +13,35 @@ availability:
       text: The CLI does not support on-demand template creation yet. Call the API, for example with the unikraft api command.
       link: /cli/unikraft/api
       linkText: unikraft api
+prompt: |
+  Document how the platform creates an instance template on demand from the template block of an instance create request.
+  Cover prepare and create_args, per-instance data, nested templates, autokill cleanup, and hash-based template names.
 ---
 
-[Instance templates](/platform/instances#instance-templates) let you pay an expensive initialization cost once, snapshot the warmed-up instance, and then stamp out new instances from that snapshot in milliseconds.
+import { Availability } from "../../src/Availability";
+import { PageFooter } from "../../src/PageFooter";
+
+{/* AUTO-GENERATED:AVAILABILITY-START */}
+<Visibility for="humans">
+<Availability spec={{"hosting": {"cloud": true, "dedicated": true, "byoc": true, "on-prem": true}, "plan": "all", "status": "ga", "interfaces": {"api": true, "cli": false, "sdk": true}, "notes": [{"target": "cli", "text": "The CLI does not support on-demand template creation yet. Call the API, for example with the unikraft api command.", "link": "/cli/unikraft/api", "linkText": "unikraft api"}]}} />
+</Visibility>
+
+<Visibility for="agents">
+
+> **Availability**
+>
+> Available on Unikraft Cloud, dedicated hosts, BYOC and on-prem.
+>
+> Exposed by the API and the SDKs. Not exposed by the CLI yet.
+>
+> - CLI: The CLI does not support on-demand template creation yet. Call the API, for example with the unikraft api command. [unikraft api](https://unikraft.com/docs/cli/unikraft/api)
+>
+> See [Hosting options](https://unikraft.com/docs/platform/hosting-options).
+
+</Visibility>
+{/* AUTO-GENERATED:AVAILABILITY-END */}
+
+[Instance templates](../platform/instances.mdx#instance-templates) let you pay an expensive initialization cost once, snapshot the warmed-up instance, and then stamp out new instances from that snapshot in milliseconds.
 The straightforward way to use them is to manage the template explicitly: create the template first, then create instances that reference it by name.
 
 *On-demand template creation* removes that explicit step.
@@ -23,7 +51,7 @@ If it already exists, the platform reuses it.
 This means you issue the same instance create operation every time and template management happens transparently in the background.
 
 This works for any instance-create call—not only one-off instances.
-In particular, you can create the template of an [autoscaled service](/features/autoscale) this way, so the platform prepares and manages the template autoscale clones from, without a separate template step.
+In particular, you can create the template of an [autoscaled service](./autoscale.mdx) this way, so the platform prepares and manages the template autoscale clones from, without a separate template step.
 
 ## On-demand template creation
 
@@ -68,7 +96,7 @@ The action is idempotent.
 When you set `prepare: true` and the template doesn't yet exist, the platform:
 
 1. Starts an instance from `create_args`.
-2. Waits for the guest to convert itself into a template by writing to `/uk/libukp/template_instance` (see [Instance templates](/platform/instances#instance-templates)).
+2. Waits for the guest to convert itself into a template by writing to `/uk/libukp/template_instance` (see [Instance templates](../platform/instances.mdx#instance-templates)).
 3. Takes a snapshot once the guest signals readiness—this snapshot becomes the template.
 4. Starts your actual instance from that snapshot.
 
@@ -77,11 +105,13 @@ If the template already exists, the platform skips steps 1–3 and your instance
 The guest controls the exact moment of snapshotting.
 It does heavy, instance-independent initialization up front, then writes to `/uk/libukp/template_instance` at the point where the state is worth capturing.
 
-:::caution
+<Warning>
+
 The image you specify in `create_args` **must** write to `/uk/libukp/template_instance` at some point during its execution.
 If it never does, the platform waits indefinitely: the instance stays in the `running` state and is never snapshotted, so your actual instance never starts.
 Make sure the image you use for template preparation includes this write.
-:::
+
+</Warning>
 
 ### The `create_args` object
 
@@ -93,7 +123,7 @@ This symmetry is what makes the feature composable: anything you can specify whe
 ## Injecting per-instance data
 
 A template snapshot locks in the environment and arguments captured at snapshot time, so every instance cloned from it starts from identical state.
-To pass data that differs per instance—a session ID, a config file, a function payload—attach an [inline ROM](/features/roms#inline-roms) to the instance-create call:
+To pass data that differs per instance—a session ID, a config file, a function payload—attach an [inline ROM](./roms.mdx#inline-roms) to the instance-create call:
 
 ```bash title="POST /instances"
 unikraft api /v1/instances --metro=fra \
@@ -192,7 +222,7 @@ This means a single call can create the worker template, the function template, 
 ## Automatic cleanup with autokill
 
 Named templates persist on the machine once created, holding onto the storage their snapshot occupies.
-To release that space automatically, give the template an [autokill](/features/autokill#instance-template-autokill) policy inside its `template` block:
+To release that space automatically, give the template an [autokill](./autokill.mdx#instance-template-autokill) policy inside its `template` block:
 
 ```bash title="POST /instances"
 unikraft api /v1/instances --metro=fra \
@@ -264,18 +294,26 @@ With this convention:
 
 Template management collapses into your standard instance create calls: to switch templates, you change `create_args` and the platform creates, reuses, or cleans up the right template.
 
-:::note
+<Note>
+
 Use real version tags (for example `v1.0`), not `latest`, in `create_args`.
 If you push a new image under the same `latest` tag, `create_args` doesn't change, so the hash and template name stay the same and the template is never updated.
 Bumping the tag to `v2.0` changes `create_args`, which produces a new hash, a new template name, and a freshly prepared template.
-:::
+
+</Note>
 
 ## Learn more
 
 {/* vale off */}
-* [Instance templates](/platform/instances#instance-templates)—how templates work, the guest-side `template_instance` write, and template hierarchies.
-* [ROMs](/features/roms) and [Inline ROMs](/features/roms#inline-roms)—injecting per-instance data into instances cloned from a template.
-* [Autokill](/features/autokill#instance-template-autokill)—automatically removing templates the platform hasn't cloned recently.
-* [Autoscale](/features/autoscale)—using on-demand templates as the source for autoscaled instances.
+* [Instance templates](../platform/instances.mdx#instance-templates)—how templates work, the guest-side `template_instance` write, and template hierarchies.
+* [ROMs](./roms.mdx) and [Inline ROMs](./roms.mdx#inline-roms)—injecting per-instance data into instances cloned from a template.
+* [Autokill](./autokill.mdx#instance-template-autokill)—automatically removing templates the platform hasn't cloned recently.
+* [Autoscale](./autoscale.mdx)—using on-demand templates as the source for autoscaled instances.
 {/* vale on */}
 * Unikraft Cloud's [REST API reference](/api/platform/v1), in particular the section on [instances](/api/platform/v1/instances).
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/features/on-demand-templates.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

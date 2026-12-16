@@ -4,4 +4,8 @@ runtime: base-compat:latest
 
 rootfs: ./Dockerfile
 
-cmd: ["/usr/bin/caddy", "run", "--config", "/etc/caddy/Caddyfile"]
+cmd: ["/usr/local/bin/node", "/docs/dist/rsc/index.js"]
+
+env:
+  NODE_ENV: production
+  PORT: "2015"

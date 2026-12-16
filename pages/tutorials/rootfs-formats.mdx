@@ -1,7 +1,15 @@
 ---
-title: Rootfs Formats
-navigation_icon: files
+$schema: https://holocron.so/frontmatter.json
+title: "Rootfs Formats"
+description: "Compare the CPIO and EROFS root filesystem formats on Unikraft Cloud for boot time and memory use, and set the rootfs format in the Kraftfile."
+icon: "lucide:files"
+prompt: |
+  Write a tutorial that compares the CPIO and EROFS root filesystem formats on Unikraft Cloud.
+  Explain how each format loads at boot, how to set the format in the Kraftfile, and the boot time and memory of each.
+  Deploy @https://github.com/unikraft-cloud/examples/tree/main/node-playwright-chromium with each format.
 ---
+
+import { PageFooter } from "../../src/PageFooter";
 
 Every virtual machine consists of at least two components: a kernel, and a root file system.
 This tutorial focuses on the latter, the **rootfs** (also known as initrd).
@@ -21,14 +29,15 @@ CPIO is a simple format which translates in the need to copy and unpack the enti
 This incurs a double memory usage during boot time, as the archive is first loaded into memory, then unpacked into a ramfs for the kernel to load.
 At runtime, the guest can reclaim the initial memory allocated for the archive, and will only use the unpacked ramfs.
 The boot times will still proportionally increase with the size of the CPIO archive.
-Another consequence of using a CPIO initrd is that [snapshots](/features/snapshots) must include them, since Unikraft Cloud can't track where they're stored in guest memory.
+Another consequence of using a CPIO initrd is that [snapshots](../features/snapshots.mdx) must include them, since Unikraft Cloud can't track where they're stored in guest memory.
 
 ### EROFS
 
 EROFS wins on startup efficiency by not needing to unpack the archive at all into guest memory.
 This means that you don't need to accommodate double the memory usage during boot time, and boot times are faster as well.
 
-:::tip
+<Tip>
+
 Another significant benefit of EROFS (although *not available yet* on public metros) is that Unikraft Cloud can enable `DAX` (Direct Access) on instances using EROFS rootfs.
 This means that the host side loads the initrd, and the guest gets a map (**not a copy**) of it into its memory.
 Thus, boot times aren't affected by the size of the rootfs at all.
@@ -37,7 +46,8 @@ This also means that snapshots can exclude the original initrd.
 Writing to the rootfs is still possible, because Unikraft Cloud uses **overlayfs** to mount the ramfs.
 Any file changes are present in the snapshot.
 Finally, `DAX` enables sharing the same rootfs image between many instances, increasing scalability.
-:::
+
+</Tip>
 
 ## Packaging the rootfs
 
@@ -57,13 +67,15 @@ They may only differ metadata-wise, depending on the implementation.
 You may observe that a CPIO archive is typically smaller on disk than an EROFS one.
 The only effect this has is on the time it takes to push the image.
 
-:::info
+<Info>
+
 The default format for the CLI tool is EROFS, as it provides better performance and lower memory usage at boot time.
-:::
+
+</Info>
 
 You can specify the rootfs format in the `Kraftfile`:
 
-<CodeTabs syncKey="kraftfile-rootfs-format">
+<CodeGroup sync>
 
 ```yaml title="EROFS"
 # Kraftfile
@@ -79,10 +91,10 @@ rootfs:
   format: cpio
 ```
 
-</CodeTabs>
+</CodeGroup>
 
 Below are two attempts at creating and starting an instance from the same [image](https://github.com/unikraft-cloud/examples/tree/main/node-playwright-chromium), packaged using both formats.
-A full guide on using this image is available [here](/guides/node-playwright-chromium).
+A full guide on using this image is available [here](../guides/node-playwright-chromium.mdx).
 
 ### EROFS deployment
 
@@ -122,12 +134,14 @@ unikraft run --metro fra \
 [3m  created[23m:    just now
 ```
 
-:::note
+<Note>
+
 `unikraft build` keeps the file owners of a `Dockerfile`, image, or tarball source, the way Docker does, so `COPY --chown` means what it says.
 Files from a directory source belong to root.
 EROFS is a read-only file system, so you can't change owners in place.
 To change them at run time, have the entrypoint copy those files to a writable path (for example, a volume) and run `chown` there.
-:::
+
+</Note>
 
 ### CPIO deployment
 
@@ -178,10 +192,16 @@ Simple arithmetic backs this.
 In the CPIO case, the kernel gets a copy of the archive in memory and needs to move it into ramfs.
 This extraction process requires double the memory of the archive size.
 This means the instance needs at least an extra (900-36)x2=1728MiB of memory compared to EROFS to boot.
-Finally, related to boot times, both cases have similar [warm boot](/features/snapshots) times, but the extra copies mentioned increase the cold boot time in the CPIO case.
+Finally, related to boot times, both cases have similar [warm boot](../features/snapshots.mdx) times, but the extra copies mentioned increase the cold boot time in the CPIO case.
 
 Bottom-line is, using EROFS is the go-to in every case where possible, as the upsides definitely outweigh the small downsides.
 
 ## Learn more
 
-* The [CLI reference](/docs/cli/unikraft).
+* The [CLI reference](../cli/unikraft.mdx).
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/tutorials/rootfs-formats.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

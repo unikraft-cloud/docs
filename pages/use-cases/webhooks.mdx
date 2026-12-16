@@ -1,7 +1,15 @@
 ---
-title: Webhooks
-navigation_icon: plug
+$schema: https://holocron.so/frontmatter.json
+title: "Webhooks"
+description: "Handle webhook events with microVMs that wake in milliseconds on each delivery, autoscale during event storms, and scale to zero between events."
+icon: "lucide:plug"
+prompt: |
+  Document how to run webhook handlers as microVMs on Unikraft Cloud.
+  Explain how scale-to-zero, autoscale, and load balancing let a handler wake on an event and cost nothing between events.
 ---
+
+import { FeatureRow, FeatureTable, FlowArrow, FlowBox, FlowDiagram, FlowGroup, FlowStack, FlowStackItem, UseCaseCta, ValueCard, ValueCards } from "../../src/DiagramComponents";
+import { PageFooter } from "../../src/PageFooter";
 
 {/* vale off */}
 
@@ -16,7 +24,7 @@ Send events to a microVM that wakes and responds in milliseconds, then shuts dow
     Endpoints that fire a few times a day stop being a standing bill.
   </ValueCard>
   <ValueCard title="Absorb event storms" metric="autoscale in < 10 ms">
-    When a provider replays a backlog, the service group [adds instances](/features/autoscale) in milliseconds and [balances](/features/load-balancing) across them.
+    When a provider replays a backlog, the service group [adds instances](../features/autoscale.mdx) in milliseconds and [balances](../features/load-balancing.mdx) across them.
   </ValueCard>
 </ValueCards>
 
@@ -69,3 +77,9 @@ The platform features this use case is built on.
 </UseCaseCta>
 
 {/* vale on */}
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/use-cases/webhooks.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>

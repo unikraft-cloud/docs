@@ -1,14 +1,38 @@
 ---
-title: ROMs
-navigation_icon: hard-drive
+$schema: https://holocron.so/frontmatter.json
+title: "ROMs"
+description: "Attach read-only memory (ROM) blobs with code or data to instances, so that one base image serves many apps. Use image-based ROMs or inline ROMs."
+icon: "lucide:hard-drive"
 availability:
   hosting: { cloud: true, dedicated: true, byoc: true, on-prem: true }
   plan: all
   status: ga
   interfaces: { api: true, cli: true, sdk: true }
+prompt: |
+  Document how to attach read-only memory (ROM) blobs to instances, so that one base image runs different app code or data.
+  Cover the setup with a base image and ROM files, inline ROMs, the limits, and the ROM names and mount points.
 ---
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "zudoku/ui/Tabs"
+import { Availability } from "../../src/Availability";
+import { PageFooter } from "../../src/PageFooter";
+
+{/* AUTO-GENERATED:AVAILABILITY-START */}
+<Visibility for="humans">
+<Availability spec={{"hosting": {"cloud": true, "dedicated": true, "byoc": true, "on-prem": true}, "plan": "all", "status": "ga", "interfaces": {"api": true, "cli": true, "sdk": true}}} />
+</Visibility>
+
+<Visibility for="agents">
+
+> **Availability**
+>
+> Available on Unikraft Cloud, dedicated hosts, BYOC and on-prem.
+>
+> Exposed by the API, the CLI and the SDKs.
+>
+> See [Hosting options](https://unikraft.com/docs/platform/hosting-options).
+
+</Visibility>
+{/* AUTO-GENERATED:AVAILABILITY-END */}
 
 Unikraft Cloud supports the ability to attach **Read-Only Memory (ROM)** blobs to instances.
 It allows you to create a general-purpose base image and then customize individual instances by attaching code or data as separate ROM blobs.
@@ -29,19 +53,21 @@ The ROM workflow consists of two main components:
 
 This separation allows you to maintain one base image while deploying many different instances with different data.
 
-:::tip
+<Tip>
+
 By default, the app running inside the base image needs to mount the attached ROM device.
 ROM blobs appear as block devices at paths like `/dev/ukp_rom_<rom_name>`, where `<rom_name>` is the ROM name you specify when creating the instance.
 
 For convenience, this guide uses **automounting** by setting the `at` field on a ROM entry.
 When `at` is present, the platform automatically mounts the ROM at the given path on boot, so your app can read files from it directly without any manual mount step.
-:::
+
+</Tip>
 
 ## Setup
 
 This example shows how to deploy Python functions using ROMs on Unikraft Cloud.
 Ensure you have the CLI installed and configured with your Unikraft Cloud account.
-Make sure to log into Unikraft Cloud and pick a [metro](/platform/metros) close to you.
+Make sure to log into Unikraft Cloud and pick a [metro](../platform/metros.mdx) close to you.
 This guide uses `fra` (Frankfurt, 🇩🇪):
 
 ```bash
@@ -52,14 +78,8 @@ unikraft login
 
 First, create a base image with a Python HTTP server that loads and executes custom Python programs from a ROM.
 
-<Tabs defaultValue="dockerfile">
-  <TabsList>
-    <TabsTrigger value="dockerfile">Dockerfile</TabsTrigger>
-    <TabsTrigger value="kraftfile">Kraftfile</TabsTrigger>
-    <TabsTrigger value="server">server.py</TabsTrigger>
-    <TabsTrigger value="wrapper">wrapper.sh</TabsTrigger>
-  </TabsList>
-  <TabsContent value="dockerfile">
+<Tabs>
+  <Tab title="Dockerfile">
 ```dockerfile title="Dockerfile"
 FROM python:3.12 AS build
 
@@ -97,8 +117,8 @@ COPY --from=build /usr/local/lib /usr/local/lib
 COPY ./wrapper.sh /wrapper.sh
 COPY ./server.py /src/server.py
 ```
-  </TabsContent>
-  <TabsContent value="kraftfile">
+  </Tab>
+  <Tab title="Kraftfile">
 ```yaml title="Kraftfile"
 spec: v0.7
 
@@ -111,8 +131,8 @@ rootfs:
 
 cmd: [ "/usr/bin/python3", "/src/server.py" ]
 ```
-  </TabsContent>
-  <TabsContent value="server">
+  </Tab>
+  <Tab title="server.py">
 ```python title="server.py"
 import argparse
 import importlib.util
@@ -163,8 +183,8 @@ def parse_args():
 if __name__ == "__main__":
     main(parse_args())
 ```
-  </TabsContent>
-  <TabsContent value="wrapper">
+  </Tab>
+  <Tab title="wrapper.sh">
 ```bash title="wrapper.sh"
 #!/usr/bin/sh
 
@@ -173,19 +193,23 @@ if __name__ == "__main__":
 /usr/bin/mount -t erofs /dev/ukp_rom_python_function /rom/
 exec "$@"
 ```
-  </TabsContent>
+  </Tab>
 </Tabs>
 
-:::tip
+<Tip>
+
 The commands below will use the `at` field to automount the ROM.
 That's why the `Kraftfile` omits the `wrapper.sh` script and the app can read the ROM file directly from `/rom/rom.py`.
-:::
 
-:::note
+</Tip>
+
+<Note>
+
 This base image builds for `x86_64` only, and its `Dockerfile` copies libraries from architecture-specific paths such as `/lib/x86_64-linux-gnu`.
 To run the same base image on ARM hosts, add `kraftcloud/arm64` to `targets`, and copy from the matching `aarch64-linux-gnu` paths.
-See [architectures](/platform/images#architectures) for more detail.
-:::
+See [architectures](../platform/images.mdx#architectures) for more detail.
+
+</Note>
 
 Package and push the base image:
 
@@ -204,11 +228,11 @@ unikraft images list
 To showcase the benefits of using ROMs, create two files, each containing a Python function that the base image will load and execute.
 Create a separate directory for each of the ROMs:
 
-```bash title=""
+```bash
 mkdir -p rom1/fs rom2/fs
 ```
 
-<CodeTabs>
+<CodeGroup>
 
 ```python title="rom1/fs/rom.py"
 def function():
@@ -239,14 +263,16 @@ targets:
 roms:
 - ./fs
 ```
-</CodeTabs>
+</CodeGroup>
 
-:::caution
+<Warning>
+
 ROMs are architecture-specific.
 A ROM `Kraftfile` has no `runtime` to take architectures from, so it names them itself under `targets`, or you pass `--arch` on the command line.
 A ROM build that does neither fails.
 Listing more than one architecture builds the ROM for each of them in one invocation, and each instance needs the ROM that matches the architecture of its base image.
-:::
+
+</Warning>
 
 Package and push the ROMs:
 
@@ -265,7 +291,7 @@ unikraft images list
 
 Create two instances with the same base image and attach different ROMs:
 
-<CodeTabs syncKey="cli">
+<CodeGroup sync>
 
 ```bash title="unikraft"
 unikraft run --metro fra \
@@ -364,14 +390,16 @@ curl -X POST \
 ]'
 ```
 
-</CodeTabs>
+</CodeGroup>
 
-:::note
+<Note>
+
 The API requires a `name` on each ROM entry, while the `unikraft` CLI derives one from `at` when you omit `name=`.
 See [ROM names and mount points](#rom-names-and-mount-points) for the rules that both fields follow.
-:::
 
-A ROM image also takes a [pull policy and fetch headers](/platform/images#pull-policy-and-fetch-headers).
+</Note>
+
+A ROM image also takes a [pull policy and fetch headers](../platform/images.mdx#pull-policy-and-fetch-headers).
 On `--rom`, add `pull-policy=<policy>` or `headers.<key>=<value>` next to `image=`.
 
 Check that the instances are up:
@@ -410,12 +438,14 @@ unikraft instances delete test-http-python-rom1 test-http-python-rom2
 ## Inline ROMs
 
 Instead of pre-packaging and pushing a ROM image to a registry, you can provide file contents directly in the instance creation request.
-This is useful when you create instances from a [template](/platform/instances#instance-templates) where the snapshot locks `ENV` and `ARGS`, but you still need to inject instance-specific data.
+This is useful when you create instances from a [template](../platform/instances.mdx#instance-templates) where the snapshot locks `ENV` and `ARGS`, but you still need to inject instance-specific data.
 
 {/* vale off */}
-:::note
+<Note>
+
 An inline ROM is ephemeral: it's automatically deleted once the last reference to it is closed.
-:::
+
+</Note>
 {/* vale on */}
 
 To use inline ROMs with `unikraft`, specify a local directory as source:
@@ -525,7 +555,7 @@ Since inline ROM data is base64-encoded in the JSON request body, the 8 MB reque
 ## ROM names and mount points
 
 The guest derives each ROM's device node, `/dev/ukp_rom_<name>`, from the ROM's `name`.
-A ROM name has a maximum length of 63 characters and contains only these characters, the same as a [plugin name](/plugins#plugin-names):
+A ROM name has a maximum length of 63 characters and contains only these characters, the same as a [plugin name](../plugins.mdx#plugin-names):
 
 - Lowercase and uppercase letters (`a`–`z`, `A`–`Z`)
 - Digits (`0`–`9`)
@@ -534,12 +564,12 @@ A ROM name has a maximum length of 63 characters and contains only these charact
 When a `--rom` flag carries no `name=`, the `unikraft` CLI builds the name from `at`.
 It drops the leading `/`, turns every other `/` into `-`, and removes every character other than a letter, a digit, or `-`, so `at=/rom/base` gives the name `rom-base`.
 
-A ROM can't share its name with a [plugin](/plugins) of the same instance, and that includes a name the CLI derives from `at`.
-For example, a ROM at `/sandbox` gets the name `sandbox`, which collides with the [sandbox plugin](/plugins/sandbox).
+A ROM can't share its name with a [plugin](../plugins.mdx) of the same instance, and that includes a name the CLI derives from `at`.
+For example, a ROM at `/sandbox` gets the name `sandbox`, which collides with the [sandbox plugin](../plugins/sandbox.mdx).
 
 The `at` field takes an absolute path without `.` or `..` components and without colons (`:`).
-The platform reserves `/uk` and every path below it for its own use in the guest, where it mounts [plugins](/plugins#how-it-works), so a ROM can't mount there.
-The same rule applies to the mount points of [volumes](/platform/volumes).
+The platform reserves `/uk` and every path below it for its own use in the guest, where it mounts [plugins](../plugins.mdx#how-it-works), so a ROM can't mount there.
+The same rule applies to the mount points of [volumes](../platform/volumes.mdx).
 Two ROMs of the same instance also can't mount at the same path.
 
 | Error message | Cause |
@@ -562,10 +592,16 @@ Use the `--help` option for detailed information on using Unikraft Cloud:
 unikraft --help
 ```
 
-Or visit the [CLI Reference](/docs/cli/unikraft).
+Or visit the [CLI Reference](../cli/unikraft.mdx).
 For more information on the features used in this use case and how to use them, check out the following documentation:
 
 * Unikraft Cloud's [REST API reference](/api/platform/v1), and in particular the [instances API](/api/platform/v1/instances).
-* [Tutorial](/tutorials/rootfs-volumes-roms) explaining the difference of storage media on Unikraft Cloud.
-* Running [serverless functions](/use-cases/serverless-functions) packaged as ROMs on Unikraft Cloud.
-* Running and customizing [game servers](/use-cases/game-servers) using ROMs on Unikraft Cloud.
+* [Tutorial](../tutorials/rootfs-volumes-roms.mdx) explaining the difference of storage media on Unikraft Cloud.
+* Running [serverless functions](../use-cases/serverless-functions.mdx) packaged as ROMs on Unikraft Cloud.
+* Running and customizing [game servers](../use-cases/game-servers.mdx) using ROMs on Unikraft Cloud.
+
+<Visibility for="humans">
+{/* AUTO-GENERATED:PAGE-FOOTER-START */}
+<PageFooter file="pages/features/roms.mdx" />
+{/* AUTO-GENERATED:PAGE-FOOTER-END */}
+</Visibility>
