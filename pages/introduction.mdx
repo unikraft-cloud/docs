@@ -3,6 +3,7 @@ title: Introduction
 navigation_icon: book-check
 ---
 
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "zudoku/ui/Tabs"
 
 Unikraft Cloud is a from-first-principles virtualization solution and cloud platform based on **MicroVMs** which provides best-in-class performance, security, and scalability.
 
@@ -11,6 +12,15 @@ Running your app on Unikraft Cloud is like running a container but with hardware
 Expect higher server density, cost-savings, I/O performance boosts, active vCPU pricing and _much more_.
 
 ## Quick start
+
+{/* vale off */}
+<Tabs defaultValue="cli">
+<TabsList>
+<TabsTrigger value="cli">Use the CLI</TabsTrigger>
+<TabsTrigger value="agent">Connect your agent</TabsTrigger>
+</TabsList>
+{/* vale on */}
+<TabsContent value="cli">
 
 <Stepper toc={false}>
 
@@ -92,3 +102,12 @@ Expect higher server density, cost-savings, I/O performance boosts, active vCPU 
    ```
 
 </Stepper>
+
+</TabsContent>
+<TabsContent value="agent">
+
+Connect your AI assistant to Unikraft Cloud with the [MCP server](/mcp) at `https://mcp.unikraft.com/mcp`.
+Visit [mcp.unikraft.com](https://mcp.unikraft.com) for the steps for your assistant.
+
+</TabsContent>
+</Tabs>

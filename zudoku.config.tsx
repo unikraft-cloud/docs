@@ -18,6 +18,7 @@ import {
   ValueCard,
   ValueCards,
 } from "./src/DiagramComponents";
+import { AgentLogo } from "./src/AgentLogo";
 import { Availability } from "./src/Availability";
 import { topNavMenus } from "./src/TopNavMenus";
 import { UseCaseCast, UseCaseVideo } from "./src/UseCaseMedia";
@@ -62,6 +63,7 @@ const config: ZudokuConfig = {
   },
   mdx: {
     components: {
+      AgentLogo,
       Availability,
       CheckpointTimeline,
       FeatureRow,
@@ -395,7 +397,6 @@ const config: ZudokuConfig = {
           collapsed: false,
           items: [
             "/cli/fields",
-            "/cli/mcp",
             {
               type: "category",
               label: "Kraftfile",
@@ -689,6 +690,8 @@ const config: ZudokuConfig = {
     { from: "/integrations/karpenter", to: "/integrations/kubernetes#autoscaling-the-cluster" },
     // The Plugins overview.
     { from: "/features/plugins", to: "/plugins" },
+    // The MCP server page used to live under CLI.
+    { from: "/cli/mcp", to: "/mcp" },
     // These Concepts pages used to live under CLI and Tutorials.
     { from: "/cli/registries", to: "/concepts/registries" },
     { from: "/cli/remote-builds", to: "/concepts/remote-builds" },
