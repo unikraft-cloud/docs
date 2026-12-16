@@ -1,5 +1,5 @@
 import type { ZudokuConfig } from "zudoku";
-import { BlocksIcon, UnplugIcon } from "zudoku/icons";
+import { UnplugIcon, WrenchIcon } from "zudoku/icons";
 import {
   CheckpointTimeline,
   FeatureRow,
@@ -333,6 +333,30 @@ const config: ZudokuConfig = {
       ],
     },
     {
+      type: "link",
+      label: "Platform API",
+      icon: "unplug",
+      to: "/api/platform/v1",
+    },
+    {
+      type: "link",
+      label: "Sandbox plugin API",
+      icon: "square-terminal",
+      to: "/api/plugins/sandbox",
+    },
+    {
+      type: "link",
+      label: "noVNC plugin API",
+      icon: "screen-share",
+      to: "/api/plugins/novnc",
+    },
+    {
+      type: "link",
+      label: "Network shield plugin API",
+      icon: "shield",
+      to: "/api/plugins/netshield",
+    },
+    {
       type: "category",
       label: "SDKs",
       icon: "code",
@@ -599,37 +623,8 @@ const config: ZudokuConfig = {
         },
       ],
     } as any,
-    {
-      type: "link",
-      label: "Platform API",
-      icon: "unplug",
-      to: "/api/platform/v1",
-    },
-    {
-      type: "link",
-      label: "Sandbox plugin API",
-      icon: "square-terminal",
-      to: "/api/plugins/sandbox",
-    },
-    {
-      type: "link",
-      label: "noVNC plugin API",
-      icon: "screen-share",
-      to: "/api/plugins/novnc",
-    },
-    {
-      type: "link",
-      label: "Network shield plugin API",
-      icon: "shield",
-      to: "/api/plugins/netshield",
-    },
+    "/mcp",
     "/integrations/kubernetes",
-    {
-      type: "link",
-      label: "Docker",
-      icon: "package",
-      to: "/tutorials/docker-to-ukc",
-    },
     "/integrations/omnara",
     {
       type: "category",
@@ -669,9 +664,9 @@ const config: ZudokuConfig = {
         ],
       },
       {
-        label: "Integrations",
-        icon: BlocksIcon,
-        tabs: ["Kubernetes", "Docker", "Omnara"],
+        label: "Tools",
+        icon: WrenchIcon,
+        tabs: ["CLI", "SDKs", "MCP server", "Kubernetes", "Omnara"],
       },
     ]),
   },
