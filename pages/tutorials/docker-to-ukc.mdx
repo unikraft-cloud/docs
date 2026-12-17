@@ -78,7 +78,8 @@ In this first-pass `Kraftfile`:
 
 * `targets: kraftcloud/x86_64` specifies the platform and architecture pairs to build for.
   Without `targets`, you must pass `--arch` to `unikraft build`.
-  Add `kraftcloud/arm64` to the list to also build for ARM hosts.
+  To also build for the `arm64` hosts of an installation, add `kraftcloud/arm64` to the list.
+  The public metros have no `arm64` hosts.
 * `rootfs: ./Dockerfile` tells the CLI to build the root filesystem from the `Dockerfile`.
 * `cmd: [...]` explicitly sets the process arguments that should run inside the instance.
 
