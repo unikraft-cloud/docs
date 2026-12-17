@@ -21,13 +21,6 @@ You can use them for three things:
 3. **Structured log output**—you select which annotations the platform injects into the VM's console log output.
 {/* vale on */}
 
-{/* vale off */}
-:::caution
-Dedicated `unikraft` CLI subcommands for annotations are coming soon.
-In the meantime, drive annotations through the [API](/api/platform/v1/instances), which you can invoke with `curl` or the [`unikraft api`](/cli/unikraft/api) command.
-:::
-{/* vale on */}
-
 ## Annotation keys
 
 An annotation is a set of key-value pairs.
@@ -53,7 +46,18 @@ For example:
 
 ## Creating an instance with annotations
 
-Add an `annotations` object to the instance body when you create it.
+Give one `--annotation` flag for each key-value pair when you create the instance.
+The [`unikraft run`](/cli/unikraft/run) command also accepts the flag:
+
+```bash
+unikraft instance create --metro fra \
+  --name annotations-demo \
+  --image <my-org>/annotations-demo:latest \
+  --annotation my-key=value1 \
+  --annotation example.com/annotation2=value2
+```
+
+With the API, add an `annotations` object to the instance body.
 Each entry is a key-value pair:
 
 ```bash
@@ -262,8 +266,8 @@ Then read the [instance logs](/platform/instances#instance-logs), which name any
 
 ## Patching annotations
 
-Update the annotations on an existing instance with a [`PATCH /instances`](/api/platform/v1/instances) request.
-The body is an array of patch operations, each naming the target instance, the `annotations` property, and one of three operations: `set`, `add`, or `del`.
+Update the annotations on an existing instance with [`unikraft instance edit`](/cli/unikraft/instances/edit) or a [`PATCH /instances`](/api/platform/v1/instances) request.
+The API body is an array of patch operations, each naming the target instance, the `annotations` property, and one of three operations: `set`, `add`, or `del`.
 
 :::note
 Annotation changes apply only while the instance is in the `stopped` state.
@@ -272,7 +276,14 @@ If you patch a running instance, the platform accepts the request and queues the
 
 ### Replace all annotations (`set`)
 
-`set` replaces all existing annotations with the object you provide:
+`set` replaces all existing annotations with the object you provide.
+In the CLI, the `--annotation` flag of `unikraft instance edit` does a `set`:
+
+```bash
+unikraft instance edit annotations-demo \
+  --annotation env=production \
+  --annotation team=platform
+```
 
 ```bash
 unikraft api /v1/instances -X PATCH --metro fra \
@@ -293,6 +304,10 @@ unikraft api /v1/instances -X PATCH --metro fra \
 It overwrites keys that already exist and leaves the other keys untouched:
 
 ```bash
+unikraft instance edit annotations-demo --add annotations=added-key=added-value
+```
+
+```bash
 unikraft api /v1/instances -X PATCH --metro fra \
   '[{
     "name": "annotations-demo",
@@ -307,7 +322,13 @@ unikraft api /v1/instances -X PATCH --metro fra \
 ### Delete annotations (`del`)
 
 `del` removes specific keys.
-The value is an array of key names (or a single key as a string):
+In the CLI, give the key without a value:
+
+```bash
+unikraft instance edit annotations-demo --del annotations=my-key
+```
+
+In the API, the value is an array of key names (or a single key as a string):
 
 ```bash
 unikraft api /v1/instances -X PATCH --metro fra \
@@ -382,7 +403,6 @@ The [audit event stream](/platform/audit-events) doesn't carry `vm.annotate`, so
 - The guest applies only `interfaces[].mac`, `ips[].interface`, `ips[].address`, `ips[].gateway`, and `routes` from that document.
 - Applying `routes` requires the latest base-compat guest kernel.
   An instance that resumes from a [snapshot](/features/snapshots) keeps the kernel that the snapshot captured, and applies routes only after it cold-boots on the latest kernel.
-- Dedicated `unikraft` CLI subcommands aren't available yet, so drive annotations through the [API](/api/platform/v1/instances).
 - The platform sets up [log-output](#annotations-in-log-output) forwarding at the node level, not through the instances API.
 - The [`vm.annotate` event](#annotation-events) needs switching on in the node's event configuration.
 
