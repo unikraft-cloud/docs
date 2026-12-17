@@ -17,7 +17,7 @@ You can use them for three things:
 
 {/* vale off */}
 1. **Custom metadata**—the instance's startdata includes its annotations, so the guest can read them at runtime.
-2. **Guest network configuration**—the guest applies the [CNI result](#guest-network-configuration-with-cni) in the `unikraft.com/cni` annotation to its network interfaces.
+2. **Guest network configuration**—on dedicated, BYOC, and on-prem installations, the guest applies the [CNI result](#guest-network-configuration-with-cni) in the `unikraft.com/cni` annotation to its network interfaces.
 3. **Structured log output**—you select which annotations the platform injects into the VM's console log output.
 {/* vale on */}
 

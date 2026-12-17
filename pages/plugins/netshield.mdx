@@ -45,10 +45,11 @@ The plugin takes these keys in `config`, all optional:
 
 The plugin ignores a key that it doesn't know and a value that isn't valid, and logs a warning.
 
-Send requests to the plugin through the [plugin endpoint](/plugins#how-it-works) of the shield, for example with [`unikraft api`](/cli/unikraft/api):
+Send requests to the plugin through the [plugin endpoint](/plugins#how-it-works) of the shield, for example with [`unikraft api`](/cli/unikraft/api).
+In the examples, `<installation>` is the metro name of your installation in a CLI [profile](/tutorials/kraftkit-to-unikraft#profile-management).
 
 ```bash
-unikraft api /v1/instances/<shield-uuid>/plugins/netshield/status --metro fra
+unikraft api /v1/instances/<shield-uuid>/plugins/netshield/status --metro <installation>
 ```
 
 The plugin has no authentication of its own.
@@ -158,7 +159,7 @@ Add policies with a `POST` request.
 The request takes an array, even for one policy, and adds all its policies, or none:
 
 ```bash
-unikraft api /v1/instances/<shield-uuid>/plugins/netshield/policies --metro fra \
+unikraft api /v1/instances/<shield-uuid>/plugins/netshield/policies --metro <installation> \
   '[
     {
       "id": "allow-openai",
@@ -246,7 +247,7 @@ The shield replaces patterns only in HTTPS requests that an `https` policy allow
 Add the policy first, and then the secret:
 
 ```bash
-unikraft api /v1/instances/<shield-uuid>/plugins/netshield/policies --metro fra \
+unikraft api /v1/instances/<shield-uuid>/plugins/netshield/policies --metro <installation> \
   '[
     {
       "id": "allow-github-api",
@@ -256,7 +257,7 @@ unikraft api /v1/instances/<shield-uuid>/plugins/netshield/policies --metro fra 
     }
   ]'
 
-unikraft api /v1/instances/<shield-uuid>/plugins/netshield/secrets --metro fra \
+unikraft api /v1/instances/<shield-uuid>/plugins/netshield/secrets --metro <installation> \
   '[
     {
       "id": "github-token",
@@ -290,7 +291,7 @@ A bandwidth limit caps the traffic that the shield sends to the sandboxes, in bi
 The value must be divisible by 8:
 
 ```bash
-unikraft api -X PUT /v1/instances/<shield-uuid>/plugins/netshield/limits --metro fra \
+unikraft api -X PUT /v1/instances/<shield-uuid>/plugins/netshield/limits --metro <installation> \
   '{ "bandwidth_limit": { "max_bits_per_second": 10000000 } }'
 ```
 
@@ -307,7 +308,7 @@ It doesn't show the traffic of the sandboxes.
 The `category` parameter selects `api` or `policy` entries, and `order=desc` lists the newest entries first:
 
 ```bash
-unikraft api '/v1/instances/<shield-uuid>/plugins/netshield/logs?category=policy&order=desc&count=10' --metro fra
+unikraft api '/v1/instances/<shield-uuid>/plugins/netshield/logs?category=policy&order=desc&count=10' --metro <installation>
 ```
 
 ## When a change fails

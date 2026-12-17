@@ -36,10 +36,11 @@ Leaving out `network_interfaces` is the same as requesting a single pool-allocat
 ## Creating an instance with custom interfaces
 
 Add a `network_interfaces` array to your [`POST /instances`](/api/platform/v1/instances#create-instance) request.
-This example uses the image that the [Nginx guide](/guides/nginx) builds:
+This example uses the image that the [Nginx guide](/guides/nginx) builds.
+In the examples, `<installation>` is the metro name of your installation in a CLI [profile](/tutorials/kraftkit-to-unikraft#profile-management).
 
 ```bash
-unikraft api /v1/instances --metro fra \
+unikraft api /v1/instances --metro <installation> \
   '{
     "name": "my-instance",
     "image": "<my-org>/nginx:latest",
@@ -88,7 +89,7 @@ This lets you reference one instance's interface from another.
 Pass `--network` to `unikraft instance create`, `unikraft instance run`, or `unikraft run`, once for each interface and in the same order:
 
 ```bash
-unikraft instance create --metro fra \
+unikraft instance create --metro <installation> \
   --name my-instance \
   --image <my-org>/nginx:latest \
   --network name=my-instance-private \

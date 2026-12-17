@@ -38,10 +38,11 @@ In the meantime, set them through the [API](/api/platform/v1/instances#create-in
 :::
 {/* vale on */}
 
-This request gives the image that the [Nginx guide](/guides/nginx) builds a memory range and a vCPU range:
+This request gives the image that the [Nginx guide](/guides/nginx) builds a memory range and a vCPU range.
+In the examples, `<installation>` is the metro name of your installation in a CLI [profile](/tutorials/kraftkit-to-unikraft#profile-management).
 
 ```bash title="POST /instances"
-unikraft api /v1/instances --metro=fra \
+unikraft api /v1/instances --metro=<installation> \
    '{
    "name": "my-instance",
    "image": "<my-org>/nginx:latest",

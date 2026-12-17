@@ -68,6 +68,7 @@ The shield reads its [certificate authority](/plugins/netshield#certificate-auth
 The sandbox runs the official Debian image, with the [sandbox plugin](/plugins/sandbox) so that you can run commands in it.
 An inline ROM puts `ca.crt` at `/usr/local/share/ca-certificates/shield/ca.crt`, so that the sandbox can [trust the CA](/plugins/netshield#trust-the-ca-in-a-sandbox).
 The sandbox gets 512 MB of memory, which `apt-get` needs.
+In the examples, `<installation>` is the metro name of your installation in a CLI [profile](/tutorials/kraftkit-to-unikraft#profile-management).
 
 <CodeTabs syncKey="cli">
 
@@ -97,7 +98,7 @@ jq -n --rawfile cert ca.crt --rawfile key ca.key \
         }
       }
     ]
-  }' | unikraft api /v1/instances --metro fra @-
+  }' | unikraft api /v1/instances --metro <installation> @-
 ```
 
 ```bash title="Sandbox instance (relay client)"
@@ -134,7 +135,7 @@ jq -n --rawfile cert ca.crt \
         "at": "/usr/local/share/ca-certificates/shield"
       }
     ]
-  }' | unikraft api /v1/instances --metro fra @-
+  }' | unikraft api /v1/instances --metro <installation> @-
 ```
 
 </CodeTabs>
@@ -149,7 +150,7 @@ These policies allow the following traffic:
   An inbound policy names the sandbox by its private name, `<name>.internal`, so send it after you create the sandbox.
 
 ```bash
-unikraft api -X PUT /v1/instances/<shield-uuid>/plugins/netshield/policies --metro fra \
+unikraft api -X PUT /v1/instances/<shield-uuid>/plugins/netshield/policies --metro <installation> \
   '[
     {
       "id": "allow-debian",
@@ -211,7 +212,7 @@ The `relay` object accepts the following fields:
 With the CLI, set the relay with the `relay.name`, `relay.uuid`, and `relay.dns` keys of [`--network`](/features/custom-network-configuration#with-the-cli):
 
 ```bash
-unikraft instance create --metro fra \
+unikraft instance create --metro <installation> \
   --name my-sandbox \
   --image official/debian:13 \
   --network relay.name=my-shield-iface
