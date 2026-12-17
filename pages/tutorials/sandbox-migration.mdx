@@ -1,0 +1,1322 @@
+---
+title: Migrate Sandboxes From E2B, Daytona, or Modal
+navigation_label: Sandbox Migration
+navigation_icon: arrow-right-left
+---
+
+This guide moves a sandbox workload from E2B, Daytona, or Modal to Unikraft Cloud.
+It maps each concept to its SDK calls, CLI commands, and HTTP requests.
+It also lists the behavior that changes.
+
+On Unikraft Cloud, a sandbox is an instance with the [sandbox plugin](/plugins/sandbox) attached.
+The instance is a microVM with its own kernel.
+The plugin runs commands and reads and writes files, like E2B's `commands` and `files`, Daytona's `process` and `fs`, or Modal's `exec` and `filesystem`.
+Templates, snapshots, standby, volumes, and ports come from the instance API.
+
+The Unikraft Cloud examples in this guide ran in December 2026.
+They used `@unikraft/cloud` 0.3.0, `unikraft-cloud` 0.4.0 (Python), the Go module `unikraft.com/cloud/sdk/plugins/sandbox` 0.5.0, the `unikraft` CLI 0.6.2, and `curl`.
+The E2B, Daytona, and Modal calls come from their documentation in December 2026: the E2B SDK 2.67, the Daytona documentation, and the Modal Python SDK 1.7.
+They didn't run for this guide.
+These platforms change often, and some calls below are in beta or alpha there.
+
+## Before you start
+
+Plugins are part of enterprise plans.
+Ask [support](mailto:support@unikraft.com) to enable the sandbox plugin for the account.
+[Troubleshooting](#troubleshooting) shows what happens when it isn't.
+
+Some features that this guide maps to need their own enablement.
+Ask for the ones you use in the same request:
+
+| Feature | Replaces | Availability |
+|---|---|---|
+| Sandbox plugin | Commands and files | Enterprise plans |
+| Branching | E2B and Daytona `fork()` | Enterprise plans |
+| Checkpoints | E2B and Daytona snapshots of a running sandbox | Enterprise plans |
+| Network shield | Egress rules and secret injection | Enterprise plans, on dedicated, BYOC, and on-prem installations only |
+| GPUs | Modal `gpu=` | Enterprise preview |
+| Templates, scale-to-zero, volumes, schedules, autokill | Warm starts, automatic pause, storage, timeouts | All plans |
+
+Set the token and the metro:
+
+```bash
+export UKC_TOKEN="<token>"
+export UKC_METRO="fra"   # a metro code, or https://api.<metro>.unikraft.cloud/v1
+```
+
+The Go SDK adds `/v1` itself.
+With Go, use a metro code, or the address without `/v1`.
+
+Install the SDK for your language:
+
+```bash
+npm install @unikraft/cloud    # JavaScript and TypeScript
+pip install unikraft-cloud     # Python 3.10 or newer, async only
+go get unikraft.com/cloud/sdk/plugins/sandbox
+```
+
+The JavaScript SDK has a `Sandbox` class.
+The Python SDK reaches the plugin through an instance handle: `ukc.instances.get(uuid=...).sandbox()`.
+The Go module has a `Target` that works like `os/exec`.
+The `unikraft` CLI covers the same steps, so you can try a migration by hand before you port code.
+See [From the CLI](#from-the-cli).
+The Ruby SDK (`unikraft-cloud`, Ruby 3.3 or newer) covers the platform API, but not the plugin.
+From Ruby, and from languages without an SDK such as Java, call the plugin over HTTP.
+See [Over HTTP](#over-http).
+
+Daytona has two platforms.
+This guide covers Daytona v0, the platform at `daytona.io/docs`, which the SDK 2.x reaches through `daytona.v0`.
+Daytona v2 has a different API, and this guide doesn't map it.
+
+## Concepts side by side
+
+| Concept | E2B | Daytona | Modal | Unikraft Cloud |
+|---|---|---|---|---|
+| Sandbox | `Sandbox` | `Sandbox` | `modal.Sandbox` | Instance with the sandbox plugin |
+| Base environment | Template | Snapshot | `modal.Image` | OCI image built with `unikraft build` |
+| Warm start | Template start command | Warm pool, VM hot snapshot | Memory snapshot (alpha) | Instance template |
+| Run a command | `commands.run` | `process.exec` | `sb.exec` | `exec`, `start` |
+| Files | `files.read`, `files.write` | `fs.upload_file`, `fs.download_file` | `sb.filesystem.*` | `readFile`, `writeFile`, `mkdir`, `upload` |
+| Pause with memory | `pause()` | `pause()` (VM sandboxes) | `_experimental_snapshot()` (ends the sandbox) | `suspend` |
+| Pause automatically | `lifecycle.on_timeout = "pause"` (at the timeout) | Automatic stop, automatic pause (VM sandboxes) | `idle_timeout` (terminates) | Stateful scale-to-zero (when idle) |
+| Lifetime limit | `timeout`, 5 min default | Automatic stop after 15 idle minutes, `ttl_minutes` | `timeout`, 300 s default, 24 h at most | None while it runs |
+| Copy a running sandbox | `fork()` | `fork()` (VM sandboxes) | `snapshot_filesystem()`, then create (files only) | Branch (`branch_from`) |
+| Rewind point | `create_snapshot()` | `create_snapshot()` | `snapshot_filesystem()`, `snapshot_directory()` | Checkpoint |
+| Persistent storage | `Volume` (private beta) | Volume (object storage) | `modal.Volume` | Volume |
+| Public port | `get_host(port)` | `get_preview_link(port)` | `encrypted_ports`, `tunnels()` | Service group, public FQDN |
+| Egress control | `network.allow_out`, `deny_out` | `network_block_all`, `network_allow_list`, `domain_allow_list` | `block_network`, `outbound_policy` | Network shield plugin |
+| Secret injection | `Secret`, `network.rules` | `secrets` | `OutboundRoute.https` (beta) | Network shield plugin |
+| Labels | `metadata` | Labels | `tags` (key and value) | `tags` (strings), `annotations` |
+| Reconnect | `Sandbox.connect(id)` | `daytona.v0.get(id)` | `Sandbox.from_id(id)` | `Sandbox.connect({ uuid })` or `{ name }` |
+
+## Behavior that changes
+
+### Commands start with an empty environment
+
+A command runs as root, in `/`, with no `HOME` and none of the instance's `env`.
+E2B runs `bash -l` as `user` in `/home/user`.
+Daytona runs commands as `daytona` in the image's `WORKDIR`, or in that user's home folder when the image has none.
+Modal takes `workdir`, `env`, and `secrets` once, when it creates the sandbox.
+Pass `cwd` and `env` with each command, and use absolute paths.
+To run a command as another user, call `su` or `runuser` in the command.
+To give every command the instance's `env`, attach the plugin with `inherit_env: true`:
+
+```ts
+const sandbox = await Sandbox.create({
+ env: { MODE: "test" },
+ plugins: [{ name: "sandbox", image: "plugins/sandbox:latest", config: { inherit_env: true } }],
+});
+```
+
+A per-command `env` still replaces a variable of the same name.
+
+### A non-zero exit is a value, not an error
+
+`exec` returns `exitcode` (JavaScript) or `exit_code` (Python), and it doesn't throw.
+The E2B SDKs raise `CommandExitException` (Python) or `CommandExitError` (JavaScript) instead, so remove the `try` blocks that catch it and check the code.
+The Go SDK follows `os/exec`: `Run` returns a `*sandbox.ExitError` for a non-zero exit.
+
+### A sandbox has no lifetime limit
+
+E2B and Modal end a sandbox after five minutes by default, and Daytona stops a container sandbox after 15 idle minutes.
+A running Unikraft sandbox runs until you delete it.
+Use stateful scale-to-zero so that an idle sandbox costs nothing, and set a deadline when you need one.
+See [Lifetime and cleanup](#lifetime-and-cleanup).
+
+### Converting a sandbox makes a template
+
+Converting a sandbox into a template consumes the sandbox.
+To copy a running sandbox and keep it, use a branch.
+To keep a point to return to, use a checkpoint.
+
+### A clone can't take environment variables
+
+The environment is part of the template's snapshot.
+A create request with `template` and `env` fails with `Cannot specify 'env' when creating an instance from a template that has a snapshot`.
+Pass the values with each command, or write them to a file after the clone starts.
+See [Data for one clone](#data-for-one-clone).
+
+### A clone starts with the template's memory
+
+Random number generators, generated IDs, and open connections come from the snapshot.
+A process that ran before the snapshot keeps its random state on every clone.
+Reseed or regenerate identity in the clone when it matters.
+
+### A suspended sandbox doesn't wake on requests
+
+After `suspend`, the plugin answers `404`.
+Call `start`, then `ready`, before the next command.
+A sandbox in standby from scale-to-zero is different: the next request wakes it.
+
+### JavaScript commands are command lines
+
+The plugin's shell interprets the string.
+Modal passes an argument vector, so join and quote the arguments.
+The Python SDK accepts both: a string, or a list that runs without a shell.
+The Go SDK has `Command` for an argument vector and `CommandLine` for a string.
+
+### The JavaScript SDK deletes a stopped sandbox after 5 minutes
+
+`Sandbox.create()` sets `autokill: { time_ms: 300000 }` unless you pass your own value.
+Autokill deletes an instance that stays stopped for that long, and a suspended sandbox is `stopped`.
+E2B keeps a paused sandbox until you delete it, so set a longer time, or `0` for none, before you port `pause()`:
+
+```ts
+const sandbox = await Sandbox.create({ autokill: { time_ms: 0 } });
+```
+
+The Python SDK, the CLI, and plain HTTP requests set no autokill.
+In a test, a sandbox suspended with the default disappeared five minutes later.
+One with `time_ms: 0` resumed after the same five minutes, with its files.
+
+### A command has no default timeout
+
+E2B kills a command after 60 seconds unless you pass `timeout=0`, and Daytona's `exec` waits 10 seconds by default.
+A Unikraft command runs until it ends.
+The timeouts also differ between the SDKs.
+In JavaScript, `timeoutSeconds` only ends the wait: `exitcode` is `null`, and the command keeps running.
+In Python, `timeout` interrupts the command: `sleep 30` with `timeout=2` returned after 2.2 s, with `interrupted` set and `exit_code` equal to `-2`.
+To end a command yourself, send it a signal.
+
+### CPU and memory have fixed sizes
+
+`vcpus` and `memory_mb` are what the sandbox gets.
+Modal's `cpu` and `memory` are requests that a sandbox can burst beyond, and `cpu=1` is one physical core, about 2 vCPUs.
+E2B sets the size in the template, and Daytona takes memory and disk in GiB.
+Size the sandbox for its peak.
+
+### Activity means inbound traffic and running commands
+
+Scale-to-zero counts requests that reach the sandbox, and a command started through the plugin holds it awake.
+Daytona is the opposite: a background process doesn't hold off the automatic stop.
+E2B's timeout ignores activity, and only `set_timeout` extends it.
+See [Pause, resume, and idle sandboxes](#pause-resume-and-idle-sandboxes).
+
+### The sandbox has no E2B variables
+
+E2B sets `E2B_SANDBOX`, `E2B_SANDBOX_ID`, and `E2B_TEMPLATE_ID` in the sandbox.
+Code that reads them needs the value passed in, for example in `env` or in a file.
+
+## The same program on each platform
+
+The program writes a script, runs it with one environment variable, prints the exit code and the output, and deletes the sandbox.
+
+### Before
+
+E2B (Python):
+
+```python
+from e2b import Sandbox
+
+sbx = Sandbox.create(timeout=600)
+try:
+    sbx.files.write("/home/user/hello.sh", 'echo "hello from $(uname -m), MODE=$MODE"\n')
+    result = sbx.commands.run("sh hello.sh", cwd="/home/user", envs={"MODE": "test"})
+    print(result.exit_code, result.stdout)
+finally:
+    sbx.kill()
+```
+
+Daytona (Python):
+
+```python
+from daytona import Daytona
+
+daytona = Daytona()
+sandbox = daytona.v0.create()
+try:
+    sandbox.fs.upload_file(b'echo "hello from $(uname -m), MODE=$MODE"\n', "hello.sh")
+    response = sandbox.process.exec("sh hello.sh", env={"MODE": "test"})
+    print(response.exit_code, response.result)
+finally:
+    sandbox.delete()
+```
+
+This is the SDK 2.x form, where every client call goes through `daytona.v0`.
+With the SDK 0.x, the call is `daytona.create()`.
+The methods on the sandbox object have the same names in both.
+
+Modal (Python):
+
+```python
+import modal
+
+app = modal.App.lookup("hello-sandbox", create_if_missing=True)
+sb = modal.Sandbox.create(app=app, image=modal.Image.debian_slim(), timeout=600)
+try:
+    sb.filesystem.write_text('echo "hello from $(uname -m), MODE=$MODE"\n', "/work/hello.sh")
+    p = sb.exec("sh", "/work/hello.sh", env={"MODE": "test"})
+    p.wait()
+    print(p.returncode, p.stdout.read())
+finally:
+    sb.terminate()
+```
+
+### After
+
+Unikraft Cloud (JavaScript):
+
+```ts
+import { Sandbox } from "@unikraft/cloud";
+
+const sandbox = await Sandbox.create();
+try {
+  await sandbox.mkdir("/work");
+  await sandbox.writeFile("/work/hello.sh", 'echo "hello from $(uname -m), MODE=$MODE"\n');
+  const result = await sandbox.exec("sh /work/hello.sh", { env: { MODE: "test" } });
+  console.log(result.exitcode, result.stdout);
+} finally {
+  await sandbox.delete();
+}
+```
+
+`Sandbox.create()` boots `debian-slim:latest` with 2 GiB of memory and waits until the plugin answers.
+With Node.js 24 or TypeScript 5.2, `await using sandbox = await Sandbox.create()` replaces the `try` block.
+
+Unikraft Cloud (Python):
+
+```python
+import asyncio
+
+from unikraft_cloud import UnikraftCloud
+
+SCRIPT = 'echo "hello from $(uname -m), MODE=$MODE"\n'
+
+
+async def main() -> None:
+    async with UnikraftCloud() as ukc:
+        inst = await ukc.instances.create(
+            image="debian-slim:latest",
+            memory_mb=2048,
+            autostart=True,
+            plugins=[{"name": "sandbox", "image": "plugins/sandbox:latest"}],
+        )
+        try:
+            sb = ukc.instances.get(uuid=inst.uuid).sandbox()
+            await sb.wait_ready(timeout=60)
+            await sb.fs.write("/work/hello.sh", SCRIPT, parents=True)
+            result = await sb.exec("sh /work/hello.sh", env={"MODE": "test"})
+            print(result.exit_code, result.stdout.decode())
+        finally:
+            await ukc.instances.get(uuid=inst.uuid).delete()
+
+
+asyncio.run(main())
+```
+
+The Python SDK is async.
+`stdout` and `stderr` are `bytes`.
+In a test, the plugin answered 0.5 s after the create request.
+If your code is synchronous, wrap each call in `asyncio.run`, or move to the async client of the source SDK first: `AsyncSandbox` in E2B, `AsyncDaytona` in Daytona, and `.aio` in Modal.
+
+Unikraft Cloud (Go):
+
+```go
+package main
+
+import (
+  "bytes"
+  "context"
+  "errors"
+  "fmt"
+  "os"
+
+  plugin "unikraft.com/cloud/plugins/sandbox"
+  "unikraft.com/cloud/sdk/platform"
+  "unikraft.com/cloud/sdk/plugins/sandbox"
+)
+
+func main() {
+  ctx := context.Background()
+  target := sandbox.Target{
+    Client:   plugin.NewClient(), // reads UKC_TOKEN and UKC_METRO
+    Instance: platform.Instance{Uuid: os.Args[1]},
+    Plugin:   "sandbox",
+  }
+
+  script := []byte("echo \"hello from $(uname -m), MODE=$MODE\"\n")
+  if err := target.Mkdir(ctx, "/work", true); err != nil {
+    panic(err)
+  }
+  if err := target.WriteFile(ctx, "/work/hello.sh", script, false); err != nil {
+    panic(err)
+  }
+
+  var stdout bytes.Buffer
+  cmd := target.Command(ctx, "sh", "/work/hello.sh")
+  cmd.Env = map[string]string{"MODE": "test"}
+  cmd.Stdout = &stdout
+
+  code := 0
+  if err := cmd.Run(); err != nil {
+    var exit *sandbox.ExitError
+    if !errors.As(err, &exit) {
+      panic(err)
+    }
+    code = exit.Code
+  }
+  fmt.Println(code, stdout.String())
+}
+```
+
+The program takes the UUID of a sandbox that exists, for example one from `unikraft instance create`.
+`platform.NewClientFromEnv().CreateInstance` creates one from Go.
+The Go SDK streams each command over a WebSocket, so `Stdout` receives the output while the command runs.
+With `UKC_METRO` set to an address that ends in `/v1`, the program fails with `404 Not Found` and `No API endpoint`.
+
+Unikraft Cloud (CLI):
+
+```bash
+printf 'echo "hello from $(uname -m), MODE=$MODE"\n' > hello.sh
+
+unikraft instance create --name hello --image debian-slim:latest --memory 2GiB --autostart \
+  --plugin name=sandbox,image=plugins/sandbox:latest
+unikraft instance write hello hello.sh /work/hello.sh --parents
+unikraft instance exec hello -e MODE=test -- sh /work/hello.sh
+echo "exit code: $?"
+unikraft instance delete hello
+```
+
+`exec` exits with the command's exit code.
+[Over HTTP](#over-http) has the same program with `curl`.
+
+## Call maps
+
+`sandbox` is the JavaScript `Sandbox`.
+`sb` is the Python sandbox handle, and `inst` is `ukc.instances.get(uuid=...)`.
+The left column uses the Python names of the source SDK.
+[JavaScript names and units](#javascript-names-and-units) lists what differs in JavaScript, and [Go](#go) maps the Go module.
+
+### E2B
+
+| E2B | Unikraft (JavaScript) | Unikraft (Python) |
+|---|---|---|
+| `Sandbox.create("tag")` | `Sandbox.create({ template: { name } })` | `ukc.instances.create(template={"name": ...}, autostart=True)` |
+| `Sandbox.create(timeout=)` | `schedules`, `autokill`, see [lifetime and cleanup](#lifetime-and-cleanup) | Same |
+| `Sandbox.create(envs=...)` | `Sandbox.create({ env })`, see [the empty environment](#commands-start-with-an-empty-environment) | `create(env=...)` |
+| `Sandbox.create(metadata=...)` | `tags`, `annotations` | Same |
+| `commands.run(cmd, cwd=, envs=)` | `exec(cmd, { cwd, env })` | `sb.exec(cmd, cwd=, env=)` |
+| `commands.run(cmd, timeout=)` | `exec(cmd, { timeoutSeconds })`, see [command timeouts](#a-command-has-no-default-timeout) | `sb.exec(cmd, timeout=)` |
+| `commands.run(cmd, user=)` | `su` or `runuser` in the command | Same |
+| `commands.run(cmd, background=True)` | `start(cmd)` | `sb.run(cmd)` |
+| `on_stdout=`, `on_stderr=` | Poll `command.logsRaw("stdout", { offset })` | `sb.exec(cmd, on_output=...)` |
+| `handle.wait()` | `command.wait()` | `command.wait()` |
+| `handle.kill()`, `commands.kill(pid)` | `command.signal("KILL")` | `command.signal("KILL")` |
+| `commands.list()`, `commands.connect(pid)` | `sandbox.commands()`, `sandbox.command(uuid)` | `sb.commands()`, `sb.command(uuid)` |
+| `send_stdin`, `close_stdin` | `command.stdin(data, { eof })` | `command.write_stdin(data, eof=)`, or `sb.exec(cmd, stdin=)` |
+| `files.write(path, data)` | `writeFile(path, data)` | `sb.fs.write(path, data, parents=True)` |
+| `files.write_files([...])` | One `writeFile` per file | One `sb.fs.write` per file |
+| `files.read(path)` | `readFile(path)`, a `Uint8Array` to decode | `sb.fs.read_text(path)` |
+| `files.read(path, format="bytes")` | `readFile(path)` | `sb.fs.read(path)` |
+| `files.make_dir(path)` | `mkdir(path)` | `sb.fs.mkdir(path, parents=True)` |
+| `files.list`, `remove`, `rename`, `exists`, `get_info` | `exec` with `ls`, `rm`, `mv`, `test -e`, `stat` | Same |
+| `kill()` | `delete()` | `await inst.delete()` |
+| `pause()` | `instance.suspend()`, see [autokill](#the-javascript-sdk-deletes-a-stopped-sandbox-after-5-minutes) | `await inst.suspend()` |
+| `Sandbox.connect(id)` | `Sandbox.connect({ uuid })`, then `instance.start()` and `ready()` if suspended | `inst.sandbox()`, `await inst.start()` |
+| `set_timeout(s)` | `schedules`, `autokill` | Same |
+| `Sandbox.list(query=...)` | `ukc.metro("fra").sandboxes.list({ tags })` | `ukc.instances.list(tags=...)` |
+| `get_info()`, `is_running()` | `await sandbox.instance`, then `state` | `await inst`, then `state` |
+| `get_metrics()` | `sandbox.instance.metrics()` | `inst.metrics()` |
+| `fork()` | `Sandbox.create({ branch_from: { uuid } })` | `create(branch_from={"uuid": ...}, autostart=True)` |
+| `create_snapshot()`, `Sandbox.create(snapshot_id)` | Checkpoint, then `Sandbox.create({ checkpoint: { name } })` | Checkpoint, then `create(checkpoint={"name": ...})` |
+| `Volume.create(name)`, `volume_mounts={path: volume}` | Create the volume, then `volumes: [{ name, at }]` | Same |
+| `lifecycle={"on_timeout": "pause", "auto_resume": True}` | `scale_to_zero: { policy: "idle", stateful: true }` | Same |
+| `network={"allow_out": [...]}`, `allow_internet_access=False` | Network shield plugin | Same |
+| `Secret.create`, `network["rules"]` | Network shield secrets | Same |
+| `get_host(port)` | `service_group` in the create request | Same |
+| `run_code(code)` | `writeFile`, then `exec("python3 ...")` | Same |
+
+An E2B fork lives for 15 seconds unless you pass a `timeout`.
+A Unikraft branch has no lifetime limit, so delete the branches that you don't need.
+
+### Daytona
+
+With the Daytona SDK 2.x, the client calls in this table go through `daytona.v0`, for example `daytona.v0.create(...)`.
+
+| Daytona | Unikraft (JavaScript) | Unikraft (Python) |
+|---|---|---|
+| `create(CreateSandboxFromImageParams(image=))` | `Sandbox.create({ image })` | `ukc.instances.create(image=..., plugins=[...])` |
+| `create(CreateSandboxFromSnapshotParams(snapshot=))` | `Sandbox.create({ template: { name } })` | `create(template={"name": ...})` |
+| `Resources(cpu=, memory=, disk=)` in GiB | `vcpus`, `memory_mb` in MiB, a volume for disk | Same |
+| `env_vars=` | `env`, see [the empty environment](#commands-start-with-an-empty-environment) | Same |
+| `os_user=` | `su` or `runuser` in the command | Same |
+| `labels=`, `set_labels` | `tags` | Same |
+| `process.exec(cmd, cwd, env, timeout)` | `exec(cmd, { cwd, env, timeoutSeconds })` | `sb.exec(cmd, cwd=, env=, timeout=)` |
+| `response.result` | `result.stdout`, with `result.stderr` apart | `result.stdout`, `result.stderr` |
+| `process.code_run(code)` | `writeFile`, then `exec` | Same |
+| `create_session`, `execute_session_command(id, SessionExecuteRequest(command=, run_async=True))` | `start(cmd)` | `sb.run(cmd)` |
+| `get_session_command_logs` | `command.logs()` | `command.logs()` |
+| `get_session_command_logs_async(..., on_stdout, on_stderr)` | Poll `command.logsRaw("stdout", { offset })` | `command.stream()`, or `sb.exec(cmd, on_output=...)` |
+| `send_session_command_input` | `command.stdin(data)` | `command.write_stdin(data)` |
+| `fs.upload_file(data, path)` | `writeFile(path, data)` (arguments swap) | `sb.fs.write(path, data)` |
+| `fs.upload_files([FileUpload(...)])` | One `writeFile` per file | `sb.fs.upload_file(local, path)` per file |
+| `fs.download_file(path)` | `readFile(path)` | `sb.fs.read(path)`, or `sb.fs.read_to(path, local)` |
+| `fs.create_folder(path, mode)` | `mkdir(path)`, then `chmod` | Same |
+| `fs.list_files`, `get_file_info`, `delete_file`, `set_file_permissions` | `exec` with `ls`, `stat`, `rm`, `chmod` and `chown` | Same |
+| `fs.find_files`, `search_files`, `replace_in_files`, `move_files` | `exec` with `grep`, `find`, `sed`, `mv` | Same |
+| `git.clone(...)`, `git.add`, `git.commit`, `git.push` | `exec("git ...")`, with `git` in the image | Same |
+| `stop()` | `instance.stop()` | `await inst.stop()` |
+| `start()` | `instance.start()`, then `ready()` | `await inst.start()`, `sb.wait_ready()` |
+| `pause()` | `instance.suspend()` | `await inst.suspend()` |
+| `archive()` | Keep the data on a volume, and delete the sandbox | Same |
+| `delete()` | `delete()` | `await inst.delete()` |
+| `fork()` | `Sandbox.create({ branch_from: { name } })` | `create(branch_from={"name": ...})` |
+| `create_snapshot(name)` | Template or checkpoint, see [Images and templates](#images-and-templates) | Same |
+| `auto_stop_interval`, `auto_pause_interval` | `scale_to_zero` | Same |
+| `auto_delete_interval` | `autokill: { time_ms }` | Same |
+| `ephemeral=True` | `autokill: { time_ms }` with a short time, or `--rm` in the CLI | Same |
+| `ttl_minutes=`, `set_ttl` | A `schedules` entry with the `delete` action | Same |
+| `refresh_activity()` | Not needed: see [activity](#activity-means-inbound-traffic-and-running-commands) | Same |
+| `daytona.volume.get(name, create=True)` | Create the volume first | Same |
+| `VolumeMount(volume_id=, mount_path=)` | `volumes: [{ name, at }]` | Same |
+| `get_preview_link(port)` | `service_group` in the create request | Same |
+| `network_block_all`, `network_allow_list`, `domain_allow_list` | Network shield plugin | Same |
+| `secrets={...}` | Network shield secrets | Same |
+| `daytona.get(id)` | `Sandbox.connect({ uuid })` or `{ name }` | `ukc.instances.get(name=...).sandbox()` |
+| `daytona.list(ListSandboxesQuery(labels=...))` | `sandboxes.list({ tags })` | `ukc.instances.list(tags=...)` |
+| `get_metrics()` | `sandbox.instance.metrics()` | `inst.metrics()` |
+| `target="eu"` | The metro of the client | Same |
+
+A Daytona stop keeps the filesystem.
+A Unikraft stop doesn't: after `stop` and `start`, the root filesystem is back to the image, and files on a volume remain.
+Use `suspend` to keep everything, or keep the data on a volume.
+
+Daytona's `pause`, `fork`, and hot snapshots work on VM sandboxes only.
+Every Unikraft sandbox is a microVM, so `suspend`, branches, and checkpoints always work.
+A Unikraft branch always copies the memory.
+
+### Modal
+
+| Modal | Unikraft (JavaScript) | Unikraft (Python) |
+|---|---|---|
+| `modal.App.lookup(...)` | Not needed | Not needed |
+| `Sandbox.create(app=, image=)` | `Sandbox.create({ image })` | `ukc.instances.create(image=..., plugins=[...])` |
+| `Sandbox.create("cmd", ...)` | `cmd` in the image's Kraftfile | Same |
+| `name=` | `name` | Same |
+| `cpu=`, `memory=` | `vcpus`, `memory_mb`, see [sizes](#cpu-and-memory-have-fixed-sizes) | Same |
+| `gpu=` | `gpus: 1`, `type: "full"` (enterprise preview) | Same |
+| `region=` | The metro of the client | Same |
+| `timeout=` | `schedules`, `autokill` | Same |
+| `idle_timeout=` | `scale_to_zero` (standby, no deletion) | Same |
+| `workdir=` | `cwd` on each command | Same |
+| `env=` | `env`, see [the empty environment](#commands-start-with-an-empty-environment) | Same |
+| `secrets=[...]` | `env` on each command, or the network shield | Same |
+| `volumes={"/data": vol}` | `volumes: [{ name, at: "/data" }]` | Same |
+| `encrypted_ports=[8080]`, `tunnels()` | `service_group` in the create request | Same |
+| `create_connect_token()` | Authentication in the app, see [Ports](#ports) | Same |
+| `block_network=True`, `outbound_policy` | Network shield plugin | Same |
+| `tags={...}`, `set_tags` | `tags`, as strings such as `"team=ml"` | Same |
+| `sb.exec("cmd", "arg")` | `exec("cmd arg")` | `sb.exec(["cmd", "arg"])` |
+| `sb.exec(..., workdir=, env=, timeout=)` | `exec(cmd, { cwd, env, timeoutSeconds })` | `sb.exec(cmd, cwd=, env=, timeout=)` |
+| `sb.exec(..., pty=True)` | `unikraft instance exec`, or the Go SDK | Same |
+| `p.wait()`, `p.returncode` | `result.exitcode` | `result.exit_code` |
+| `p.stdout.read()` | `result.stdout` | `result.stdout.decode()` |
+| `for line in p.stdout` | Poll `command.logsRaw("stdout", { offset })` | `command.stream()`, or `sb.exec(cmd, on_output=...)` |
+| `p.stdin.write(data)`, `p.stdin.write_eof()` | `command.stdin(data, { eof })` | `command.write_stdin(data, eof=)` |
+| `readiness_probe=`, `wait_until_ready()` | `ready()` for the plugin, then poll with `exec` | `sb.wait_ready()`, then poll with `sb.exec` |
+| `sb.wait()`, `sb.poll()` | `sandbox.instance.wait(...)`, `await sandbox.instance` | `inst.wait(state=...)`, `await inst` |
+| `filesystem.write_text(data, path)` | `writeFile(path, data)` (arguments swap) | `sb.fs.write(path, data)` |
+| `filesystem.read_text(path)`, `read_bytes(path)` | `readFile(path)` | `sb.fs.read_text(path)`, `sb.fs.read(path)` |
+| `filesystem.copy_from_local(local, remote)` | `upload(dir, name, data)` | `sb.fs.upload_file(local, path)` |
+| `filesystem.copy_to_local(remote, local)` | `readFile(path)`, then write it | `sb.fs.read_to(path, local)` |
+| `filesystem.make_directory(path)` | `mkdir(path)` | `sb.fs.mkdir(path, parents=True)` |
+| `filesystem.list_files`, `stat`, `remove` | `exec("ls ...")` | Same |
+| `terminate()` | `delete()` | `await inst.delete()` |
+| `Sandbox.from_id(id)` | `Sandbox.connect({ uuid })` | `ukc.instances.get(uuid=...).sandbox()` |
+| `Sandbox.from_name("app-name", "name")` | `Sandbox.connect({ name })` | `ukc.instances.get(name=...).sandbox()` |
+| `Sandbox.list(tags=)` | `sandboxes.list({ tags })` | `ukc.instances.list(tags=...)` |
+| `snapshot_filesystem()`, `snapshot_directory()` | Template or checkpoint | Same |
+| `_experimental_snapshot()`, `_experimental_from_snapshot()` | Checkpoint, then `Sandbox.create({ checkpoint })` | Same |
+| `_experimental_pause()`, `_experimental_resume()` | `instance.suspend()`, `instance.start()` | `await inst.suspend()`, `await inst.start()` |
+| `detach()` | Not needed: a sandbox outlives the client | Same |
+
+A Modal memory snapshot ends the source sandbox, and it needs `_experimental_enable_snapshot=True` in the create call.
+A Unikraft checkpoint or branch leaves the source running, and needs nothing set in advance.
+
+A Modal persistent sandbox keeps only the filesystem across a pause.
+A Unikraft `suspend` and a stateful standby keep the memory and the processes too.
+
+A Unikraft instance name is unique in the metro for the account.
+A Modal sandbox name is unique among the running sandboxes of one app, so add the app name to the instance name when you port several apps.
+
+### JavaScript names and units
+
+The JavaScript SDKs of E2B, Daytona, and Modal use the same names in camel case, with a few differences:
+
+| SDK | Python | JavaScript |
+|---|---|---|
+| E2B | `commands.run(cmd, cwd=, envs=, timeout=, background=True, on_stdout=)` | `commands.run(cmd, { cwd, envs, timeoutMs, background: true, onStdout })` |
+| E2B | `Sandbox.create(timeout=600)`, `set_timeout(600)` | `Sandbox.create({ timeoutMs: 600_000 })`, `setTimeout(600_000)` |
+| E2B | `files.write_files([...])` | `files.write([...])` or `files.writeFiles([...])` |
+| E2B | `result.exit_code` | `result.exitCode` |
+| Daytona | `process.exec(cmd, cwd, env, timeout)` | `process.executeCommand(cmd, cwd, env, timeout)` |
+| Daytona | `CreateSandboxFromImageParams(image=)` | A plain object: `daytona.v0.create({ image })` |
+| Daytona | `VolumeMount(volume_id=, mount_path=)` | `volumes: [{ volumeId, mountPath }]` |
+| Modal | `modal.App.lookup(name, create_if_missing=True)` | `modal.apps.fromName(name, { createIfMissing: true })` |
+| Modal | `modal.Sandbox.create(app=, image=, timeout=600)` | `modal.sandboxes.create(app, image, { timeoutMs: 600_000 })` |
+| Modal | `sb.exec("cmd", "arg", env=, workdir=)` | `sb.exec(["cmd", "arg"], { env, workdir })` |
+| Modal | `p.stdout.read()` | `p.stdout.readText()` |
+| Modal | `cpu=`, `memory=` | `cpu`, `memoryMiB` |
+
+Watch the units when you port JavaScript.
+E2B and Modal take milliseconds (`timeoutMs`).
+The Unikraft SDK takes seconds for commands (`timeoutSeconds`, `bootTimeoutSeconds`) and milliseconds for readiness (`ready({ timeoutMs })`) and for `autokill` (`time_ms`).
+
+### Go
+
+Modal and Daytona have Go SDKs.
+The Unikraft Go module `unikraft.com/cloud/sdk/plugins/sandbox` has a `Target` for one sandbox, and its commands work like `os/exec`:
+
+| Task | Go |
+|---|---|
+| Run a program without a shell | `target.Command(ctx, "ls", "-la")`, then `Run()` |
+| Run a command line in the shell | `target.CommandLine(ctx, "ls -la \| wc -l")`, then `Run()` |
+| Set the directory and the environment | `cmd.Dir`, `cmd.Env` |
+| Read the output while the command runs | `cmd.Stdout`, `cmd.Stderr` |
+| Send input | `cmd.Stdin` |
+| Start without waiting, then wait | `cmd.Start()`, `cmd.Wait()` |
+| Read the exit code | `errors.As(err, &exit)` with a `*sandbox.ExitError`, then `exit.Code` |
+| Send a signal | `cmd.Signal(ctx, syscall.SIGTERM)` |
+| Use a pseudo-terminal | `cmd.Terminal`, `cmd.Resize(cols, rows)` |
+| Delete the command's record | `cmd.Forget(ctx)` |
+| Files | `target.WriteFile`, `ReadFile`, `Mkdir`, `Upload`, `Download` |
+
+The instance itself comes from the platform client in `unikraft.com/cloud/sdk/platform`: `CreateInstance`, `SuspendInstanceByUUID`, `StartInstanceByUUID`, `DeleteInstanceByUUID`, `CreateTemplateInstances`, and `CreateCheckpointInstances`.
+The [example program](#the-same-program-on-each-platform) ran.
+The other names in this table come from the module's documentation.
+
+## From the CLI
+
+The `unikraft` CLI does everything the SDKs do, and it also makes templates and checkpoints.
+Use it to try a migration by hand, or in shell scripts and CI jobs.
+Sign in with `unikraft login`, or set `UNIKRAFT_PROFILE_ENV=true` to use `UKC_TOKEN` and `UKC_METRO`.
+
+[The same program on each platform](#the-same-program-on-each-platform) has the example program as a shell script.
+`sbx` is the sandbox's name in the table below.
+The commands are under `unikraft instance`, so `exec` means `unikraft instance exec`.
+
+| Task | Command |
+|---|---|
+| Create a sandbox | `create --name sbx --image debian-slim:latest --memory 2GiB --autostart --plugin name=sandbox,image=plugins/sandbox:latest` |
+| Give commands the instance's `env` | `--plugin 'name=sandbox,image=plugins/sandbox:latest,config={"inherit_env":true}'` with `-e KEY=value` |
+| Run a command | `exec sbx -- sh -c 'ls /'` |
+| Set the directory and environment | `exec sbx -w /work -e MODE=test -- ./run.sh` |
+| Send stdin | `echo 'echo piped' \| unikraft instance exec sbx -- sh` |
+| Open a shell | `shell sbx` |
+| Write a file | `write sbx ./local.sh /work/run.sh --parents` |
+| Read a file | `read sbx /work/out.txt ./out.txt` |
+| Copy a file | `copy sbx:/work/out.txt ./out.txt` |
+| Pause and resume | `suspend sbx`, then `start sbx` |
+| Pause when idle | `create ... --scale-to-zero policy=idle,stateful=true,cooldown-time=5000` |
+| Wait for standby | `wait sbx --until state==standby --timeout 60s` |
+| Make a template | `template create sbx` |
+| Clone the template | `create --name clone --template sbx --autostart` |
+| Branch a running sandbox | `create --name child --branch sbx --autostart` |
+| Make a checkpoint | `checkpoint create sbx -o quiet -f name` |
+| Restore a checkpoint | `create --name restored --checkpoint <checkpoint> --autostart` |
+| Publish a port | `create ... -p 443:8080/http+tls`, then `get sbx -f 'service.domains.*.fqdn' -o quiet` |
+| Reach a private port | `tunnel sbx:8080` |
+| Add a volume deleted with the sandbox | `create ... -v :/data:size=1GiB` |
+| Add a volume that outlives it | `unikraft volume create --name data --size 1GiB`, then `create ... -v data:/data` |
+| Delete after it stops | `create ... --autokill time=10m` |
+| Delete as soon as it stops | `create ... --rm` |
+| Tag, list, and delete by tag | `create ... --tag ci`, `list --filter 'tags.*==ci'`, `delete --filter 'tags.*==ci' --force` |
+| Delete one sandbox | `delete sbx` |
+
+Notes:
+
+- `exec` exits with the command's exit code, so `set -e` and `$?` work as usual.
+- A clone, branch, or restore needs `--autostart`.
+  Without it, the new sandbox stays `stopped`, and `exec` fails with `instance "<name>" is not running (state: stopped)`.
+  A suspended sandbox fails the same way until you `start` it.
+- A clone and a branch keep the source's tags.
+- `delete --filter` asks for confirmation.
+  `--force` skips it in scripts.
+- In a terminal, `exec` and `shell` offer to attach the plugin when the sandbox doesn't have it.
+- An `exec` on a sandbox in standby took about 0.5 s, including the start of the CLI itself.
+- No flag covers schedules.
+  Send the create request with `unikraft api`:
+
+  ```bash
+  unikraft api /v1/instances -X POST '{
+    "name": "sbx",
+    "image": "debian-slim:latest",
+    "autostart": true,
+    "plugins": [{"name": "sandbox", "image": "plugins/sandbox:latest"}],
+    "schedules": [{"name": "expire", "when": "2026-12-09 19:23:56", "action": "delete"}]
+  }'
+  ```
+
+### Source CLIs
+
+The three platforms have a CLI for images, volumes, and running sandboxes.
+The Daytona v0 CLI installs as `daytona-v0` since version 2.1.0, and `daytona` is then the v2 CLI.
+
+| Source | Unikraft |
+|---|---|
+| `daytona-v0 snapshot create my-snapshot --dockerfile ./Dockerfile` | Add a Kraftfile, then `unikraft build . --output <namespace>/my-snapshot:latest` |
+| `daytona-v0 volume create my-volume` | `unikraft volume create --name my-volume --size 1GiB` |
+| `daytona-v0 create --volume my-volume:/home/daytona/volume` | `unikraft instance create ... -v my-volume:/home/daytona/volume` |
+| `daytona-v0 ssh <sandbox>` | `unikraft instance shell <sandbox>` |
+| `e2b template init`, `e2b template create <name>` | A Dockerfile and a Kraftfile, then `unikraft build` |
+| `e2b sandbox list`, `e2b sandbox kill` | `unikraft instance list`, `unikraft instance delete` |
+| `e2b sandbox exec`, `e2b sandbox connect` | `unikraft instance exec`, `unikraft instance shell` |
+| `e2b sandbox pause`, `e2b sandbox resume` | `unikraft instance suspend`, `unikraft instance start` |
+| `e2b sandbox fork <id>` | `unikraft instance create --branch <name> --autostart` |
+| `e2b sandbox snapshot create`, `list`, `delete` | `unikraft instance checkpoint create`, `list`, `delete` |
+| `e2b sandbox logs` | `unikraft instance logs` for the main process, command logs through the plugin |
+| `e2b sandbox port-forward` | `unikraft instance tunnel <name>:<port>` |
+| `modal image build -t my-image .` | Add a Kraftfile, then `unikraft build . --output <namespace>/my-image:latest` |
+| `modal volume create my-volume` | `unikraft volume create --name my-volume --size 1GiB` |
+| `modal shell <sandbox-id>` | `unikraft instance shell <sandbox>` |
+| `modal container exec <id> <cmd>` | `unikraft instance exec <sandbox> -- <cmd>` |
+| `modal container list`, `modal container stop` | `unikraft instance list`, `unikraft instance delete` |
+
+The E2B CLI no longer has `e2b template build`: `e2b template create` builds a Dockerfile now.
+E2B volumes have no CLI command, only the SDK.
+A Unikraft volume has a fixed size, so pick one when you create it.
+
+[Images and templates](#images-and-templates) shows the Kraftfile.
+
+## Over HTTP
+
+Unikraft has SDKs for JavaScript, Python, and Go.
+From other languages, such as Ruby and Java, call the sandbox plugin over HTTPS.
+The plugin is at this address, behind the platform token:
+
+```text
+https://api.<metro>.unikraft.cloud/v1/instances/<uuid>/plugins/sandbox/
+```
+
+The example program, with `curl` and `jq`:
+
+```bash
+API="https://api.<metro>.unikraft.cloud/v1"
+AUTH=(-H "Authorization: Bearer ${UKC_TOKEN}" -H "Content-Type: application/json")
+
+UUID=$(curl -sf "${AUTH[@]}" -X POST "$API/instances" -d '{
+  "image": "debian-slim:latest",
+  "memory_mb": 2048,
+  "autostart": true,
+  "plugins": [{"name": "sandbox", "image": "plugins/sandbox:latest"}]
+}' | jq -r '.data.instances[0].uuid')
+SBX="$API/instances/$UUID/plugins/sandbox"
+
+# The plugin answers about 0.5 s after the create request.
+for _ in $(seq 60); do
+  curl -sf "${AUTH[@]}" "$SBX/commands" >/dev/null && break
+  sleep 0.5
+done
+
+curl -sf "${AUTH[@]}" -X POST "$SBX/fs/mkdir" -d '{"path": "/work", "parents": true}'
+curl -sf "${AUTH[@]}" -X POST "$SBX/fs/write" -d '{
+  "path": "/work/hello.sh",
+  "encoding": "utf-8",
+  "append": false,
+  "data": "echo \"hello from $(uname -m), MODE=$MODE\"\n"
+}'
+
+curl -sf "${AUTH[@]}" -X POST "$SBX/commands" -d '{
+  "cmd": "sh /work/hello.sh",
+  "env": {"MODE": "test"},
+  "req_timeout_s": 30,
+  "forget": true
+}' | jq -r '.data.exitcode, (.data.logs.stdout | @base64d)'
+
+curl -sf "${AUTH[@]}" -X DELETE "$API/instances/$UUID"
+```
+
+The plugin's requests:
+
+| Request | Body | Answer |
+|---|---|---|
+| `POST /commands` | `cmd` (a string for the shell, or an array without one), `cwd`, `env`, `req_timeout_s`, `forget` | `uuid`, `exitcode`, `logs.stdout`, `logs.stderr` |
+| `POST /commands/<uuid>/wait` | `timeout_s` | `200` when the command ended, `408` while it runs |
+| `GET /commands/<uuid>/logs` | None | `stdout`, `stderr` |
+| `POST /commands/<uuid>/stdin` | `data` (base64), `eof` | None |
+| `POST /commands/<uuid>/signal` | `signal`, for example `"KILL"` | None |
+| `DELETE /commands/<uuid>` | None | None |
+| `GET /commands/<uuid>/ws` | WebSocket | Live input and output |
+| `POST /fs/mkdir` | `path`, `parents` | None |
+| `POST /fs/write` | `path`, `encoding` (`utf-8` or `base64`), `append`, `data` | None |
+| `POST /fs/upload` | `path`, `filename`, `parents`, `encoding`, `data` | None |
+| `POST /fs/read` | `path` | `contents`, in base64 |
+| `POST /fs/read_raw` | `path` | The file's bytes |
+
+Notes:
+
+- `/fs/mkdir` and `/fs/write` need every field.
+  A write without `append` fails with `400` and `missing field 'append'`.
+- `stdout`, `stderr`, and `contents` are base64, even for text.
+- `req_timeout_s` and `timeout_s` go up to 55.
+  When a command runs longer, `exitcode` is `null`.
+  Call `wait` again until it answers `200`, then read the logs.
+- Without `req_timeout_s`, `POST /commands` starts the command and answers at once, like `start` in the SDKs.
+- `forget: true` deletes the command's record when it ends within `req_timeout_s`.
+  Otherwise the record stays until `DELETE /commands/<uuid>`.
+- Templates, branches, checkpoints, suspend, and volumes are on the platform API, not the plugin.
+  See the [platform API](/api/platform/v1) and the [sandbox plugin API](/api/plugins/sandbox).
+
+## Images and templates
+
+### Build the base image
+
+An E2B template, a Daytona snapshot, and a Modal `Image` all become an OCI image on Unikraft Cloud.
+Write the setup as a Dockerfile, and add a Kraftfile next to it:
+
+```yaml
+spec: v0.6
+runtime: base-compat:latest
+rootfs: ./Dockerfile
+cmd: ["/usr/bin/sleep", "infinity"]
+```
+
+The image needs a shell and a main process that stays alive.
+`debian-slim:latest`, the default, doesn't include Python, Perl, or `curl`, so install what your commands need.
+Translate the builder calls into Dockerfile lines:
+
+| Source | Dockerfile |
+|---|---|
+| E2B `from_image(...)`, Modal `Image.from_registry(...)`, Daytona `Image.base(...)` | `FROM ...` |
+| E2B `apt_install([...])`, Modal `apt_install(...)` | `RUN apt-get update && apt-get install -y ...` |
+| E2B `run_cmd(...)`, Modal and Daytona `run_commands(...)` | `RUN ...` |
+| E2B, Modal, and Daytona `pip_install(...)` | `RUN pip install ...` |
+| E2B `npm_install(...)`, `git_clone(...)` | `RUN npm install ...`, `RUN git clone ...` |
+| E2B `copy(...)`, Modal and Daytona `add_local_file(...)`, `add_local_dir(...)` | `COPY ...` |
+| E2B `set_envs(...)`, Modal and Daytona `env(...)` | `ENV ...` |
+| E2B `set_workdir(...)`, Modal and Daytona `workdir(...)` | `WORKDIR ...`, and `cwd` on each command |
+| E2B `set_user(...)` | `su` or `runuser` in each command |
+| E2B `set_start_cmd(...)`, Modal and Daytona `entrypoint(...)`, `cmd(...)` | `cmd` in the Kraftfile, see [warm templates](#warm-templates) |
+| E2B `from_dockerfile(...)`, Modal and Daytona `Image.from_dockerfile(...)`, Daytona `snapshot create --dockerfile` | The same Dockerfile |
+
+These are the Python names.
+The E2B and Daytona JavaScript builders use camel case, such as `aptInstall` and `pipInstall`.
+The Modal JavaScript SDK has `dockerfileCommands([...])` in their place.
+
+Three details save work:
+
+- E2B prints a template as a Dockerfile: `Template.to_dockerfile(template)`.
+  It fails for a template that builds on another E2B template.
+- Modal attaches an `add_local_file` file when the sandbox starts, unless you pass `copy=True`.
+  On Unikraft Cloud, `COPY` it into the image, or write it with `writeFile` after the sandbox starts.
+- A `WORKDIR` and a `USER` in the Dockerfile apply to the image's main process, not to plugin commands.
+  The `ENV` values reach commands only with `inherit_env`.
+
+E2B sets the CPU and the memory when it builds a template, and Daytona can set them on a snapshot.
+On Unikraft Cloud they belong to the instance: pass `vcpus` and `memory_mb` when you create the sandbox, or the one that becomes a template.
+
+Build and push the image to your namespace, then create sandboxes from it:
+
+```bash
+unikraft build . --output <namespace>/sandbox-base:latest
+```
+
+```ts
+const sandbox = await Sandbox.create({ image: "<namespace>/sandbox-base:latest" });
+```
+
+The [OpenClaw guide](/guides/openclaw) builds a complete sandbox image.
+
+### Warm templates
+
+An E2B start command runs once during the build, and every sandbox starts with that process running.
+Modal memory snapshots and Daytona hot snapshots do the same at run time.
+On Unikraft Cloud, boot a sandbox, set it up, and convert it into a template.
+
+Convert it from outside with the CLI:
+
+```bash
+unikraft instance template create my-sandbox
+```
+
+Or convert it from inside, at the end of the setup:
+
+```ts
+await sandbox.start("sh -c 'echo 1 > /uk/libukp/template_instance'");
+```
+
+Use `start`, not `exec`.
+The write doesn't return in the source, because the source becomes the template.
+It returns in each clone, which resumes from that point.
+Then create sandboxes from the template:
+
+```ts
+const clone = await Sandbox.create({ template: { name: "my-sandbox" } });
+```
+
+The snapshot carries the image, the memory, the plugin, and the volumes, so the clone needs nothing else.
+Remember the [behavior that changes](#behavior-that-changes): the conversion consumes the source, a clone can't take `env`, and a clone starts with the template's memory.
+
+#### Data for one clone
+
+A clone can't take `env`.
+Pass the values that differ for each sandbox with each command, or write them to a file as soon as the clone starts:
+
+```ts
+const clone = await Sandbox.create({ template: { name: "my-sandbox" } });
+await clone.writeFile("/run/session.env", "SESSION_ID=42\n");
+```
+
+ROMs carry files in two cases:
+
+- A sandbox created from an image takes `roms`, and it sees the files read-only at `at`.
+- A clone keeps the ROMs of its template.
+  A ROM with the name of an inherited one fails with `Failed to configure roms: EINVAL`.
+
+#### Templates on demand
+
+An [on-demand template](/features/on-demand-templates) replaces the build step of an E2B template.
+One create request names the template and says how to build it.
+The platform builds the template the first time, and clones it every time after.
+The image's main process must do the setup, and then write `1` to `/uk/libukp/template_instance`:
+
+```yaml
+cmd: ["/bin/sh", "-c", "/setup.sh && echo 1 > /uk/libukp/template_instance; exec sleep infinity"]
+```
+
+To try this without a new image, pass the same command as `args` in `create_args`.
+
+```ts
+const sandbox = await Sandbox.create({
+  template: {
+    name: "sandbox-base-v3",
+    prepare: true,
+    create_args: {
+      image: "<namespace>/sandbox-base:v3",
+      memory_mb: 2048,
+      plugins: [{ name: "sandbox", image: "plugins/sandbox:latest" }],
+    },
+  },
+});
+```
+
+Put a version in the template's name, so that a new image gets a new template.
+If the image never writes to the file, the platform waits and the sandbox never starts.
+The Python SDK has the same step as `ukc.templates.prepare(name, create_args={...})`, and `ukc.templates.get(name=...).clone(autostart=True)` creates a sandbox from the template.
+
+### Branches and checkpoints
+
+A branch copies a running sandbox, memory and volumes included, and leaves the source running:
+
+```ts
+const child = await Sandbox.create({ branch_from: { name: "my-sandbox" } });
+```
+
+A checkpoint keeps the state of a sandbox at one moment, to create sandboxes from later:
+
+```bash
+unikraft instance checkpoint create my-sandbox
+```
+
+```ts
+const restored = await Sandbox.create({ checkpoint: { name: "<checkpoint>" } });
+```
+
+A branch and a restored checkpoint inherit the image, `vcpus`, `memory_mb`, `args`, and `env` of the source.
+A create request that sets one of them fails with `Cannot specify '<field>' when branching from an existing instance`.
+Name, ROMs, volumes, and services can differ.
+
+Checkpoints have a few rules of their own:
+
+- The CLI doesn't name a checkpoint.
+  The platform names it after the sandbox, with a random suffix.
+  To choose the name, send `{"name": "...", "from": {"name": "my-sandbox"}}` to `POST /v1/instances/checkpoints`.
+- A new checkpoint is in the `starting` state until its snapshot is complete.
+  Restore it when it reaches `checkpoint`: `unikraft instance checkpoint wait <checkpoint> --until state==checkpoint`.
+- `unikraft instance history my-sandbox` lists the checkpoints of a sandbox, with those of the checkpoint it came from.
+- A schedule with the `checkpoint` action takes checkpoints at set times, for example `"when": "*-*-* 03:00:00"`.
+  The platform keeps every checkpoint until you delete it, or until its own `autokill` time passes.
+
+Branches and checkpoints stay in the metro of their source.
+They need block volumes, such as `ext4`, and they don't work on `full` instances, which GPUs need.
+See [branching](/features/branching) and [checkpoints](/features/checkpoints) for the full list of limits.
+
+#### From the SDKs
+
+The `Sandbox` class and the Python instance client don't convert a sandbox into a template, and they don't create checkpoints.
+Use the CLI, `unikraft api`, the guest-side write above, or the raw API layer of the SDK:
+
+```ts
+const ukc = new UnikraftCloud();
+await ukc.api.platform.instances.createCheckpointInstances({
+  body: [{ name: "before-upgrade", from: { name: "my-sandbox" }, timeout_s: 30 }],
+});
+await ukc.api.platform.instances.createTemplateInstances({ body: [{ name: "my-sandbox", timeout_s: 30 }] });
+```
+
+```python
+await ukc.api.platform.instances.create_checkpoint_instances(
+    body=[{"name": "before-upgrade", "from": {"name": "my-sandbox"}, "timeout_s": 30}]
+)
+await ukc.api.platform.instances.create_template_instances(body=[{"name": "my-sandbox", "timeout_s": 30}])
+```
+
+The raw layer talks to the client's default metro.
+`timeout_s` makes the call wait until the checkpoint or the template is ready.
+The checkpoint comes first here, because the template call consumes the sandbox.
+
+### Measured times
+
+These times come from one test metro.
+Yours depend on the image, the memory size, and the metro.
+
+| Operation | Time |
+|---|---|
+| Template from the CLI | 453 ms |
+| Template from inside the guest | About 1 s |
+| Clone from a template, to the first command's output | 158 ms |
+| Branch of a running sandbox, to the first command's output | 405 ms |
+| On-demand template: first create, one command, and delete (JavaScript) | 830 ms |
+| On-demand template: the same once the template exists | 369 ms |
+| `templates.prepare` in Python: first call, then a call for a template that exists | 0.71 s, 0.04 s |
+| Start and first command of a sandbox after 5 minutes of suspension | 130 ms |
+
+## Pause, resume, and idle sandboxes
+
+### Pause and resume yourself
+
+`suspend` keeps memory, processes, and files, like `pause()` in E2B:
+
+```ts
+await sandbox.instance.suspend();
+
+// later
+await sandbox.instance.start();
+await sandbox.ready({ timeoutMs: 30_000 });
+```
+
+The instance goes to `stopped`, and the plugin answers `404` until you start it.
+Start, readiness, and the first command took 164 ms.
+Uptime continued, and a background process and a file in `/tmp` survived.
+
+A sandbox from the JavaScript SDK has a 5-minute `autokill` by default, so the platform deletes a suspended one after five minutes.
+Pass `autokill: { time_ms: 0 }` at creation for a sandbox that you pause for longer, as [autokill](#the-javascript-sdk-deletes-a-stopped-sandbox-after-5-minutes) shows.
+E2B resumes a paused sandbox in `Sandbox.connect`.
+On Unikraft Cloud, `connect` doesn't start anything, so call `instance.start()` yourself.
+
+### Pause when idle
+
+Stateful scale-to-zero replaces the E2B automatic pause with `auto_resume`, the Daytona automatic stop and pause, and the Modal `idle_timeout`.
+An idle sandbox goes to `standby`, and the next request to it, including a plugin request, wakes it:
+
+```ts
+const sandbox = await Sandbox.create({
+  scale_to_zero: { policy: "idle", stateful: true, cooldown_time_ms: 5000 },
+});
+```
+
+With a 5 s cooldown, the sandbox went to standby after about 10 s.
+An `exec` on the sandbox in standby returned after 85 ms, with its state intact.
+`stateful: true` keeps memory, and `policy: "idle"` also lets a sandbox sleep while a connection stays open with no traffic.
+The platform refuses `idle` without `stateful`.
+
+Three things keep a sandbox awake:
+
+- **A running command.**
+  A command started with `start` keeps the sandbox running until the command ends.
+  End background commands that you don't need.
+- **An open plugin request.**
+  The platform holds scale-to-zero off while a request to the plugin is in flight.
+- **The guest.**
+  `/uk/libukp/scale_to_zero_disable` holds it off from inside, for example while the workload waits for a model.
+  Only inbound traffic counts as activity, so outbound calls don't keep the sandbox awake by themselves.
+
+What counts as idle differs on each platform:
+
+| Platform | A sandbox pauses or stops when | Wakes on a request |
+|---|---|---|
+| E2B | The timeout runs out, whatever the sandbox does.<br/>Only `set_timeout` extends it. | Only with `auto_resume: True` |
+| Daytona | No SDK call, preview request, or SSH session arrives for the interval.<br/>A background process doesn't count. | No, call `start()` |
+| Modal | No `exec` runs, no stdin write arrives, and no tunnel connection is open for `idle_timeout`.<br/>The sandbox then terminates. | No |
+| Unikraft Cloud | No inbound request arrives for the cooldown, and no plugin command runs. | Yes |
+
+Two cases need a change when you port:
+
+- A job that runs for an hour with no requests keeps an E2B sandbox alive only until its timeout.
+  On Unikraft Cloud, a job started with `start` holds the sandbox awake until it ends, with no timeout to extend.
+- A process that the image's main program starts, and that only makes outbound calls, doesn't hold the sandbox awake.
+  Write `+` to `/uk/libukp/scale_to_zero_disable` when it starts work, and `-` when it finishes.
+  The file holds a count, and a write of `1` or `0` fails with an I/O error.
+
+### Stop
+
+`stop` is a cold stop.
+The sandbox loses its memory and root filesystem, and keeps its volumes.
+A Daytona `stop` keeps the filesystem, so port it to `suspend`, or keep the data on a volume.
+
+## Lifetime and cleanup
+
+A running sandbox runs until you delete it.
+The source platforms also cap the lifetime.
+An E2B sandbox runs for 1 hour at most on the Hobby plan and 24 hours on Pro, and a Modal sandbox for 24 hours.
+Unikraft Cloud has no cap, so a sandbox that your code forgets keeps running and keeps its quota.
+Choose the rule that replaces the timeout you used:
+
+- **Delete after it stops.**
+  `autokill: { time_ms: 600_000 }` deletes the sandbox 10 minutes after it stops.
+  A value of `0` turns it off.
+  The JavaScript `Sandbox.create()` sets five minutes when you pass nothing, and the other clients set none.
+  A suspended sandbox counts as stopped, so this timer also covers it.
+  A sandbox in standby isn't stopped.
+- **Delete at a fixed time.**
+  A schedule with the `delete` action runs once at a calendar time, in UTC:
+
+  ```ts
+  schedules: [{ name: "expire", when: "2026-12-09 19:23:56", action: "delete" }],
+  ```
+
+  The `when` value uses [systemd calendar syntax](https://www.man7.org/linux/man-pages/man7/systemd.time.7.html), so recurring times also work.
+  This replaces E2B `timeout`, Modal `timeout`, and Daytona `ttl_minutes`.
+  E2B `set_timeout` moves the deadline of a running sandbox.
+  To do the same, replace the schedule with an instance update, or delete the sandbox from your code.
+- **Delete from your code.**
+  Tag the sandboxes, and sweep them:
+
+  ```ts
+  const ukc = new UnikraftCloud();
+  for await (const sb of ukc.metro("fra").sandboxes.list({ tags: ["ci"] })) {
+    await sb.delete();
+  }
+  ```
+
+### Volumes
+
+The platform deletes a volume described inline in the create request together with the sandbox.
+To keep the data, create the volume first and refer to it by `name`.
+An inline volume can't have a `name`, because a `name` refers to an existing volume.
+
+A Unikraft volume is a block device with a fixed size, not an object store:
+
+| Source | What changes |
+|---|---|
+| E2B `Volume`, Daytona volume, `modal.Volume` shared by many sandboxes | A volume is `rwo` by default: one sandbox mounts it for writing. `--access-mode rox` shares it read-only. `rwx` needs a `virtiofs` volume. |
+| No size at creation (Daytona, Modal) | Pick a size when you create the volume. |
+| `modal.Volume` commit and `reload_volumes()` | Not needed: the volume is a disk of the sandbox. |
+| Daytona `subpath`, Modal `sub_path` | Mount the volume, and use a directory in it. |
+| Volume excluded from snapshots (Modal) | A branch and a checkpoint copy the volumes of the source with its memory. |
+| Bucket mounts (`CloudBucketMount`, Daytona external storage) | Run a FUSE client such as `s3fs` in the image (this guide didn't test one). |
+
+A request for an `rwx` volume with the default filesystem fails with `Failed to configure access mode: EOPNOTSUPP`.
+See [volumes](/platform/volumes) for the access modes and the filesystems.
+
+## Ports, egress, and secrets
+
+### Ports
+
+E2B `get_host`, Daytona preview links, and Modal tunnels become a service group:
+
+```ts
+const sandbox = await Sandbox.create({
+  service_group: { services: [{ port: 443, destination_port: 8080, handlers: ["tls", "http"] }] },
+});
+const { service_group } = await sandbox.instance;
+console.log(service_group?.domains?.[0]?.fqdn); // <name>.<metro>.unikraft.app
+```
+
+The domain is public and has no token.
+The source platforms can put a token in front of a sandbox address:
+
+| Platform | Token |
+|---|---|
+| E2B | `allow_public_traffic: False`, then the `e2b-traffic-access-token` header (new E2B projects default to private traffic). |
+| Daytona | The `x-daytona-preview-token` header for a sandbox that isn't `public`, or a signed preview link |
+| Modal | `create_connect_token()`, sent as a bearer token |
+
+If your clients send one of these tokens, the port is open to everyone after the move.
+Add authentication in the app, or keep the port private and use a tunnel:
+
+```bash
+unikraft instance tunnel my-sandbox:8080
+```
+
+Requests to the plugin need the platform token by default, so commands and files aren't public.
+
+### Egress and secrets
+
+The [network shield](/features/network-shield) replaces E2B `network`, Daytona network limits, and Modal `block_network` and `outbound_policy`.
+It also replaces the secret injection of the three platforms.
+A shield is a separate microVM in the sandbox's network path.
+It filters traffic, and it writes credentials into outgoing HTTPS requests, so the sandbox never holds the keys.
+
+The shield is part of enterprise plans on dedicated, BYOC, and on-prem installations, and the account needs the `net_manager` permission.
+The shared cloud doesn't offer it.
+Ask support what applies to your account before you plan around egress rules.
+The steps below summarize the [network shield](/features/network-shield) and [network shield plugin](/plugins/netshield) pages, which have the full requests.
+
+1. **Create a certificate authority** for the shield, and keep its key out of sandbox images.
+2. **Create the shield.**
+   It runs `official/utils/netshield:latest` with the `plugins/netshield:latest` plugin, 1024 MB of memory, and the CA in `CA_CERT` and `CA_KEY`.
+   It has two network interfaces, and the second one has a name.
+3. **Create each sandbox behind the shield.**
+   The create request names the shield's interface, and an inline ROM brings the CA certificate:
+
+   ```json
+   {
+     "name": "my-sandbox",
+     "image": "<namespace>/sandbox-base:latest",
+     "memory_mb": 2048,
+     "autostart": true,
+     "network_interfaces": [{ "relay": { "name": "my-shield-iface" } }],
+     "plugins": [{ "name": "sandbox", "image": "plugins/sandbox:latest" }],
+     "roms": [{
+       "name": "shield-ca",
+       "at": "/usr/local/share/ca-certificates/shield",
+       "files": [{ "path": "ca.crt", "encoding": "text", "data": "<ca.crt>" }]
+     }]
+   }
+   ```
+
+4. **Open the plugin ports.**
+   The shield starts closed in both directions, so the sandbox plugin doesn't answer until an inbound policy allows it:
+
+   ```json
+   {
+     "id": "sandbox-plugins",
+     "direction": "inbound",
+     "handler": "passthrough",
+     "match": { "networks": ["0.0.0.0/0"], "port_ranges": [{ "first": 20000, "last": 29999 }] }
+   }
+   ```
+
+5. **Allow the outbound traffic** that the sandbox needs, and add the secrets.
+   Send both to the shield's plugin, at `/v1/instances/<shield-uuid>/plugins/netshield/policies` and `/secrets`.
+
+The source rules map to policies and secrets:
+
+| Source | Network shield |
+|---|---|
+| E2B `allow_internet_access=False`, Daytona `network_block_all`, Modal `block_network=True` | A shield with no outbound policy |
+| E2B `allow_out` with domains, Daytona `domain_allow_list`, Modal `OutboundRoute.tls(domains=)` | An outbound policy with `hosts` and the `https` or `passthrough` handler |
+| E2B `allow_out` with CIDRs, Daytona `network_allow_list`, Modal `OutboundRoute.ip(cidrs=)` | An outbound policy with `networks` and the `passthrough` handler |
+| E2B `deny_out` | Nothing to port: the shield drops what no policy allows |
+| E2B `Secret` with `network.rules`, Daytona `secrets`, Modal `header_replacements` | A secret with a `pattern` such as `{{API_TOKEN}}`, which the sandbox sends in a header |
+| E2B `update_network`, Daytona `update_network_settings`, Modal `set_outbound_policy` | `PUT /policies` on the shield, at any time |
+| Rate limits in your own proxy | `request_limit`, `connection_limit`, and a bandwidth limit |
+
+Four things differ from the source platforms:
+
+- **Rules belong to a shield, not to a sandbox.**
+  Many sandboxes share one shield and its policies.
+  Sandboxes that need different rules need different shields.
+- **The relay belongs to the create request.**
+  You can't add or remove it later.
+- **TLS interception needs trust.**
+  A policy with the `https` handler shows the sandbox a certificate from your CA.
+  Install the CA in the image, and point Node.js at it with `NODE_EXTRA_CA_CERTS` and Python `requests` with `REQUESTS_CA_BUNDLE`.
+- **A template drops the network configuration of its source.**
+  Test that a clone is behind the shield before you combine templates and a shield.
+
+Without a shield, pass API keys in `env` with each command, as Modal `secrets` and E2B `envs` do.
+The sandbox then holds the keys.
+
+## Features with no direct counterpart
+
+| Feature | What to do |
+|---|---|
+| E2B `run_code`, Daytona `code_run` and `code_interpreter` | Install the interpreter in the image, write the code to a file, and run it with `exec`.<br/>The plugin has no Jupyter kernel, no code context that keeps variables between calls, and no chart output. |
+| Daytona sessions | Each command runs in its own shell, so pass `cwd` and `env`, or put the steps in one script. |
+| Run as another user (E2B `user=`, Daytona `os_user`) | Commands run as root.<br/>Call `su` or `runuser` in the command. |
+| File watching (E2B `watch_dir`, Modal `filesystem.watch`) | Run `inotifywait` with `start` and read its logs. |
+| Interactive terminal (E2B `pty.create`, Daytona `create_pty_session`, Modal `pty=True`) | `unikraft instance exec` and `unikraft instance shell` use a pseudo-terminal.<br/>The Go SDK has `cmd.Terminal` and streams over a WebSocket.<br/>The JavaScript and Python SDKs have no terminal. |
+| Output callbacks in JavaScript | Poll `command.logsRaw("stdout", { offset })`.<br/>The Python SDK has `on_output` and `command.stream()`. |
+| Signed upload and download URLs (E2B `upload_url`, Daytona `download_url`) | Send files through your own server with `writeFile` and `readFile`, or serve them from a port of the sandbox. |
+| SSH access (Daytona `create_ssh_access`) | `unikraft instance shell`.<br/>For an SSH client, run `sshd` in the image and reach it with `unikraft instance tunnel`. |
+| Git helpers (Daytona `git.*`) | Install `git` in the image, and run it with `exec`.<br/>E2B deprecated its own helpers the same way. |
+| Language servers (Daytona `create_lsp_server`) | Start the language server with `start`, and talk to it through `stdin` or a port. |
+| Desktop and computer use (E2B Desktop, Daytona `computer_use`) | The [noVNC plugin](/plugins/novnc) adds a desktop that a browser shows and a program drives.<br/>Set a `password` in its `config`, and the desktop answers `401` without it. |
+| MCP gateway (E2B `mcp=`, Daytona MCP server) | Run the MCP server as a process in the sandbox, and publish its port. |
+| Warm pools (Daytona `warm_pool`) | Clone a template for each request.<br/>A clone answered its first command after 158 ms. |
+| Resize (Daytona `resize`, E2B resizable templates) | Stop the sandbox, change `memory_mb`, and start it.<br/>A stop loses the root filesystem.<br/>An update of a running sandbox returned success and changed nothing.<br/>Automatic vertical scaling is an enterprise preview. |
+| Metrics (E2B and Daytona `get_metrics`) | `sandbox.instance.metrics()`, `inst.metrics()`, and the platform's [metrics](/platform/metrics) endpoint. |
+| Lifecycle webhooks (E2B, Daytona) | Poll with `unikraft instance wait`, or read the [audit events](/platform/audit-events). |
+| Daytona archive | Keep data on a volume, and delete the sandbox. |
+| Modal GPUs | GPU instances are an enterprise preview: `type: "full"`, `gpus: 1`, one GPU per instance, and no branches or checkpoints. |
+| Modal directory snapshots (`snapshot_directory`, `mount_image`) | Keep the directory on a volume, or take a checkpoint of the whole sandbox. |
+| Daytona Windows and macOS sandboxes, Daytona v2 | Not covered by this guide. |
+
+## Migration checklist
+
+Port one workload first, in this order.
+Each step works without the next one.
+
+1. **Ask for access.**
+   Ask support to enable the sandbox plugin for the account.
+   Add branching, checkpoints, and the network shield if you use fork, snapshots, or egress rules.
+   See [Before you start](#before-you-start).
+2. **Try it by hand.**
+   Run the CLI version of the [example program](#the-same-program-on-each-platform) against your metro.
+   It proves the token, the metro, and the plugin in a minute.
+3. **Build the image.**
+   Turn the template, snapshot, or `Image` into a Dockerfile and a Kraftfile.
+   Run your heaviest command in a sandbox from it, and check the memory size.
+   See [Build the base image](#build-the-base-image).
+4. **Port create, commands, and files.**
+   Use the [call maps](#call-maps).
+   Add `cwd` and `env` to each command, or set `inherit_env`.
+   Replace exception handling for non-zero exits with a check of the exit code.
+5. **Replace the timeouts.**
+   Decide what deletes a sandbox: your code, `autokill`, or a schedule.
+   Add a tag to every sandbox, so that a sweep can find the ones your code lost.
+   See [Lifetime and cleanup](#lifetime-and-cleanup).
+6. **Replace pause and automatic pause.**
+   Use stateful scale-to-zero for idle sandboxes, and `suspend` for an explicit pause.
+   In JavaScript, set `autokill` for sandboxes that you suspend.
+   See [Pause, resume, and idle sandboxes](#pause-resume-and-idle-sandboxes).
+7. **Add warm starts.**
+   Convert a prepared sandbox into a template, and create from it.
+   Move per-sandbox values out of `env`, and reseed what must differ in each clone.
+   See [Warm templates](#warm-templates).
+8. **Port fork and snapshots** to branches and checkpoints.
+9. **Port ports and egress.**
+   Put authentication in front of each public port.
+   Set up the network shield, or decide that the sandbox may hold its keys.
+   See [Ports, egress, and secrets](#ports-egress-and-secrets).
+10. **Check the result under load.**
+    Create as many sandboxes as your peak needs, and compare with the account's quotas: `unikraft quotas`.
+    Then list the instances and the volumes, and confirm that nothing remains after a run.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| The instance exists, every start fails at once, `unikraft instance logs` is empty, and the plugin route returns an HTML `Service not found` page | The account can't use the sandbox plugin image | Ask support to enable the sandbox plugin for the account |
+| `404` from `exec` | A suspended or stopped sandbox | `instance.start()`, then `ready()` |
+| A suspended or stopped sandbox no longer exists | The JavaScript SDK set a 5-minute `autokill` | Pass `autokill: { time_ms: 0 }`, or a longer time |
+| `exec` returns `exitcode: null` | `timeoutSeconds` ran out, and the command still runs | `sandbox.command(uuid).wait()`, or `signal("KILL")` |
+| `Cannot specify 'env' when creating an instance from a template that has a snapshot` | A clone can't take `env` | Pass `env` with each command, or write a file after the clone starts |
+| `Failed to configure roms: EINVAL` | A ROM of the clone has the name of a ROM of its template | Remove it: the clone already has the template's ROM |
+| `404 Not Found` and `No API endpoint` from the Go SDK | `UKC_METRO` ends in `/v1` | Use a metro code, or the address without `/v1` |
+| `memory_mb` doesn't change after an update | The sandbox is running | Stop it, update it, and start it |
+| A write to `/uk/libukp/scale_to_zero_disable` fails with an I/O error | The file takes `+`, `-`, or `=N` | Write `+` to hold, and `-` to release |
+| `Failed to configure access mode: EOPNOTSUPP` | An `rwx` volume needs the `virtiofs` filesystem | Use `rox`, or a `virtiofs` volume |
+| `Cannot specify '<field>' when branching from an existing instance` | A branch inherits `args`, `env`, `memory_mb`, and `vcpus` | Drop the field from the request |
+| `Cannot branch from VM with pending snapshot` | The source is still taking a snapshot | Try again when it completes |
+| `Failed to create instance from checkpoint` | The checkpoint is still in the `starting` state | Wait for the `checkpoint` state |
+| A create request with `template.prepare` never returns | The image never writes to `/uk/libukp/template_instance` | Add the write to the image's main process |
+| `Either a reference to an existing volume or the description of a new volume can be provided` | An inline volume has a `name` | Drop `name`, or create the volume first |
+| The sandbox never goes to standby | A command started with `start` is still running | Signal and delete the command |
+| The sandbox goes to standby while it works | The work makes only outbound calls, and no plugin command runs | Hold `/uk/libukp/scale_to_zero_disable` while it works |
+| A command can't find a program | The command's `PATH` is the shell default, without the image's `ENV` | Pass `PATH` in `env`, or use `inherit_env` |
+| `platform stop: image pull failed` right after a push to the same tag | The new image hasn't propagated yet | Wait a minute, then create the sandbox again |
+| `Unknown member 'network_interfaces'` | The account can't configure network interfaces | The network shield needs the `net_manager` permission, on a dedicated, BYOC, or on-prem installation |
+| Plugin requests fail for a sandbox behind a network shield | No inbound policy opens the plugin ports | Add an inbound `passthrough` policy for ports 20000 to 29999 |
+| HTTPS requests fail with a certificate error behind a network shield | The sandbox doesn't trust the shield's CA | Install the CA in the image, and set `NODE_EXTRA_CA_CERTS` or `REQUESTS_CA_BUNDLE` |
+
+## Further reading
+
+- [Sandbox plugin](/plugins/sandbox)
+- [JavaScript SDK: sandboxes](/sdks/js/sandboxes)
+- [Python SDK](/sdks/python), [Go SDK](/sdks/go#sandboxes), and [Ruby SDK](/sdks/ruby)
+- [Sandbox plugin API](/api/plugins/sandbox) and [platform API](/api/platform/v1)
+- [Scale-to-zero](/features/scale-to-zero) and [autokill](/features/autokill)
+- [On-demand templates](/features/on-demand-templates) and [ROMs](/features/roms)
+- [Branching](/features/branching) and [checkpoints](/features/checkpoints)
+- [Schedules](/features/cron-jobs)
+- [Network shield](/features/network-shield) and its [plugin](/plugins/netshield)
+- [Volumes](/platform/volumes)
+
+The source platforms, as of December 2026:
+
+- E2B: [documentation](https://e2b.dev/docs)
+- Daytona v0: [documentation](https://www.daytona.io/docs), and the [upgrade notes for the SDK 2.x](https://www.daytona.io/docs/en/upgrade-to-v2)
+- Modal: [sandboxes](https://modal.com/docs/guide/sandboxes), [snapshots](https://modal.com/docs/guide/sandbox-snapshots), and [networking](https://modal.com/docs/guide/sandbox-networking)
