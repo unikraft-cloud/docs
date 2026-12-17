@@ -20,15 +20,15 @@ availability:
 Unikraft Cloud uses a **registry** to store images used to instantiate apps.
 At a high level, you use the CLI to build and push an image to the registry, and then ask the controller to start an app from it.
 
-This process utilizes two types of registries: central and local.
-Built images default to the central registry (`index.unikraft.io`).
+Built images default to the central registry (`index.unikraft.io`), which works on every hosting option.
 The platform pulls from this registry automatically upon starting an instance for the first time.
 
-You can choose to push an image directly to a node's local registry instead.
+On dedicated, BYOC, and on-prem installations, you can also push an image directly to a node's local registry.
 This bypasses the central registry entirely.
 Skipping this extra network round trip speeds up deployments.
 It also reduces bandwidth consumption.
-Read more about this in the [registries documentation](/cli/registries).
+The public Unikraft Cloud metros have no node registries, so push to `index.unikraft.io` there.
+Read more about this in the [registries documentation](/cli/registries#node-registries).
 
 {/* vale off */}
 ## Dockerfile, Kraftfile and runtime
