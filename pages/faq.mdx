@@ -103,6 +103,7 @@ The `Kraftfile` sets no `runtime`, so the image boots on the [platform kernel](/
 The `targets` parameter specifies the platform and architecture pairs to build for.
 Here it targets `kraftcloud` (Unikraft Cloud) on `x86_64`, which is the architecture the hosted platform runs on.
 Without `targets` or `runtime`, the build fails unless you pass `--arch`, so list every architecture you need, for example `kraftcloud/arm64` alongside `kraftcloud/x86_64`.
+An `arm64` image runs only on installations that have `arm64` hosts, and the public metros have none.
 See [architectures](/platform/images#architectures) for more detail.
 
 The `rootfs` parameter tells the CLI to use a `Dockerfile` in the same directory to build the root filesystem as an [EROFS image](/tutorials/rootfs-formats).
@@ -227,7 +228,7 @@ See [architectures](/platform/images#architectures) for more detail.
 #### How can you track instances on Unikraft Cloud?
 
 Unikraft provides full `stdout` and `stderr` log support for all users.
-Paying customers also get access to Prometheus metrics.
+Each account can also read the [Prometheus metrics](/platform/metrics) of its instances, on every plan.
 
 
 {/* vale off */}
