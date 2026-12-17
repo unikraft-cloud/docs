@@ -386,6 +386,11 @@ Set only one of `tls.signerName` and `tls.secretName`, because Kraftlet doesn't 
 
 ### Egress filtering with a network shield
 
+<SectionAvailability hosting="dedicated byoc on-prem" plan="enterprise">
+The network shield works only on dedicated, BYOC, and on-prem installations.
+The public Unikraft Cloud metros don't support it.
+</SectionAvailability>
+
 A [network shield](/features/network-shield) is an egress firewall for sandboxes.
 It starts closed and only lets out what a policy allows, by host, network, port, or protocol.
 It can also intercept TLS, rate-limit requests, and inject secrets into outgoing headers.
@@ -473,13 +478,11 @@ Note the following:
 
 ## Autoscaling the cluster
 
-{/* vale off */}
-:::caution[**Limited Access**]
-The Karpenter provider for Unikraft is a preview feature available as part of enterprise plans.
-The behavior described here reflects the current implementation and may change before general availability.
+<SectionAvailability plan="enterprise" status="preview">
+The Karpenter provider for Unikraft is a preview feature of enterprise plans.
+Its behavior can change before general availability.
 To try the preview, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
-:::
-{/* vale on */}
+</SectionAvailability>
 
 The Helm chart in [Getting started](#getting-started) registers one node per Kraftlet, against capacity that already exists.
 To let the cluster create that capacity on demand, add the Karpenter provider for Unikraft.
@@ -667,6 +670,11 @@ It deletes the volumes it created for `emptyDir` and `hostPath` mounts together 
 
 #### Third-party CSI drivers
 
+<SectionAvailability hosting="byoc on-prem">
+Third-party CSI drivers work only on BYOC and on-prem installations.
+The platform resolves a managed volume path on the machine that runs the instance, so Kraftlet must stage volumes on that same machine.
+</SectionAvailability>
+
 Kraftlet can serve claims that belong to another storage system, such as a cloud block store, by driving that system through its CSI driver.
 Register each driver under `csi.plugins` as a `driverName: host:port` pair, or as a path to its socket.
 
@@ -680,11 +688,6 @@ For a Pod that mounts such a claim, Kraftlet waits for the volume attachment whe
 It then creates a managed volume that points at the staging path.
 It health-checks every registered driver on the `csi.healthCheckInterval` and refuses to stage through a driver that reports unhealthy.
 Setting any `csi` value also makes the chart advertise the `volumes.kubernetes.io/controller-managed-attach-detach` node annotation.
-
-:::note
-The platform resolves a managed volume path on the machine that runs the instance.
-This flow expects Kraftlet to stage volumes on that same machine, which holds for on-prem and bring-your-own-cloud installations.
-:::
 
 ### Init containers
 
@@ -802,6 +805,11 @@ Set `kraftlet.enableFailedPodReclaim=false` to leave them in place instead.
 
 ### Live migration
 
+<SectionAvailability hosting="dedicated byoc on-prem" plan="enterprise">
+Live migration works only on dedicated, BYOC, and on-prem installations, because it needs control of the nodes.
+The public Unikraft Cloud metros don't support it.
+</SectionAvailability>
+
 Kraftlet can move the instances of a Pod to the Pod that replaces it, instead of creating new instances.
 The platform [migrates](/features/live-migration) the running instances, so they keep their memory.
 Turn it on with `kraftlet.enableInstanceMigration=true` on every Kraftlet node, from chart version 0.13.0.
@@ -881,7 +889,7 @@ Kraftlet supports the following Unikraft Cloud platform features on Kraftlet-man
 
 * [**Custom network configuration**](/features/custom-network-configuration)
 
-  Instances can carry addresses and TAP devices that you choose instead of ones from the platform pool.
+  On dedicated, BYOC, and on-prem installations, instances can carry addresses and TAP devices that you choose instead of ones from the platform pool.
   Kraftlet drives this through CNI plugins.
 
 * [**Annotations**](/features/annotations)
@@ -891,17 +899,16 @@ Kraftlet supports the following Unikraft Cloud platform features on Kraftlet-man
 
 * [**Network shield**](/features/network-shield)
 
-  A sidecar container of the Pod filters its egress traffic.
+  On dedicated, BYOC, and on-prem installations, a sidecar container of the Pod filters its egress traffic.
   See [egress filtering with a network shield](#egress-filtering-with-a-network-shield).
 
 ## Custom networking with CNI
 
-{/* vale off */}
-:::caution[**Limited Access**]
-CNI-based networking for Kraftlet is only available in dedicated, BYOC, or on-prem Unikraft Cloud installations.
-To explore such a deal, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
-:::
-{/* vale on */}
+<SectionAvailability hosting="dedicated byoc on-prem">
+CNI-based networking for Kraftlet works only on dedicated, BYOC, and on-prem installations.
+The public Unikraft Cloud metros don't support it.
+To discuss an installation, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
+</SectionAvailability>
 
 The [Container Network Interface](https://www.cni.dev/) (CNI) configures the networking stack of a workload through plugins.
 This split lets vendors such as AWS, Tigera and Isovalent each ship their own plugin for configuring networking.

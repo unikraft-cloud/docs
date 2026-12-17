@@ -316,6 +316,11 @@ unikraft instance create --replicas 2 ...
 
 ### Vertical scaling
 
+<SectionAvailability hosting="dedicated byoc on-prem" soon="cloud" plan="enterprise" status="preview">
+Vertical scaling is a preview feature on dedicated, BYOC, and on-prem installations.
+It's coming soon on the public Unikraft Cloud metros.
+</SectionAvailability>
+
 An instance can grow and shrink its memory and vCPUs while it runs.
 Opt in by setting a range in the create request: `min_memory_mb` and `max_memory_mb` for memory, `min_vcpus` and `max_vcpus` for vCPUs.
 The instance boots with the minimum, and the platform adjusts the size within the range based on the instance's memory utilization and CPU pressure.
@@ -323,11 +328,11 @@ See [Vertical scaling](/features/vertical-scaling) for the details, requirements
 
 ### GPUs
 
-:::caution[**Limited Access**]
-GPU support is currently only available as a preview for enterprise customers.
-To try out the preview, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
-The interface described here reflects the current implementation and may change before general availability.
-:::
+<SectionAvailability plan="enterprise" status="preview">
+GPU support is a preview feature of enterprise plans.
+The interface on this page can change before general availability.
+To try the preview, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
+</SectionAvailability>
 
 Instances can run with an NVIDIA GPU attached.
 Depending on the host, that GPU is either a whole physical GPU or a vGPU.
@@ -455,12 +460,10 @@ To use the "delete-on-stop" feature, set the `restart_policy` to `never`.
 
 ### Nested virtualization
 
-{/* vale off */}
-:::caution[**Limited Access**]
-Nested virtualization is available as part of enterprise plans.
+<SectionAvailability plan="enterprise">
+Nested virtualization is part of enterprise plans.
 To enable it for your account, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
-:::
-{/* vale on */}
+</SectionAvailability>
 
 An instance runs without the host's virtualization extensions by default, since the platform hides them from the guest.
 Pass `nested-virt` in the features array to expose them, so that a workload shipping its own virtual machines runs as an ordinary instance:

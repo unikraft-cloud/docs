@@ -427,6 +427,11 @@ client.GetUserByUUID(ctx, uuid)
 
 ### Audit events
 
+<SectionAvailability hosting="dedicated byoc on-prem" soon="cloud" plan="enterprise">
+Audit events work on dedicated, BYOC, and on-prem installations.
+They're coming soon on the public Unikraft Cloud metros.
+</SectionAvailability>
+
 `SubscribeAuditEvents` streams [audit events](/platform/audit-events) on a channel:
 
 ```go
@@ -499,10 +504,11 @@ When you cancel the context, the SDK interrupts the command, and kills it after 
 
 ## Remote builds
 
-:::caution[**Limited Access**]
-Remote builds are only available in dedicated, BYOC, or on-prem Unikraft Cloud installations.
-To explore such a deal, send an email to [support@unikraft.com](mailto:support@unikraft.com).
-:::
+<SectionAvailability hosting="dedicated byoc on-prem" status="preview">
+Remote builds work only on dedicated, BYOC, and on-prem installations.
+The public Unikraft Cloud metros don't support them.
+To discuss an installation, send an email to [support@unikraft.com](mailto:support@unikraft.com).
+</SectionAvailability>
 
 The `build` module is the client of the remote build service.
 It's a separate module, because it depends on BuildKit:

@@ -229,10 +229,11 @@ unikraft services create --metro fra \
 ## UDP services
 {/* vale on */}
 
-:::caution[**Limited Access**]
-UDP services are only available in BYOC or on-prem Unikraft Cloud installations.
-CLI support is coming soon.
-:::
+<SectionAvailability hosting="dedicated byoc on-prem">
+UDP services work only on dedicated, BYOC, and on-prem installations.
+The public Unikraft Cloud metros don't support them.
+The CLI can't create UDP services yet, so use the API.
+</SectionAvailability>
 
 You can use UDP for both internal VM-to-VM traffic and external traffic.
 To create a UDP service, use `POST /services` and set both `protocol` and `ip`:

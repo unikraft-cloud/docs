@@ -152,6 +152,35 @@ const MarkRow = ({
   </div>
 );
 
+const HostingRow = ({
+  hosting,
+  plan,
+  status,
+}: Pick<AvailabilitySpec, "plan" | "status"> & { hosting: NonNullable<AvailabilitySpec["hosting"]> }) => (
+  <MarkRow
+    label="Available on"
+    marks={hosting}
+    labels={HOSTING_LABELS}
+    hrefs={{
+      cloud: `${HOSTING_PAGE}#unikraft-cloud`,
+      dedicated: `${HOSTING_PAGE}#dedicated-hosts`,
+      byoc: `${HOSTING_PAGE}#byoc`,
+      "on-prem": `${HOSTING_PAGE}#on-prem`,
+    }}
+    hints={{
+      cloud:
+        plan === "enterprise" && hosting.cloud !== false ? <Hint tone="blue">Enterprise</Hint> : undefined,
+    }}
+    trailing={
+      status && status !== "ga" ? (
+        <span className="ms-auto text-xs font-medium text-amber-700 dark:text-amber-300">
+          {STATUS_LABELS[status]}
+        </span>
+      ) : undefined
+    }
+  />
+);
+
 /* The remark plugin in `src/remarkAvailability.ts` passes the frontmatter
    block as a JSON string, because an MDX JSX attribute cannot carry an object
    without an estree expression. A page can also place the component by hand
@@ -163,32 +192,7 @@ export const Availability = ({ spec }: { spec: string | AvailabilitySpec }) => {
   return (
     <div className="not-prose my-6 rounded-xl border border-border bg-card px-5 py-4 text-sm">
       <div className="flex flex-col gap-2">
-        {data.hosting && (
-          <MarkRow
-            label="Available on"
-            marks={data.hosting}
-            labels={HOSTING_LABELS}
-            hrefs={{
-              cloud: `${HOSTING_PAGE}#unikraft-cloud`,
-              dedicated: `${HOSTING_PAGE}#dedicated-hosts`,
-              byoc: `${HOSTING_PAGE}#byoc`,
-              "on-prem": `${HOSTING_PAGE}#on-prem`,
-            }}
-            hints={{
-              cloud:
-                data.plan === "enterprise" && data.hosting.cloud !== false ? (
-                  <Hint tone="blue">Enterprise</Hint>
-                ) : undefined,
-            }}
-            trailing={
-              data.status && data.status !== "ga" ? (
-                <span className="ms-auto text-xs font-medium text-amber-700 dark:text-amber-300">
-                  {STATUS_LABELS[data.status]}
-                </span>
-              ) : undefined
-            }
-          />
-        )}
+        {data.hosting && <HostingRow hosting={data.hosting} plan={data.plan} status={data.status} />}
         {data.interfaces && (
           <MarkRow label="Interfaces" marks={data.interfaces} labels={INTERFACE_LABELS} />
         )}
@@ -236,6 +240,34 @@ export const Availability = ({ spec }: { spec: string | AvailabilitySpec }) => {
           </ul>
         </details>
       )}
+    </div>
+  );
+};
+
+type SectionAvailabilityProps = {
+  hosting?: string;
+  soon?: string;
+  plan?: AvailabilitySpec["plan"];
+  status?: AvailabilitySpec["status"];
+  children: ReactNode;
+};
+
+export const SectionAvailability = ({ hosting, soon, plan, status, children }: SectionAvailabilityProps) => {
+  const listed = hosting?.split(/\s+/).filter(Boolean);
+  const upcoming = soon?.split(/\s+/).filter(Boolean) ?? [];
+  const marks = Object.fromEntries(
+    Object.keys(HOSTING_LABELS).map((key) => [
+      key,
+      upcoming.includes(key) ? "soon" : listed ? listed.includes(key) : true,
+    ]),
+  ) as NonNullable<AvailabilitySpec["hosting"]>;
+
+  return (
+    <div className="my-4 rounded-lg border border-border bg-card px-4 py-3 text-sm">
+      <div className="not-prose">
+        <HostingRow hosting={marks} plan={plan} status={status} />
+      </div>
+      <div className="mt-2 text-muted-foreground [&>p]:my-0 [&>p+p]:mt-1">{children}</div>
     </div>
   );
 };

@@ -14,7 +14,8 @@ Securely run untrusted sandboxes in milliseconds; [scale them to zero](/features
   </ValueCard>
   <ValueCard title="Genuinely secure sandboxes" metric="own kernel · secrets never enter the sandbox">
     Every sandbox is a hardware-isolated microVM with its own kernel, not a container sharing the host's.
-    Its traffic leaves through a [shield](/features/network-shield) microVM that filters egress and holds your credentials, so untrusted code can use an API without ever seeing the key.
+    On dedicated, BYOC, and on-prem installations, its traffic leaves through a [shield](/features/network-shield) microVM that filters egress and holds your credentials.
+    Untrusted code can then use an API without ever seeing the key.
   </ValueCard>
   <ValueCard title="Branch, checkpoint, run as many as you need" metric="branch & restore in < 10 ms · platform is built for scale">
     One hardware-isolated microVM per task: [branch](/features/branching) a live sandbox to launch sub-agents from its exact state, or [checkpoint](/features/checkpoints) it and rewind when a path goes wrong.
@@ -68,6 +69,7 @@ The platform features this use case is built on.
   <FeatureRow title="Network shield" href="/features/network-shield">
     A separate microVM that all network traffic is routed through.
     It can filter traffic and inject secrets.
+    Available on dedicated, BYOC, and on-prem installations, not on the public Unikraft Cloud metros.
   </FeatureRow>
   <FeatureRow title="Plugin API" href="/plugins">
     An authenticated channel over which command execution and filesystem access services are provided.

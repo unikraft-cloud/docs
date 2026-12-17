@@ -18,7 +18,7 @@ import {
   ValueCard,
   ValueCards,
 } from "./src/DiagramComponents";
-import { Availability } from "./src/Availability";
+import { Availability, SectionAvailability } from "./src/Availability";
 import { topNavMenus } from "./src/TopNavMenus";
 import { UseCaseCast, UseCaseVideo } from "./src/UseCaseMedia";
 
@@ -58,11 +58,27 @@ const config: ZudokuConfig = {
       llmsTxt: true, // Generate llms.txt
       llmsTxtFull: true, // Generate llms-full.txt
       includeProtected: false, // Exclude protected routes
+      title: "Unikraft Cloud",
+      description:
+        "Documentation for Unikraft Cloud, the platform that runs apps and sandboxes as Linux-based microVMs that start in milliseconds.",
+      instructions: `
+Unikraft Cloud runs on four hosting options: Unikraft Cloud (the public metros \`fra\`, \`dal\`, \`sin\`, \`was\` and \`sfo\`), dedicated hosts, BYOC and on-prem.
+Some features exist only on some of these options.
+Before you run a command from a page, make sure that the feature exists where you deploy:
+
+- If a page has an **Availability** block under its title, the page applies only to the hosting options that the block names.
+- If a section starts with a \`<SectionAvailability>\` tag, the section applies only to the hosting options that the tag names. The sentence in the tag tells you what to do on the other options.
+- Content with no availability statement applies to all hosting options.
+
+Do not use a feature on a hosting option where it is not available. The request fails, and the error does not always give the reason.
+See [Hosting options](/docs/platform/hosting-options.md).
+`,
     },
   },
   mdx: {
     components: {
       Availability,
+      SectionAvailability,
       CheckpointTimeline,
       FeatureRow,
       FeatureTable,

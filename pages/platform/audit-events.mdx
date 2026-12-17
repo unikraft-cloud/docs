@@ -35,14 +35,15 @@ Use the stream to:
 ## Subscribing to the stream
 
 Open a `GET` request on `/v1/audit`.
-The response is a [server-sent events](https://html.spec.whatwg.org/multipage/server-sent-events.html) stream that stays open and delivers each event as it happens:
+The response is a [server-sent events](https://html.spec.whatwg.org/multipage/server-sent-events.html) stream that stays open and delivers each event as it happens.
+In the examples, `<installation-api>` is the API endpoint of your installation.
 
 <CodeTabs syncKey="cli">
 
 ```bash title="curl"
 curl -N \
   -H "Authorization: Bearer $UKC_TOKEN" \
-  "https://api.fra.unikraft.cloud/v1/audit"
+  "https://<installation-api>/v1/audit"
 ```
 
 </CodeTabs>
@@ -82,7 +83,7 @@ For example, to follow the state changes of all instances tagged `prod`:
 ```bash title="curl"
 curl -N \
   -H "Authorization: Bearer $UKC_TOKEN" \
-  "https://api.fra.unikraft.cloud/v1/audit?events=vm.state_change&tags=prod"
+  "https://<installation-api>/v1/audit?events=vm.state_change&tags=prod"
 ```
 
 </CodeTabs>
@@ -94,7 +95,7 @@ And to follow two specific instances:
 ```bash title="curl"
 curl -N \
   -H "Authorization: Bearer $UKC_TOKEN" \
-  "https://api.fra.unikraft.cloud/v1/audit?uuid=186ac04c-6ede-46eb-b559-7d6a97792e6b,303575f0-2b1e-4c9d-9d0e-7a1f4e2c8b55"
+  "https://<installation-api>/v1/audit?uuid=186ac04c-6ede-46eb-b559-7d6a97792e6b,303575f0-2b1e-4c9d-9d0e-7a1f4e2c8b55"
 ```
 
 </CodeTabs>
@@ -106,7 +107,7 @@ And to follow the instances that you create and delete, and the domains that you
 ```bash title="curl"
 curl -N \
   -H "Authorization: Bearer $UKC_TOKEN" \
-  "https://api.fra.unikraft.cloud/v1/audit?events=vm.created,vm.deleted,domain.allocated"
+  "https://<installation-api>/v1/audit?events=vm.created,vm.deleted,domain.allocated"
 ```
 
 </CodeTabs>
