@@ -31,6 +31,13 @@ A `rootfs` source of `type: oci` skips the `Dockerfile` entirely and keeps the i
 See [root filesystem from an existing image](/platform/images#root-filesystem-from-an-existing-image).
 :::
 
+:::tip
+To run the upstream image without changes, start an instance from it, with no `Dockerfile` and no `Kraftfile`.
+If the platform allows its namespace, such as `library` for `library/nginx:latest`, use the image directly.
+Otherwise, copy it to the central registry first.
+See [container images](/platform/images#container-images).
+:::
+
 ### Inspect the upstream image
 
 Before writing the `Kraftfile`, inspect the original image and record its effective startup command.
