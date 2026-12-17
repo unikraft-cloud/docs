@@ -2,12 +2,12 @@
 title: Managed Volumes
 navigation_icon: hard-drive
 availability:
-  hosting: { cloud: true, dedicated: true, byoc: true, on-prem: true }
+  hosting: { cloud: false, dedicated: true, byoc: true, on-prem: true }
   plan: enterprise
   status: ga
   interfaces: { api: true, cli: false, sdk: false }
   notes:
-    - text: Managed volumes are part of enterprise plans. Contact support to enable them for your account.
+    - text: An admin turns on managed volumes for each organization on each metro. Contact support to turn them on.
       link: mailto:support@unikraft.com
       linkText: support@unikraft.com
     - target: cli
@@ -48,10 +48,11 @@ This makes it possible to present shared object storage as a regular filesystem 
 
 To attach a managed volume, add an entry with a `host_path` to the `volumes` array when you create an instance.
 Currently, you drive managed volumes through the [API](/api/platform/v1/instances#create-instance), which you can call with [`unikraft api`](/cli/unikraft/api) or `curl`.
+In the examples, `<installation-api>` is the API endpoint of your installation.
 
 <CodeTabs syncKey="cli">
 ```bash title="unikraft"
-unikraft api /v1/instances -X POST --metro fra \
+unikraft api /v1/instances -X POST --metro <installation> \
   '{
     "image": "...",
     "memory_mb": 1024,
@@ -70,7 +71,7 @@ unikraft api /v1/instances -X POST --metro fra \
 curl -X POST \
   -H "Authorization: Bearer ${UKC_TOKEN}" \
   -H "Content-Type: application/json" \
-  "https://api.fra.unikraft.cloud/v1/instances" \
+  "https://<installation-api>/v1/instances" \
   -d '{
     "image": "...",
     "memory_mb": 1024,
@@ -109,12 +110,16 @@ To give the guest read-only access, make `host_path` read-only for that `uid:gid
 {/* vale off */}
 :::caution
 Setting both `uid` and `gid` to `0` gives the guest **root** access to `host_path` on the host.
+If you don't set `uid` and `gid`, both are `0`.
 Choose these values carefully in production, and prefer a restricted host user where possible.
 :::
 {/* vale on */}
 
 ## Limitations
 
+- Managed volumes need the `volume_manager` permission on the metro.
+  An admin grants it to one organization on one metro, and the grant doesn't apply to other metros.
+  Without it, the API rejects `host_path` as an unknown field.
 - Managed volumes don't accept the `size_mb` and `quota_policy` fields.
   The size has no fixed limit (only host disk space bounds it), and the platform applies a `dynamic` quota policy.
 - The `uid:gid` must be able to access every parent directory of `host_path`, since the guest traverses them to reach it.
