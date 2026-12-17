@@ -227,7 +227,13 @@ See [architectures](/platform/images#architectures) for more detail.
 #### How can you track instances on Unikraft Cloud?
 
 Unikraft provides full `stdout` and `stderr` log support for all users.
-Paying customers also get access to Prometheus metrics.
+Everyone can also read the CPU, memory, and network [metrics](/platform/metrics) of their own instances:
+
+```bash
+unikraft api /v1/instances/metrics -X GET --metro fra
+```
+
+To chart them, see the [Prometheus and Grafana guide](/guides/prometheus-grafana).
 
 
 {/* vale off */}
