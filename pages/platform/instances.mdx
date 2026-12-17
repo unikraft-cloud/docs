@@ -287,7 +287,7 @@ Every instance runs as one of two virtual machine types, which you pick with `--
 | Type | Description |
 |------|-------------|
 | `micro` | The default, running on Firecracker. |
-| `full` | Runs on QEMU, which [GPU support](#gpus) requires, and needs a plan with full VM support. |
+| `full` | Runs on QEMU, which [GPU support](#gpus) requires, and works only on a node that has QEMU. |
 
 Full VMs running on QEMU are required for [GPU support](#gpus).
 They don't support [branching](/features/branching), [checkpointing](/features/checkpoints), or [vertical scaling](/features/vertical-scaling) yet, and work only with block-based volumes rather than [virtiofs](/platform/volumes#filesystems).
@@ -327,10 +327,10 @@ See [Vertical scaling](/features/vertical-scaling) for the details, requirements
 
 ### GPUs
 
-<SectionAvailability plan="enterprise" status="preview">
-GPU support is a preview feature of enterprise plans.
-The interface on this page can change before general availability.
-To try the preview, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
+<SectionAvailability status="preview">
+GPU support is in preview, so its interface can change.
+A GPU instance needs a node that has a GPU, and not all metros have one.
+To find a metro with GPUs, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
 </SectionAvailability>
 
 Instances can run with an NVIDIA GPU attached.
