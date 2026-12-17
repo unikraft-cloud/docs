@@ -467,10 +467,13 @@ This is useful when you want shared storage semantics over non-block backends, f
 
 ### Managed volumes
 
-:::caution[**Limited Access**]
-Managed volumes are available as part of enterprise plans.
+<SectionAvailability plan="enterprise">
+Managed volumes are part of enterprise plans.
 To enable them for your account, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
-Quotas aren't yet enforced by the platform for managed volumes, so use them with caution to avoid filling up your host's disk.
+</SectionAvailability>
+
+:::caution
+The platform doesn't enforce quotas on managed volumes yet, so use them with caution to avoid filling up your host's disk.
 :::
 
 A [managed volume](/features/managed-volumes) points to an existing directory on the host rather than a platform-allocated storage file.

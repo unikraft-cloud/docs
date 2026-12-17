@@ -98,13 +98,11 @@ Your app parses this JSON and reads the `annotations` object like any other star
 
 ## Guest network configuration with CNI
 
-{/* vale off */}
-:::caution[**Limited Access**]
-CNI networking is only available in BYOC or on-prem Unikraft Cloud installations.
-It relies on TAP devices and networks that you set up on the host.
-To explore such a deal, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
-:::
-{/* vale on */}
+<SectionAvailability hosting="dedicated byoc on-prem">
+CNI networking works only on dedicated, BYOC, and on-prem installations, because it relies on TAP devices and networks that you set up on the host.
+The public Unikraft Cloud metros don't support it.
+To discuss an installation, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
+</SectionAvailability>
 
 `unikraft.com/cni` is a reserved annotation.
 Its value is a [CNI Result](https://www.cni.dev/docs/spec/#section-5-result-types) document, and the guest applies the addresses and routes it holds to its own network interfaces.

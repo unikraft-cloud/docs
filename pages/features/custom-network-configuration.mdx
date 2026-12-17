@@ -180,15 +180,8 @@ Both ends of a relay have to be interfaces that Unikraft Cloud allocates, meanin
 
 ## Managed network mode
 
-{/* vale off */}
-:::caution[**Limited Access**]
-Managed network mode is only available in BYOC or on-prem Unikraft Cloud installations.
-Each host sets its network mode through host-level configuration.
-To explore such a deal - reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
-:::
-{/* vale on */}
-
 Operators can hand a node's networking over to their own infrastructure entirely with `managed` network mode.
+Each host sets its network mode through host-level configuration.
 
 In this mode the platform creates no network devices and assigns no IP addresses on that node.
 Every interface of an instance attaches to a TAP device that you create on the host before the instance starts, so every `network_interfaces` entry needs a `tap_name`.

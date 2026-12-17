@@ -473,13 +473,11 @@ Note the following:
 
 ## Autoscaling the cluster
 
-{/* vale off */}
-:::caution[**Limited Access**]
-The Karpenter provider for Unikraft is a preview feature available as part of enterprise plans.
-The behavior described here reflects the current implementation and may change before general availability.
+<SectionAvailability plan="enterprise" status="preview">
+The Karpenter provider for Unikraft is a preview feature of enterprise plans.
+Its behavior can change before general availability.
 To try the preview, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
-:::
-{/* vale on */}
+</SectionAvailability>
 
 The Helm chart in [Getting started](#getting-started) registers one node per Kraftlet, against capacity that already exists.
 To let the cluster create that capacity on demand, add the Karpenter provider for Unikraft.
@@ -896,12 +894,11 @@ Kraftlet supports the following Unikraft Cloud platform features on Kraftlet-man
 
 ## Custom networking with CNI
 
-{/* vale off */}
-:::caution[**Limited Access**]
-CNI-based networking for Kraftlet is only available in dedicated, BYOC, or on-prem Unikraft Cloud installations.
-To explore such a deal, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
-:::
-{/* vale on */}
+<SectionAvailability hosting="dedicated byoc on-prem">
+CNI-based networking for Kraftlet works only on dedicated, BYOC, and on-prem installations.
+The public Unikraft Cloud metros don't support it.
+To discuss an installation, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
+</SectionAvailability>
 
 The [Container Network Interface](https://www.cni.dev/) (CNI) configures the networking stack of a workload through plugins.
 This split lets vendors such as AWS, Tigera and Isovalent each ship their own plugin for configuring networking.
