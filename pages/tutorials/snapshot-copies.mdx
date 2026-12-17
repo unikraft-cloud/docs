@@ -1,0 +1,240 @@
+---
+title: What a Copy Inherits From a Snapshot
+navigation_icon: copy
+---
+
+An [instance template](/platform/instances#instance-templates), a [branch](/features/branching), a [checkpoint](/features/checkpoints), and a [fork](/features/forking) all start a new instance from the memory snapshot of another one.
+The copy resumes with every byte of that memory: the kernel, every process, every buffer, every seed, and every secret.
+The platform rewrites a short list of things on the way in.
+Everything else stays as the source left it, and your app has to handle that.
+
+This tutorial lists what carries over, what the platform handles for you, and what to change in your app.
+
+## At a glance
+
+| What | In the copy | Handled by the platform |
+|------|-------------|-------------------|
+| Kernel randomness: `/dev/urandom`, `getrandom()`, version 4 UUIDs | Unique | Yes, reseeded at resume |
+| Random generators inside a running process: Python `random`, OpenSSL `RAND_bytes`, JavaScript `Math.random()` | Same sequence in every copy | No |
+| IDs made before the snapshot: `boot_id`, the process part of an ObjectId, the node of a version 1 UUID, keys, tokens | Identical | No |
+| Process IDs and hostname | Identical | No |
+| IP and MAC address | New | Yes |
+| Environment variables and arguments | Those of the source | No, use a [ROM](/features/roms) |
+| Outbound TCP connections open at the snapshot | Dead: reads hang without an error | No |
+| New connections after the resume | Work | |
+| Wall clock | Correct | Yes, set at resume |
+| Monotonic and boot-time clocks | Skip the time spent in the snapshot | No |
+| Timers on the monotonic clock: `sleep`, `setTimeout` | Late by the time spent in the snapshot | No |
+| Timers on an absolute wall-clock time | On time, or at the resume if overdue | Yes |
+| Timers armed before a branch | Fire in the source and in every branch | No |
+
+One rule explains every row.
+What the kernel hands out at the moment you ask is unique to each copy.
+What a process computed or cached before the snapshot is the same in every copy.
+
+## Operations that make a copy
+
+| Operation | How | Copies | The source |
+|-----------|-----|--------|------------|
+| [Template](/platform/instances#instance-templates) | Write `1` to `/uk/libukp/template_instance` in the guest, then `unikraft run --template` | Any number | Becomes the template |
+| [Branch](/features/branching) | `unikraft run --branch` | One per call | Keeps running next to the copy |
+| [Checkpoint](/features/checkpoints) | `unikraft instance checkpoint create`, then `unikraft run --checkpoint` | Any number | Keeps running |
+| [Fork](/features/forking) | Write to `/uk/libukp/fork` in the guest | One per write | Keeps running as the parent |
+
+The examples below use templates, branches, and checkpoints.
+Forking is in preview and resumes the child from a snapshot in the same way.
+
+[Stateful scale-to-zero](/features/snapshots), `unikraft instance suspend`, and [live migration](/features/live-migration) of a standby instance resume one instance from its own snapshot without making a copy.
+The sections on connections, clocks, and timers apply to them too.
+Randomness and IDs can't collide there, because only one instance exists.
+
+## What the platform does at resume
+
+On every resume, the guest kernel runs these steps in order:
+
+1. **Random state:** it reseeds the kernel random number generator with fresh bytes from the host.
+1. **Clock:** it sets the wall clock from the host.
+1. **Network:** it unblocks the write to `/uk/libukp/template_instance` and applies the copy's own network configuration: MAC address, IP address, gateway, and DNS server.
+
+No step touches user space.
+The steps run shortly after the virtual CPUs start.
+A thread that's busy at the resume can run for a moment with the old clock and the old random state.
+Code that waits for the `template_instance` write to return, or for the wall clock to jump, runs after all three steps.
+
+:::caution
+Images built on an older runtime don't reseed the kernel random number generator at resume.
+On those, the first reads of `/dev/urandom` after a resume return the same bytes in every copy.
+Rebuild the image to pick up the current runtime.
+:::
+
+## Randomness
+
+The table shows what a Python 3.14 process with OpenSSL 3.5 returns in each kind of copy.
+"Same sequence" means each copy continues one generator from one state, so call number *n* returns the same value in every copy.
+A branch source that has made more calls is a few values ahead on the same sequence.
+
+| Source | 3 template clones | Source and 2 branches | 2 checkpoint loads |
+|--------|-------------------|-----------------------|--------------------|
+| `random.random()` | Identical | Same sequence | Identical |
+| `ssl.RAND_bytes()` | Identical | Same sequence | Identical |
+| `os.urandom()`, `uuid.uuid4()`, `/proc/sys/kernel/random/uuid` | Differ | Differ | Differ |
+| A new Python process started after the resume | Differs | Differs | Differs |
+
+OpenSSL doesn't recover without help.
+More than seven minutes after start, past its own reseed interval, `RAND_bytes` still returned the same bytes in all three clones.
+It reseeds from its parent generator, and the snapshot holds that one too.
+
+JavaScript runtimes behave the same way.
+In Bun, `Math.random()`, `crypto.randomUUID()`, `crypto.getRandomValues()`, and `randomUUID()` from `node:crypto` return identical values across clones.
+`randomBytes()` and `randomUUID({ disableEntropyCache: true })` from `node:crypto` return unique ones.
+
+To give each copy its own values, reseed every generator that lives in the process after the resume.
+In Python, these two lines make all clones diverge at once:
+
+```python
+random.seed()                       # Reseeds from os.urandom
+ssl.RAND_add(os.urandom(32), 32.0)  # Reseeds OpenSSL
+```
+
+When a runtime has no reseed call, as with `Math.random()`, read from the kernel on each call instead.
+You can also start the worker process after the resume, because a new process gets fresh seeds.
+
+## Generated IDs
+
+| ID | In copies | Why |
+|----|-----------|-----|
+| Process ID | Identical | The process table is memory |
+| Hostname | Identical | The platform doesn't set one per instance |
+| `/proc/sys/kernel/random/boot_id` | Identical | The kernel generates it on first read, then caches it |
+| IP and MAC address | New in each copy | The platform assigns them at resume |
+| Node of `uuid.uuid1()` | The MAC address of the source | The library reads the MAC address once per process |
+| `uuid.getnode()` | Identical | Python picks the node once per process |
+| Process part and counter of an ObjectId | Identical | The generator renews them only when the process ID changes |
+
+The ObjectId row shows how IDs collide in practice.
+The generator assumes that a new process has a new process ID, and in a copy both stay the same.
+Two clones that create an ObjectId in the same second produce the same one.
+
+A copy can't learn its identity from its environment either.
+Creating an instance from a template, a branch, or a checkpoint fails when the request sets environment variables:
+
+```text title=""
+Cannot specify 'env' when creating an instance from a template that has a snapshot
+Cannot specify 'env' when branching from an existing instance
+Cannot specify 'env' when creating an instance from a checkpoint
+```
+
+Attach a [ROM](/features/roms) to each copy and read it after the resume:
+
+```bash
+unikraft run \
+  --template my-template \
+  --rom dir=./identity,at=/identity \
+  ...
+```
+
+Create keys, secrets, and IDs after the resume, or accept that every copy shares them.
+SSH host keys and TLS keys created at first boot are the common case.
+
+## Open connections
+
+Take an app that opens a TLS connection to a server at start and keeps it.
+After a resume, it writes one line on that connection and waits 20 seconds for the reply.
+Then it does the same on a new connection.
+
+| Case | Connection from before the snapshot | New connection |
+|------|-------------------------------------|----------------|
+| Template clones | No reply, no error | Works |
+| Branches | No reply, no error | Works |
+| Source of a branch | Works | Works |
+| Checkpoint loads | No reply, no error | Works |
+| Same instance after 130 seconds in standby | Works | Works |
+
+In a copy, the write succeeds and the reply never comes.
+The server never receives the data, and nothing sends a reset back.
+The socket still carries the address of the source, and the copy has a new one.
+Without a read timeout, the app waits until TCP gives up, which takes about 15 minutes with Linux defaults.
+
+The server side stays open as well.
+Each template still holds its connection on the server, which matters when a database limits its connections.
+
+To avoid this:
+
+- Close connection pools, keep-alive HTTP clients, and database sessions before the snapshot, and open them after the resume.
+- Set a read timeout, or `TCP_USER_TIMEOUT`, on every connection that can stay open across a snapshot.
+- Don't expect a branch to take over a session or a lock, because only the source keeps a working connection.
+
+## Clocks and timers
+
+Take an app that arms three timers at start, all due 120 seconds later.
+One is a `sleep` on the monotonic clock, one uses the boot-time clock, and one uses an absolute wall-clock time.
+The template snapshot happens right after start, and the clones resume 96 seconds later.
+
+| | Template clone |
+|-|----------------|
+| Wall clock | Correct, and 96 seconds ahead of where the snapshot left it |
+| `CLOCK_MONOTONIC` | Continues from its value at the snapshot, as if the 96 seconds never passed |
+| `CLOCK_BOOTTIME` | Same as the monotonic clock |
+| `sleep` and the boot-time timer | Fire 119 seconds after the resume, which is 96 seconds late by the wall clock |
+| Absolute wall-clock timer | Fires at its wall-clock due time, or at the resume when that time has passed |
+
+Standby does the same to a single instance.
+After 130 seconds in standby, an app that started 159 seconds ago by the wall clock reports an uptime of 30 seconds.
+
+Branches carry armed timers with them.
+A timer that the source arms fires in the source and in every branch at the same moment, so periodic work in a branched process runs once in each copy.
+
+Keep this in mind:
+
+- Expiry times, cache ages, rate limits, and retry delays that use the monotonic clock don't see the time spent in the snapshot.
+  A cached token looks fresh after the server has expired it.
+- Use wall-clock deadlines for anything that must expire in real time, or recompute the deadlines after the resume.
+- Log timestamps from the wall clock are correct.
+
+### Detecting a resume
+
+Two signals reach user space.
+In a template clone, the thread that wrote to `/uk/libukp/template_instance` gets its write back.
+In every copy, the wall clock jumps against the monotonic clock.
+No other part of the guest steps the clock, so a step of more than a few tens of milliseconds means a resume.
+
+```python
+import time
+
+def offset():
+  return time.clock_gettime(time.CLOCK_REALTIME) - time.clock_gettime(time.CLOCK_MONOTONIC)
+
+def watch(on_resume):
+  base = offset()
+  while True:
+    time.sleep(0.002)
+    now = offset()
+    if abs(now - base) > 0.02:
+      on_resume()
+    base = now
+```
+
+:::info
+The source of a branch or a checkpoint also sees a small step while the platform pauses it for the snapshot.
+The clock alone doesn't tell an instance whether it's the source or the copy.
+:::
+
+## A template that copies cleanly
+
+1. **Warm up** before the snapshot: load code, fill read-only caches, compile.
+   Don't open outbound connections, and don't create keys, secrets, or IDs.
+1. **Close** connection pools and long-lived connections.
+1. **Snapshot:** write `1` to `/uk/libukp/template_instance`.
+   The write returns in every clone.
+1. **Set up the copy** after the write returns: reseed the generators in the process or start the workers.
+   Then read the data for this instance from a ROM, open connections, and recompute deadlines.
+
+Branches and checkpoints have no write to wait on.
+Run the last step from a clock watcher like the one in the previous section.
+
+## Learn more
+
+* [Instance templates](/platform/instances#instance-templates), [branching](/features/branching), [checkpoints](/features/checkpoints), and [instance forking](/features/forking): the operations that make a copy.
+* [On-demand templates](/features/on-demand-templates): how to inject data for one instance with a ROM.
+* [Snapshots](/features/snapshots) and [scale-to-zero](/features/scale-to-zero): resuming one instance from its own snapshot.
+* The [CLI reference](/docs/cli/unikraft).
