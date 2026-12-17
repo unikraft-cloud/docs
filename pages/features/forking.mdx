@@ -15,6 +15,11 @@ Instance forking lets a running instance create an independent copy of itself at
 Both the original instance (the **parent**) and the copy (the **child**) resume execution from the same memory state.
 This works like [`fork(2)`](https://man7.org/linux/man-pages/man2/fork.2.html) in a POSIX process.
 
+:::note
+The **Fork** button in the console is a different feature, and it works on all plans.
+It copies an instance with [branching](/features/branching), or from a [checkpoint](/features/checkpoints).
+:::
+
 ## Filesystem interface
 
 The fork interface uses a FUSE (Filesystem in Userspace) filesystem mounted at `/uk/libukp` inside every instance.
