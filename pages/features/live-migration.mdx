@@ -144,7 +144,7 @@ While an instance migrates, its status on the source node has a `migration` obje
 |---|---|
 | `destination` | The migration address of the destination node. |
 | `state` | The phase of the migration. |
-| `total_bytes` | The size of the files that the migration copies, such as volumes and the snapshot, once the platform knows it. |
+| `total_bytes` | The size of the files that the migration copies, such as volumes, the snapshot and inline ROMs, once the platform knows it. |
 | `copied_bytes` | How much of `total_bytes` the platform has copied so far. |
 
 The `state` takes these values:
@@ -203,7 +203,8 @@ You can abort a migration in every state before `committing`.
 | `The destination URL is invalid` | The `url` is empty or too long. |
 | `The destination token is invalid` | The `token` doesn't have the format of a token. |
 | `Failed to start migration: EOPNOTSUPP` | The instance, or one of its volumes, can't migrate yet (see [Limitations](#limitations)). |
-| `Failed to start migration: EBUSY` | The instance or one of its volumes is busy, for example with a snapshot, a scheduled restart, a volume operation, a template that isn't ready, or another migration, so retry later. |
+| `Failed to start migration: EBUSY` | The instance or one of its volumes is busy, for example with a snapshot, a scheduled restart, a volume operation, a template that isn't ready, an inline ROM that the platform is still packaging, or another migration, so retry later. |
+| `Failed to start migration: ENOMEDIUM` | The platform couldn't package an inline ROM of the instance. |
 | `Failed to start migration: EIO` | A volume of the instance is in the error state. |
 | `Failed to start migration: service group changed, retry` | The service group of the instance changed during the request, so send it again. |
 | `Failed to migrate: migration aborted` | An abort request, a forced stop, or a delete ended the migration while the request waited for it. |
@@ -219,7 +220,6 @@ The platform doesn't migrate the following instances yet:
 - Instances created with `"type": "full"` (full VMs, see [instance types](/platform/instances#instance-types)).
 - Instances with [vertical scaling](/features/vertical-scaling).
 - Instances of [kernel-less images](/platform/images#platform-kernel).
-- Instances with [inline ROMs](/features/roms#inline-roms).
 - [Templates](/platform/instances#instance-templates), and instances that are becoming one.
 - [Autoscale](/features/autoscale) instances, and instances in a service group with autoscale.
 - Instances with [autokill](/features/autokill), and instances that the platform deletes when they stop.
