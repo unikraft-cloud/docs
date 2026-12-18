@@ -57,6 +57,7 @@ unikraft api /v1/instances --metro=fra \
 
 The instance boots with the minimum of each resource.
 If you also set `memory_mb` or `vcpus`, the platform grows the instance to that amount right after boot, so the value must lie inside the range.
+For vCPUs this is a start value: an idle instance gives vCPUs above the minimum back at the next scale-down check, about a minute after boot.
 The maximum must exceed the minimum by at least one guest memory block size.
 The platform rounds the maximum down to the nearest guest memory block size (128M by default).
 
@@ -86,6 +87,7 @@ The memory always stays within the instance's range.
 The guest itself decides when to scale its vCPUs.
 It requests another vCPU when its processes spend a notable share of a short window waiting for CPU time.
 It checks its load average at a longer interval and gives vCPUs back when the load is low, starting no sooner than a cooldown after the last addition.
+The vCPUs added right after boot to reach `vcpus` don't count as an addition.
 
 The thresholds, intervals, and cooldowns for both memory and vCPU scaling are configurable by the platform operator.
 
