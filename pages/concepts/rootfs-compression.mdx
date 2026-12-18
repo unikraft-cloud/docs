@@ -15,12 +15,12 @@ The Unikraft Platform supports compressed EROFS rootfses, but it's highly recomm
 The kernel decompresses the data at runtime, which makes file access slower across the board.
 That's why the first attempt at using the platform should always be with uncompressed rootfses.
 
-Of the two [rootfs formats](/tutorials/rootfs-formats), only EROFS supports compression.
+Of the two [rootfs formats](/concepts/rootfs-formats), only EROFS supports compression.
 Unikraft Cloud doesn't support a compressed CPIO rootfs.
 EROFS does per-block compression, which means that the system decompresses only the blocks that it reads.
 EROFS supports most compression algorithms, but the recommended ones are those that have fast decompression speeds like `lz4hc`.
 
-As presented in the [rootfs formats tutorial](/tutorials/rootfs-formats) and in the [FAQ](/faq#how-does-the-image-size-and-memory-relate-to-boot-times), the performance characteristics of the two formats differ.
+As presented in the [rootfs formats page](/concepts/rootfs-formats) and in the [FAQ](/faq#how-does-the-image-size-and-memory-relate-to-boot-times), the performance characteristics of the two formats differ.
 With a compressed EROFS rootfs, boot times change less, and memory usage stays low, because the system decompresses only the blocks that it reads.
 Compression has a downside that Direct Access (`DAX`) isn't possible when using compression, as the host side can't map a compressed image into guest memory.
 This caveat results in having to load the entire compressed rootfs into guest memory, increasing memory usage by at least the size of the compressed rootfs.
@@ -32,7 +32,7 @@ The `unikraft` CLI doesn't support compressing rootfses.
 This choice is deliberate, as the performance downsides aren't worth it most of the time.
 The `unikraft` CLI supports deploying pre-compressed EROFS rootfses.
 
-As a study case, this tutorial uses this [`node` image](https://github.com/unikraft-cloud/examples/tree/main/node-playwright-chromium), which has a big rootfs size.
+As a study case, this page uses this [`node` image](https://github.com/unikraft-cloud/examples/tree/main/node-playwright-chromium), which has a big rootfs size.
 A full guide on using this image is available [here](/guides/node-playwright-chromium).
 
 To package a compressed EROFS rootfs, you need to use the `mkfs.erofs` tool before packaging it with the CLI.
@@ -117,7 +117,7 @@ If limited by size constraints, try using compressed EROFS rootfses with a fast 
 
 ## Learn more
 
-* The [rootfs formats tutorial](/tutorials/rootfs-formats) for understanding the differences between CPIO and EROFS.
+* The [rootfs formats page](/concepts/rootfs-formats) for understanding the differences between CPIO and EROFS.
 * The [`mkfs.erofs` documentation](https://man.archlinux.org/man/extra/erofs-utils/mkfs.erofs.1.en) for more information on creating compressed EROFS file systems.
 * The [CLI reference](/docs/cli/unikraft).
 * The `Kraftfile` [reference](/kraftfile/v0.7) for specifying rootfs sources and formats.

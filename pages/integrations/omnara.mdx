@@ -53,7 +53,7 @@ cd omnara/
 Replace `<my-org>` with your Unikraft Cloud organization.
 Replace `<omnarad-version>` with the number of an `omnarad` [release](https://github.com/omnara-ai/omnara/releases), in the form `X.Y.Z`.
 
-The script compiles the daemon, then runs `unikraft build` to package the image and push it to your [registry](/cli/registries) namespace.
+The script compiles the daemon, then runs `unikraft build` to package the image and push it to your [registry](/concepts/registries) namespace.
 The example image is Alpine Linux with `curl` and the daemon, so add the tools that your agents need to its `Dockerfile` before you build.
 Keep the `base-compat` runtime that its `Kraftfile` sets.
 
@@ -134,7 +134,7 @@ The platform restores the snapshot, and the instance continues where it stopped.
 
 ## Requirements and limitations
 
-* The example image has a read-only [EROFS](/tutorials/rootfs-formats#erofs) root filesystem, so the files that agents write stay in the memory of the instance.
+* The example image has a read-only [EROFS](/concepts/rootfs-formats#erofs) root filesystem, so the files that agents write stay in the memory of the instance.
   Give the machines enough memory for the repositories and dependencies that agents use.
 * Files stay through sleep, but Omnara attaches no [volume](/platform/volumes), so they go away with the machine.
 * On a [dedicated, BYOC, or on-prem installation](/platform/hosting-options), set `api_base_url` in the pool's `provider_config` to the API endpoint of the installation.
@@ -145,5 +145,5 @@ The platform restores the snapshot, and the instance continues where it stopped.
 
 * The [Omnara provider guide](https://docs.omnara.com/machines/providers/unikraft) for all pool fields.
 * The [sandboxes](/use-cases/sandboxes) use case.
-* [Scale-to-zero](/features/scale-to-zero) and its [triggers](/tutorials/scale-to-zero-triggers).
+* [Scale-to-zero](/features/scale-to-zero) and its [triggers](/concepts/scale-to-zero-triggers).
 * [Images](/platform/images) and the [`unikraft build`](/cli/unikraft/build) command.

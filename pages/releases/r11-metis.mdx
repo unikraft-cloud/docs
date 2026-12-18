@@ -250,7 +250,7 @@ The platform now automatically prunes unused images from disk.
 When no running or stopped instance references an image, the platform garbage-collects it to reclaim space.
 If you need the image again later, the platform pulls it on demand from the registry.
 
-**Breaking changes:** Images that you push directly to the [local registry](/cli/registries) now become eligible for pruning, so don't treat them as long-term storage.
+**Breaking changes:** Images that you push directly to the [local registry](/concepts/registries) now become eligible for pruning, so don't treat them as long-term storage.
 Push images you want to keep to the global registry instead.
 
 **Requirements and limitations:** Pruning applies only to images that no instance currently uses.

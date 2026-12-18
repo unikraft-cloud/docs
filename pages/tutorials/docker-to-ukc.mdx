@@ -239,7 +239,7 @@ This is the same shape used by examples such as [`httpserver-node21-nextjs`](htt
 
 ## Recommended deployment settings for the slim image
 
-After reducing the filesystem, deploy it with [EROFS](/tutorials/rootfs-formats) when possible.
+After reducing the filesystem, deploy it with [EROFS](/concepts/rootfs-formats) when possible.
 This often gives better cold-boot behaviour and lower memory pressure than CPIO for larger images.
 
 ```bash
@@ -263,11 +263,15 @@ Tune it after the first successful deployment by looking at the actual boot beha
 
 Before calling the image minimized, check the following:
 
+{/* vale off */}
+
 * the `cmd` line uses the final executable path;
 * copy only runtime files into the final stage;
 * no package manager cache or compiler output remains;
 * expose the instance port through the CLI `-p` flag;
-* use [EROFS](/tutorials/rootfs-formats) unless you have a reason to stay on CPIO.
+* use [EROFS](/concepts/rootfs-formats) unless you have a reason to stay on CPIO.
+
+{/* vale on */}
 
 ## More configurations
 
@@ -287,7 +291,7 @@ unikraft run --metro fra \
 ```
 
 If the image expects a wrapper entrypoint that prepares environment variables before starting the main process, keep that wrapper in your `cmd` line or replace it with your own script.
-The [Environment Variables](/tutorials/environment-variables) tutorial describes the wrapper pattern in more detail.
+The [Environment Variables](/concepts/environment-variables) tutorial describes the wrapper pattern in more detail.
 
 :::tip
 `Dockerfile` `ENV` instructions carry over into the image, but you might want to override them at deployment time for better visibility and control.
@@ -342,11 +346,11 @@ unikraft instances list
 If everything is working, the instance should transition to `standby` when idle and wake up again on the next request.
 
 Apps with long initialization phases, background work, or long-lived connections may need extra adjustments before scale-to-zero behaves well.
-In those cases, review the [Scale-to-Zero](/features/scale-to-zero) feature page and consider a longer cooldown, stateful mode, or [temporarily disabling scale-to-zero](/tutorials/scale-to-zero-triggers#manual-triggers) from inside the app during startup.
+In those cases, review the [Scale-to-Zero](/features/scale-to-zero) feature page and consider a longer cooldown, stateful mode, or [temporarily disabling scale-to-zero](/concepts/scale-to-zero-triggers#manual-triggers) from inside the app during startup.
 
 ## Learn more
 
 * [Images](/platform/images) and how `Dockerfile`s, `Kraftfile`s, and runtimes fit together.
-* [Rootfs Formats](/tutorials/rootfs-formats) for understanding the CPIO and EROFS tradeoffs.
+* [Rootfs Formats](/concepts/rootfs-formats) for understanding the CPIO and EROFS tradeoffs.
 * The [`Kraftfile` reference](/docs/kraftfile/v0.7) for all supported top-level fields.
 * The [Next.js guide](/guides/httpserver-node21-nextjs) as a concrete example of a multi-stage Docker build trimmed down for deployment.

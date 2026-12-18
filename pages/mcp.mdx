@@ -9,6 +9,9 @@ availability:
   interfaces: { api: false, cli: true, sdk: false }
 ---
 
+import { Button } from "zudoku/ui/Button"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "zudoku/ui/Tabs"
+
 The MCP server gives an AI assistant typed tools for Unikraft Cloud.
 An assistant such as Claude Code, Claude Desktop, or Cursor then manages instances, volumes, services, and sandboxes without running CLI commands and parsing their output.
 The server speaks the [Model Context Protocol](https://modelcontextprotocol.io) (MCP).
@@ -25,9 +28,22 @@ Both serve the same tools, with the [differences](#differences-between-the-two-s
 ## Use the hosted server
 
 Add the server to your assistant by its address, `https://mcp.unikraft.com/mcp`.
-The page at [mcp.unikraft.com](https://mcp.unikraft.com) has the same steps, with buttons that add the server to Cursor and VS Code.
+The page at [mcp.unikraft.com](https://mcp.unikraft.com) has the same steps.
 
-### Claude
+{/* vale off */}
+<Tabs defaultValue="claude">
+<TabsList style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(10rem, 1fr))", height: "auto" }}>
+<TabsTrigger value="claude"><AgentLogo name="claude" />Claude</TabsTrigger>
+<TabsTrigger value="claude-code"><AgentLogo name="claude-code" />Claude Code</TabsTrigger>
+<TabsTrigger value="cursor"><AgentLogo name="cursor" />Cursor</TabsTrigger>
+<TabsTrigger value="vscode"><AgentLogo name="vscode" />VS Code</TabsTrigger>
+<TabsTrigger value="codex"><AgentLogo name="codex" />Codex</TabsTrigger>
+<TabsTrigger value="gemini"><AgentLogo name="gemini" />Gemini CLI</TabsTrigger>
+<TabsTrigger value="omp"><AgentLogo name="omp" />omp</TabsTrigger>
+<TabsTrigger value="other"><AgentLogo name="other" />Other</TabsTrigger>
+</TabsList>
+{/* vale on */}
+<TabsContent value="claude">
 
 This works on claude.ai, and in the Claude desktop and mobile apps:
 
@@ -37,7 +53,8 @@ This works on claude.ai, and in the Claude desktop and mobile apps:
 
 On a Team or Enterprise plan, an owner first adds the connector under **Organization settings**, then **Connectors**.
 
-### Claude Code
+</TabsContent>
+<TabsContent value="claude-code">
 
 ```bash
 claude mcp add --transport http --scope user unikraft-cloud https://mcp.unikraft.com/mcp
@@ -46,9 +63,14 @@ claude mcp add --transport http --scope user unikraft-cloud https://mcp.unikraft
 Then, in Claude Code, run `/mcp`, choose `unikraft-cloud`, and choose **Authenticate** to sign in.
 Without `--scope user`, only the current project gets the server.
 
-### Cursor
+</TabsContent>
+<TabsContent value="cursor">
 
-Add the server under `mcpServers` in `~/.cursor/mcp.json`:
+Add the server to Cursor:
+
+<Button asChild variant="outline"><a href="cursor://anysphere.cursor-deeplink/mcp/install?name=unikraft-cloud&config=eyJ1cmwiOiJodHRwczovL21jcC51bmlrcmFmdC5jb20vbWNwIn0%3D">Add to Cursor</a></Button>
+
+Or add the server under `mcpServers` in `~/.cursor/mcp.json`:
 
 ```json
 "unikraft-cloud": { "url": "https://mcp.unikraft.com/mcp" }
@@ -56,11 +78,16 @@ Add the server under `mcpServers` in `~/.cursor/mcp.json`:
 
 Then sign in from **Customize** in the sidebar, or run `agent mcp login unikraft-cloud`.
 
-### VS Code
+</TabsContent>
+<TabsContent value="vscode">
 
 {/* vale off */}
 The tools work in the agent mode of GitHub Copilot Chat.
 {/* vale on */}
+
+<Button asChild variant="outline"><a href="vscode:mcp/install?%7B%22name%22%3A%22unikraft-cloud%22%2C%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fmcp.unikraft.com%2Fmcp%22%7D">Add to VS Code</a></Button>
+
+Or run:
 
 ```bash
 code --add-mcp '{"name":"unikraft-cloud","type":"http","url":"https://mcp.unikraft.com/mcp"}'
@@ -68,14 +95,16 @@ code --add-mcp '{"name":"unikraft-cloud","type":"http","url":"https://mcp.unikra
 
 VS Code asks you to sign in when it starts the server.
 
-### Codex
+</TabsContent>
+<TabsContent value="codex">
 
 ```bash
 codex mcp add unikraft-cloud --url https://mcp.unikraft.com/mcp
 codex mcp login unikraft-cloud
 ```
 
-### Gemini CLI
+</TabsContent>
+<TabsContent value="gemini">
 
 ```bash
 gemini mcp add --transport http --scope user unikraft-cloud https://mcp.unikraft.com/mcp
@@ -83,11 +112,28 @@ gemini mcp add --transport http --scope user unikraft-cloud https://mcp.unikraft
 
 Then, in Gemini CLI, run `/mcp auth unikraft-cloud` to sign in.
 
-### Other clients
+</TabsContent>
+<TabsContent value="omp">
+
+In omp, run:
+
+```text
+/mcp add unikraft-cloud --scope user --url https://mcp.unikraft.com/mcp
+```
+
+It opens your browser to sign in to Unikraft Cloud, then adds the server.
+Without `--scope user`, only the current project gets the server.
+To sign in again, run `/mcp reauth unikraft-cloud`.
+
+</TabsContent>
+<TabsContent value="other">
 
 Any MCP client with the Streamable HTTP transport and OAuth can connect.
 Give it the address `https://mcp.unikraft.com/mcp`.
 The client registers itself with the server.
+
+</TabsContent>
+</Tabs>
 
 ### Sign in
 

@@ -105,7 +105,7 @@ Here it targets `kraftcloud` (Unikraft Cloud) on `x86_64`, which is the architec
 Without `targets` or `runtime`, the build fails unless you pass `--arch`, so list every architecture you need, for example `kraftcloud/arm64` alongside `kraftcloud/x86_64`.
 See [architectures](/platform/images#architectures) for more detail.
 
-The `rootfs` parameter tells the CLI to use a `Dockerfile` in the same directory to build the root filesystem as an [EROFS image](/tutorials/rootfs-formats).
+The `rootfs` parameter tells the CLI to use a `Dockerfile` in the same directory to build the root filesystem as an [EROFS image](/concepts/rootfs-formats).
 
 The `cmd` parameter tells the platform which command to run when deployed.
 
@@ -278,7 +278,7 @@ At runtime, Unikraft Cloud instances run as `root` user, unless explicitly switc
 
 #### How does the image size and memory relate to boot times?
 
-When using CPIO, there is a [strong correlation](/tutorials/rootfs-formats) between the image size and the boot time.
+When using CPIO, there is a [strong correlation](/concepts/rootfs-formats) between the image size and the boot time.
 This is because it needs to load the whole image into memory first.
 
 When using EROFS, there is no such correlation, as the operating system loads pages directly from disk, on demand.
@@ -336,7 +336,9 @@ Other examples of unsupported formats are 32bit executables and non-PIE (Positio
 Other small differences exist, which you should report to the Unikraft Team for fixing, as the Unikraft kernel tries to follow Linux and the POSIX format.
 
 
-#### How does the [rootfs format](/tutorials/rootfs-formats) and size equate to the memory used?
+{/* vale off */}
+#### How does the [rootfs format](/concepts/rootfs-formats) and size equate to the memory used?
+{/* vale on */}
 
 When using the CPIO file system, the memory allocated to the instance needs to be at least twice as big as the image size.
 This is because the system must load and unpack the CPIO rootfs format in memory before using it.

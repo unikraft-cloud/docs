@@ -3,6 +3,7 @@ title: Introduction
 navigation_icon: book-check
 ---
 
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "zudoku/ui/Tabs"
 
 Unikraft Cloud is a from-first-principles virtualization solution and cloud platform based on **MicroVMs** which provides best-in-class performance, security, and scalability.
 
@@ -10,13 +11,16 @@ Running your app on Unikraft Cloud is like running a container but with hardware
 
 Expect higher server density, cost-savings, I/O performance boosts, active vCPU pricing and _much more_.
 
-<Callout type="tip">
-
-New: GPU support in enterprise preview - read more [here](/platform/instances#gpus).
-
-</Callout>
-
 ## Quick start
+
+{/* vale off */}
+<Tabs defaultValue="cli">
+<TabsList>
+<TabsTrigger value="cli">Use the CLI</TabsTrigger>
+<TabsTrigger value="agent">Connect your agent</TabsTrigger>
+</TabsList>
+{/* vale on */}
+<TabsContent value="cli">
 
 <Stepper toc={false}>
 
@@ -26,15 +30,15 @@ New: GPU support in enterprise preview - read more [here](/platform/instances#gp
 
    <CodeTabs>
 
-   ```bash title="1-liner (macOS & Linux)"
+   ```bash title="macOS & Linux"
    curl --proto '=https' --tlsv1.2 -fsSL https://unikraft.com/cli/install.sh | sh
    ```
 
-   ```bash title="macOS"
+   ```bash title="Homebrew"
    brew install unikraft/cli/unikraft
    ```
 
-   ```powershell title="Windows (PowerShell)"
+   ```powershell title="Windows"
    irm https://unikraft.com/cli/install.ps1 | iex
    ```
 
@@ -63,7 +67,7 @@ New: GPU support in enterprise preview - read more [here](/platform/instances#gp
    sudo apt-get install unikraft-cli
    ```
 
-   ```bash title="Fedora/RHEL/Rocky/Alma"
+   ```bash title="Fedora/RHEL"
    # Add the Unikraft CLI repository
    sudo tee /etc/yum.repos.d/unikraft-cli-rpm.repo <<EOF
    [unikraft-cli]
@@ -98,3 +102,12 @@ New: GPU support in enterprise preview - read more [here](/platform/instances#gp
    ```
 
 </Stepper>
+
+</TabsContent>
+<TabsContent value="agent">
+
+Connect your AI assistant to Unikraft Cloud with the [MCP server](/mcp) at `https://mcp.unikraft.com/mcp`.
+Visit [mcp.unikraft.com](https://mcp.unikraft.com) for the steps for your assistant.
+
+</TabsContent>
+</Tabs>

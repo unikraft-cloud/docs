@@ -1,5 +1,5 @@
 import type { ZudokuConfig } from "zudoku";
-import { BlocksIcon, UnplugIcon } from "zudoku/icons";
+import { UnplugIcon, WrenchIcon } from "zudoku/icons";
 import {
   CheckpointTimeline,
   FeatureRow,
@@ -18,6 +18,7 @@ import {
   ValueCard,
   ValueCards,
 } from "./src/DiagramComponents";
+import { AgentLogo } from "./src/AgentLogo";
 import { Availability } from "./src/Availability";
 import { topNavMenus } from "./src/TopNavMenus";
 import { UseCaseCast, UseCaseVideo } from "./src/UseCaseMedia";
@@ -62,6 +63,7 @@ const config: ZudokuConfig = {
   },
   mdx: {
     components: {
+      AgentLogo,
       Availability,
       CheckpointTimeline,
       FeatureRow,
@@ -139,6 +141,18 @@ const config: ZudokuConfig = {
             "/features/custom-network-configuration",
             "/features/network-shield",
             "/features/annotations",
+            {
+              type: "category",
+              label: "Plugins",
+              icon: "puzzle",
+              collapsed: true,
+              items: [
+                { type: "doc", file: "plugins", label: "Overview", icon: "puzzle" },
+                "/plugins/sandbox",
+                "/plugins/novnc",
+                "/plugins/netshield",
+              ],
+            },
           ],
         },
         {
@@ -166,15 +180,18 @@ const config: ZudokuConfig = {
         },
         {
           type: "category",
-          label: "Plugins",
-          icon: "puzzle",
+          label: "Concepts",
+          icon: "lightbulb",
           collapsed: false,
           items: [
-            { type: "doc", file: "plugins", label: "Overview", icon: "puzzle" },
-            "/plugins/sandbox",
-            "/plugins/novnc",
-            "/plugins/netshield",
-            { type: "link", label: "Plugin SDK", icon: "hammer", to: "/sdks/plugin" },
+            "/concepts/registries",
+            "/concepts/remote-builds",
+            "/concepts/rootfs-formats",
+            "/concepts/rootfs-compression",
+            "/concepts/rootfs-volumes-roms",
+            "/concepts/environment-variables",
+            "/concepts/scale-to-zero-triggers",
+            "/concepts/snapshot-copies",
           ],
         },
         {
@@ -213,12 +230,6 @@ const config: ZudokuConfig = {
           items: [
             "/tutorials/docker-to-ukc",
             "/tutorials/kraftkit-to-unikraft",
-            "/tutorials/environment-variables",
-            "/tutorials/rootfs-formats",
-            "/tutorials/rootfs-compression",
-            "/tutorials/rootfs-volumes-roms",
-            "/tutorials/scale-to-zero-triggers",
-            "/tutorials/snapshot-copies",
           ],
         },
         {
@@ -322,6 +333,30 @@ const config: ZudokuConfig = {
       ],
     },
     {
+      type: "link",
+      label: "Platform API",
+      icon: "unplug",
+      to: "/api/platform/v1",
+    },
+    {
+      type: "link",
+      label: "Sandbox plugin API",
+      icon: "square-terminal",
+      to: "/api/plugins/sandbox",
+    },
+    {
+      type: "link",
+      label: "noVNC plugin API",
+      icon: "screen-share",
+      to: "/api/plugins/novnc",
+    },
+    {
+      type: "link",
+      label: "Network shield plugin API",
+      icon: "shield",
+      to: "/api/plugins/netshield",
+    },
+    {
       type: "category",
       label: "SDKs",
       icon: "code",
@@ -385,10 +420,7 @@ const config: ZudokuConfig = {
           icon: "lightbulb",
           collapsed: false,
           items: [
-            "/cli/registries",
             "/cli/fields",
-            "/cli/remote-builds",
-            "/cli/mcp",
             {
               type: "category",
               label: "Kraftfile",
@@ -591,37 +623,8 @@ const config: ZudokuConfig = {
         },
       ],
     } as any,
-    {
-      type: "link",
-      label: "Platform API",
-      icon: "unplug",
-      to: "/api/platform/v1",
-    },
-    {
-      type: "link",
-      label: "Sandbox plugin API",
-      icon: "square-terminal",
-      to: "/api/plugins/sandbox",
-    },
-    {
-      type: "link",
-      label: "noVNC plugin API",
-      icon: "screen-share",
-      to: "/api/plugins/novnc",
-    },
-    {
-      type: "link",
-      label: "Network shield plugin API",
-      icon: "shield",
-      to: "/api/plugins/netshield",
-    },
+    "/mcp",
     "/integrations/kubernetes",
-    {
-      type: "link",
-      label: "Docker",
-      icon: "package",
-      to: "/tutorials/docker-to-ukc",
-    },
     "/integrations/omnara",
     {
       type: "category",
@@ -661,9 +664,9 @@ const config: ZudokuConfig = {
         ],
       },
       {
-        label: "Integrations",
-        icon: BlocksIcon,
-        tabs: ["Kubernetes", "Docker", "Omnara"],
+        label: "Tools",
+        icon: WrenchIcon,
+        tabs: ["CLI", "SDKs", "MCP server", "Kubernetes", "Omnara"],
       },
     ]),
   },
@@ -682,6 +685,17 @@ const config: ZudokuConfig = {
     { from: "/integrations/karpenter", to: "/integrations/kubernetes#autoscaling-the-cluster" },
     // The Plugins overview.
     { from: "/features/plugins", to: "/plugins" },
+    // The MCP server page used to live under CLI.
+    { from: "/cli/mcp", to: "/mcp" },
+    // These Concepts pages used to live under CLI and Tutorials.
+    { from: "/cli/registries", to: "/concepts/registries" },
+    { from: "/cli/remote-builds", to: "/concepts/remote-builds" },
+    { from: "/tutorials/environment-variables", to: "/concepts/environment-variables" },
+    { from: "/tutorials/rootfs-formats", to: "/concepts/rootfs-formats" },
+    { from: "/tutorials/rootfs-compression", to: "/concepts/rootfs-compression" },
+    { from: "/tutorials/rootfs-volumes-roms", to: "/concepts/rootfs-volumes-roms" },
+    { from: "/tutorials/scale-to-zero-triggers", to: "/concepts/scale-to-zero-triggers" },
+    { from: "/tutorials/snapshot-copies", to: "/concepts/snapshot-copies" },
     // The SDKs used to live under Integrations.
     { from: "/integrations/sdks", to: "/sdks/overview" },
     { from: "/integrations/sdks/go", to: "/sdks/go" },
@@ -796,6 +810,21 @@ const config: ZudokuConfig = {
       .dark .prose code.inline {
         border-color: #ffffff1a;
         background: #ffffff0d;
+      }
+
+      /* Code tab labels stay on one line, and the row scrolls when they
+         don't fit. The padding keeps the active tab's underline visible. */
+      [role="tablist"]:has(+ button) {
+        overflow-x: auto;
+        scrollbar-width: thin;
+        padding-bottom: 2px;
+        margin-bottom: -2px;
+      }
+
+      [role="tablist"]:has(+ button) > [role="tab"] {
+        flex: none;
+        white-space: nowrap;
+        padding-inline: 0.375rem;
       }
     `,
     fonts: {
