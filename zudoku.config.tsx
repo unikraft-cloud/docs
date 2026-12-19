@@ -239,6 +239,7 @@ const config: ZudokuConfig = {
             "/guides/caddy2.7-go1.21", // Caddy
             "/guides/chromium-cdp", // Chromium CDP
             "/guides/chromium-cdp-auth", // Chromium CDP with Token Authentication
+            "/guides/claude-code", // Claude Code
             "/guides/debian-ssh", // Debian SSH server
             "/guides/httpserver-python3.12-django5.0", // Django HTTP Server
             "/guides/dragonflydb", // DragonflyDB
