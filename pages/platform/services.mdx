@@ -16,6 +16,9 @@ The platform tracks up to 64 ports that an instance listens on, counting TCP, UD
 Once an instance listens on 64 ports, a service doesn't reach a port that the instance opens after that, and the instance status doesn't list the port.
 Traffic between instances on their private addresses doesn't depend on this limit.
 
+For services with the `http` handler, a request can carry a body of up to 8 MiB.
+The platform answers larger requests with `413 Request Entity Too Large`.
+
 :::caution
 Avoid placing apps that expose different ports in the same service.
 :::
