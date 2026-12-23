@@ -197,6 +197,7 @@ Currently, there are 3 supported handlers:
     Enable HTTP mode on the load balancer to load balance on the level of individual HTTP requests.
     In this mode, the load balancer accepts only HTTP connections.
     If you don't set this option, the load balancer works in TCP mode and distributes TCP connections.
+    If your app streams its responses, see [Streaming responses](#streaming-responses).
   </TabsContent>
   <TabsContent value="redirect">
     Redirect traffic from the source port to the destination port.
@@ -224,6 +225,26 @@ unikraft services create --metro fra \
   --service 80:443/http+redirect \
   --service 10000:10000/tls
 ```
+
+## Streaming responses
+
+On ports with the `http` handler, the proxy buffers the response of your app.
+If your app sends server-sent events or other small chunks, the client can receive nothing, not even the headers, until the response ends.
+
+To stream a response, set this header on it in your app:
+
+```http
+X-Accel-Buffering: no
+```
+
+The proxy then sends each chunk to the client as it arrives, and removes the header from the response.
+To check a stream, run `curl -N` with the address of your service.
+
+If your app sends no data for 60 seconds, the proxy closes the response, even if you set the header.
+To keep an idle stream open, send data more often than that.
+For server-sent events, you can send a comment line such as `: ping`, which clients ignore.
+
+Ports with only the `tls` handler need neither, because the proxy forwards their data as it arrives.
 
 {/* vale off */}
 ## UDP services
