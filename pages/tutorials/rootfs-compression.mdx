@@ -102,7 +102,7 @@ Unikraft Cloud reclaims that memory after boot, but the initial memory overhead 
 With EROFS, you don't see this limitation.
 
 :::tip
-For BYOC or on-prem deployments, Unikraft Cloud offers the option to share the same read-only initrd between instances when using EROFS images.
+On dedicated, BYOC, and on-prem installations, Unikraft Cloud offers the option to share the same read-only initrd between instances when using EROFS images.
 This has the added benefit that Unikraft Cloud loads the initrd into host memory only once as read-only.
 Instances only map the pages they need, which reduces memory usage and boot times even further.
 Upon writing, the system performs copy-on-write, meaning that it copies only the modified pages into the instance's memory.

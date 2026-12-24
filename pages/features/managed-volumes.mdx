@@ -37,7 +37,7 @@ Total volume size quotas aren't yet enforced by the platform for managed volumes
 
 {/* vale off */}
 :::tip
-On BYOC or on-prem Unikraft Cloud installations, managed volumes can also use custom filesystems.
+On dedicated, BYOC, and on-prem installations, managed volumes can also use custom filesystems.
 Custom filesystem drivers can define lifecycle hooks for `format`, `fscheck`, `mount`, `unmount`, and `delete`, and can accept backend-specific arguments when you create the volume.
 
 This makes it possible to present shared object storage as a regular filesystem inside instances, for example by using a POSIX layer like JuiceFS on top of S3.
