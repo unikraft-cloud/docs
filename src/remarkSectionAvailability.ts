@@ -55,7 +55,7 @@ const requireKnownValues = (node: Nodes, where: Where) => {
 const requireScopeSentence = (node: Nodes, where: Where) => {
   if (textOf(node).trim() === "") {
     throw new Error(
-      `${where(node)}: write the scope as a sentence inside <SectionAvailability>. The Markdown export shows only that sentence.`,
+      `${where(node)}: write a sentence inside <SectionAvailability> that tells the reader what to do where the feature is missing. The Markdown export shows no check marks.`,
     );
   }
 };

@@ -99,9 +99,7 @@ Your app parses this JSON and reads the `annotations` object like any other star
 ## Guest network configuration with CNI
 
 <SectionAvailability hosting="dedicated byoc on-prem">
-CNI networking works only on dedicated, BYOC, and on-prem installations, because it relies on TAP devices and networks that you set up on the host.
-The public Unikraft Cloud metros don't support it.
-To discuss an installation, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
+The public metros don't support CNI networking, because it needs TAP devices and networks that you set up on the host.
 </SectionAvailability>
 
 `unikraft.com/cni` is a reserved annotation.

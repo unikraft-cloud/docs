@@ -82,9 +82,8 @@ unikraft run --metro fra \
 ## Node registries
 
 <SectionAvailability hosting="dedicated byoc on-prem">
-Node registries exist only on dedicated, BYOC, and on-prem installations.
-The public Unikraft Cloud metros (`fra`, `dal`, `sin`, `was`, and `sfo`) don't run a registry at `index.<metro>.unikraft.cloud`, and a push to that address fails.
-On a public metro, push to the central registry at `index.unikraft.io`.
+The public metros have no node registry, so a push to `index.<metro>.unikraft.cloud` fails.
+Push to `index.unikraft.io` instead.
 </SectionAvailability>
 
 On an installation, each node also runs a local registry at `index.<node-name>.unikraft.cloud`.
@@ -128,13 +127,12 @@ unikraft run --metro <installation> \
 ## External registries
 
 <SectionAvailability hosting="dedicated byoc on-prem">
-External registries work only on dedicated, BYOC, and on-prem installations.
-Each host supports one external registry at a time through host-level configuration.
-On a public Unikraft Cloud metro, push to the central registry at `index.unikraft.io`.
-To discuss an installation, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
+The public metros can't pull from an external registry.
+Push to `index.unikraft.io` instead.
 </SectionAvailability>
 
 `unikraft build` can also push to an external OCI registry, meaning registries other than `index.unikraft.io` or a node registry.
+Each host supports one external registry at a time through host-level configuration.
 
 To work with Unikraft Cloud, a registry must:
 

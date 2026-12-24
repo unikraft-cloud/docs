@@ -387,8 +387,7 @@ Set only one of `tls.signerName` and `tls.secretName`, because Kraftlet doesn't 
 ### Egress filtering with a network shield
 
 <SectionAvailability hosting="dedicated byoc on-prem" plan="enterprise">
-The network shield works only on dedicated, BYOC, and on-prem installations.
-The public Unikraft Cloud metros don't support it.
+The public metros don't support the network shield.
 </SectionAvailability>
 
 A [network shield](/features/network-shield) is an egress firewall for sandboxes.
@@ -806,8 +805,7 @@ Set `kraftlet.enableFailedPodReclaim=false` to leave them in place instead.
 ### Live migration
 
 <SectionAvailability hosting="dedicated byoc on-prem" plan="enterprise">
-Live migration works only on dedicated, BYOC, and on-prem installations, because it needs control of the nodes.
-The public Unikraft Cloud metros don't support it.
+The public metros don't support live migration, because it needs control of the nodes.
 </SectionAvailability>
 
 Kraftlet can move the instances of a Pod to the Pod that replaces it, instead of creating new instances.
@@ -905,9 +903,7 @@ Kraftlet supports the following Unikraft Cloud platform features on Kraftlet-man
 ## Custom networking with CNI
 
 <SectionAvailability hosting="dedicated byoc on-prem">
-CNI-based networking for Kraftlet works only on dedicated, BYOC, and on-prem installations.
-The public Unikraft Cloud metros don't support it.
-To discuss an installation, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
+The public metros don't support CNI networking for Kraftlet.
 </SectionAvailability>
 
 The [Container Network Interface](https://www.cni.dev/) (CNI) configures the networking stack of a workload through plugins.
