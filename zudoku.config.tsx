@@ -18,7 +18,7 @@ import {
   ValueCard,
   ValueCards,
 } from "./src/DiagramComponents";
-import { Availability } from "./src/Availability";
+import { Availability, SectionAvailability } from "./src/Availability";
 import { topNavMenus } from "./src/TopNavMenus";
 import { UseCaseCast, UseCaseVideo } from "./src/UseCaseMedia";
 
@@ -58,11 +58,31 @@ const config: ZudokuConfig = {
       llmsTxt: true, // Generate llms.txt
       llmsTxtFull: true, // Generate llms-full.txt
       includeProtected: false, // Exclude protected routes
+      title: "Unikraft Cloud",
+      description:
+        "Documentation for Unikraft Cloud, the platform that runs apps and sandboxes as Linux-based microVMs that start in milliseconds.",
+      instructions: `
+Unikraft Cloud runs on four hosting options: Unikraft Cloud (the public metros \`fra\`, \`dal\`, \`sin\`, \`was\` and \`sfo\`), dedicated hosts, BYOC and on-prem.
+Some features exist only on some of these options.
+Before you run a command from a page, make sure that the feature exists where you deploy:
+
+- If a page has an **Availability** block under its title, the page applies only to the hosting options that the block names.
+- If a section starts with a \`<SectionAvailability>\` tag, the tag sets the limits of that section. The sentence in the tag tells you what to do if you are outside them.
+  - \`hosting\` names the hosting options that have the feature. Without \`hosting\`, the tag does not limit where the feature runs.
+  - \`soon\` names the hosting options that do not have the feature yet.
+  - \`plan="enterprise"\` means that an account on Unikraft Cloud needs an enterprise plan, if the feature exists there.
+  - \`status="preview"\` means that the feature can change, and that support must often turn it on for you. \`status="coming-soon"\` means that you cannot use it yet.
+- Content with no availability statement applies to all hosting options.
+
+Do not use a feature on a hosting option where it is not available. The request fails, and the error does not always give the reason.
+See [Hosting options](/docs/platform/hosting-options.md).
+`,
     },
   },
   mdx: {
     components: {
       Availability,
+      SectionAvailability,
       CheckpointTimeline,
       FeatureRow,
       FeatureTable,

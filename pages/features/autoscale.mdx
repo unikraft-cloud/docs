@@ -11,14 +11,10 @@ availability:
       text: Dedicated CLI subcommands are coming soon. Until then, drive autoscale through the API, for example with the unikraft api command.
       link: /api/platform/v1/autoscale
       linkText: Autoscale API
+    - text: Autoscale isn't on by default for an account. If a request fails with "Autoscale not enabled for your account", contact support to turn it on.
+      link: mailto:support@unikraft.com
+      linkText: support@unikraft.com
 ---
-
-{/* vale off */}
-:::caution[**Limited Access**]
-At the moment, autoscale **is not** enabled by default (you might get an *"Autoscale not enabled for your account"* error).
-If you would like to enable it, please reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
-:::
-{/* vale on */}
 
 Autoscaling is [load balancing](/features/load-balancing) where the *number of instances* used to handle your traffic automatically adapts to match the current traffic load.
 On Unikraft Cloud, scale-out (the process of adding instances to cope with increased load) happens in milliseconds.
@@ -169,12 +165,10 @@ Keep in mind that a few restrictions apply to how you define scale-in/scale-out 
 
 ### High watermark
 
-{/* vale off */}
-:::caution[**Limited Access**]
-The high watermark signal is available to enterprise customers.
-If you would like to try it out now, please reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
-:::
-{/* vale on */}
+<SectionAvailability plan="enterprise">
+The high watermark signal is part of enterprise plans.
+To try it, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
+</SectionAvailability>
 
 An autoscale group can be configured with a high watermark - as an early warning that it's getting close to its maximum size.
 Set it through the `high_watermark` field, as a fraction of `max_size` between `0` and `1`.

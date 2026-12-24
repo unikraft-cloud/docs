@@ -3,30 +3,13 @@ title: Registries
 navigation_icon: package
 ---
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "zudoku/ui/Tabs"
-
-Unikraft Cloud uses a central OCI registry at `index.unikraft.io` to store images.
+Unikraft Cloud stores images in the central OCI registry at `index.unikraft.io`.
+The central registry works on every hosting option and in every metro, so push your images there.
 Every image you build and push lands in this registry under your account's namespace.
 When you start an instance, the platform pulls the image from this registry automatically.
 
-Each node has a local registry also running for directly pushing to a specific node.
-These registries have the address formatted as `index.<node-name>.unikraft.cloud`.
-The main advantage of pushing to a node's registry is that it avoids the round trip to the central registry.
-This speeds up deployments and reduces bandwidth usage.
-
-Directly pushing to a node's registry or using the central registry is interchangeable.
-The platform handles synchronization between them.
-
-:::caution[**Limited Access**]
-The local registry is only available in BYOC or on-prem Unikraft Cloud installations.
-:::
-
-{/* vale off */}
-:::caution[**Temporary storage**]
-Do not treat a node's local registry as permanent storage.
-The platform cleans up its images over time, so push anything you need to keep to the central registry at `index.unikraft.io`.
-:::
-{/* vale on */}
+Dedicated, BYOC, and on-prem installations also have [node registries](#node-registries), and they can use [external registries](#external-registries).
+The public Unikraft Cloud metros have neither.
 
 ## Image naming
 
@@ -34,24 +17,14 @@ The platform addresses images using the standard OCI reference format:
 
 ```text title=""
 index.unikraft.io/<my-org>/<name>:<tag>
-index.<node-name>.unikraft.cloud/<my-org>/<name>:<tag>
 ```
 
 For example:
 
-<CodeTabs syncKey="registry">
-
-```text title="central registry"
+```text title=""
 index.unikraft.io/alice/http-python312:latest
 index.unikraft.io/alice/http-python312@sha256:278cb8b1...
 ```
-
-```text title="local registry"
-index.node1.unikraft.cloud/alice/http-python312:latest
-index.node1.unikraft.cloud/alice/http-python312@sha256:278cb8b1...
-```
-
-</CodeTabs>
 
 The `<my-org>` segment is your Unikraft Cloud organization.
 Tags are arbitrary strings.
@@ -85,23 +58,18 @@ The `unikraft` CLI uses [profiles](/tutorials/kraftkit-to-unikraft#profile-manag
 unikraft login
 ```
 
-When using external registries (e.g. `ghcr.io`), authenticate explicitly:
+You don't need to log in to the central registry or to a node registry.
+To use an external registry (for example `ghcr.io`), log in to it explicitly:
 
 ```bash
 docker login ghcr.io -u <user> -p <token>
 ```
 
-You don't need to login to the central or node registries.
-
 ## Pushing images
-
-### Via `unikraft build`
 
 The simplest way to push an image is to use the CLI to build, package, push, and start an instance in one flow:
 
-<CodeTabs syncKey="registry">
-
-```bash title="central registry"
+```bash
 # the index.unikraft.io domain can be omitted as it's the default
 unikraft build . --output index.unikraft.io/<my-org>/<image-name>:latest
 unikraft run --metro fra \
@@ -111,28 +79,60 @@ unikraft run --metro fra \
   --image index.unikraft.io/<my-org>/<image-name>:latest
 ```
 
-```bash title="local registry"
+## Node registries
+
+<SectionAvailability hosting="dedicated byoc on-prem">
+The public metros have no node registry, so a push to `index.<metro>.unikraft.cloud` fails.
+Push to `index.unikraft.io` instead.
+</SectionAvailability>
+
+On an installation, each node also runs a local registry at `index.<node-name>.unikraft.cloud`.
+A push to a node registry avoids the round trip to the central registry.
+This speeds up deployments and reduces bandwidth usage.
+
+A push to a node registry and a push to the central registry are interchangeable.
+The platform handles synchronization between them.
+
+{/* vale off */}
+:::caution[**Temporary storage**]
+Do not treat a node's local registry as permanent storage.
+The platform cleans up its images over time, so push anything you need to keep to the central registry at `index.unikraft.io`.
+:::
+{/* vale on */}
+
+A node registry uses the same reference format, with the node's host name:
+
+```text title=""
+index.<node-name>.unikraft.cloud/<my-org>/<name>:<tag>
+```
+
+For example, on an installation with a node called `node1`:
+
+```text title=""
+index.node1.unikraft.cloud/alice/http-python312:latest
+index.node1.unikraft.cloud/alice/http-python312@sha256:278cb8b1...
+```
+
+To build and push to a node registry, then start an instance from it:
+
+```bash title="node registry (dedicated, BYOC, on-prem)"
 unikraft build . --output index.<node-name>.unikraft.cloud/<my-org>/<image-name>:latest
-unikraft run --metro fra \
+unikraft run --metro <installation> \
   --name <instance-name> \
   -m 256M \
   -p 443:8080/http+tls \
   --image index.<node-name>.unikraft.cloud/<my-org>/<image-name>:latest
 ```
 
-</CodeTabs>
+## External registries
 
-### External registries
+<SectionAvailability hosting="dedicated byoc on-prem">
+The public metros can't pull from an external registry.
+Push to `index.unikraft.io` instead.
+</SectionAvailability>
 
-`unikraft build` can also push to an external OCI registry, meaning registries other than `index.unikraft.io` or a node's local registry.
-
-{/* vale off */}
-:::caution[**Limited Access**]
-External registries are only available in BYOC or on-prem Unikraft Cloud installations.
+`unikraft build` can also push to an external OCI registry, meaning registries other than `index.unikraft.io` or a node registry.
 Each host supports one external registry at a time through host-level configuration.
-To explore such a deal - reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
-:::
-{/* vale on */}
 
 To work with Unikraft Cloud, a registry must:
 
@@ -167,21 +167,15 @@ unikraft build . --output ghcr.io/<github-username>/my-app:latest
 unikraft images list
 ```
 
-<CodeTabs syncKey="registry">
-
-```ansi title="central registry"
-[1mNAME[0m                  [1mVERSION[0m  [1mSIZE[0m
+```ansi title=""
+[1mNAME[0m                  [1mVERSION[0m  [1mSIZE[0m
 alice/http-python312  latest   77 MB
 alice/my-app          latest   42 MB
 ```
 
-```ansi title="local registry"
-[1mNAME[0m                                           [1mVERSION[0m  [1mSIZE[0m
-alice/http-python312                           latest   77 MB
-index.<node-name>.unikraft.cloud/alice/my-app  latest   42 MB
-```
-
-</CodeTabs>
+The list can also show names that start with `index.<metro>.unikraft.cloud`, for the copies of your images that a metro keeps.
+On a public metro, no registry answers at that address.
+Push new versions of these images to `index.unikraft.io`.
 
 :::note
 There may be a delay of a few minutes between pushing or removing an image and the image list reflecting the change.
@@ -232,5 +226,6 @@ unikraft run --metro fra \
 ## Learn more
 
 * [Images](/platform/images): build, package, and deploy workflow.
+* [Hosting options](/platform/hosting-options): the features that each hosting option has.
 * The [CLI reference](/docs/cli/unikraft).
 * Unikraft Cloud's [REST API reference](/api/platform/v1).

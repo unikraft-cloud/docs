@@ -215,18 +215,13 @@ The CLI runs on macOS, Linux, and Windows.
 #### What CPU architectures can you deploy to?
 {/* vale on */}
 
-Both `x86_64` and `arm64`, and the hosted platform runs on `x86_64`.
+Both `x86_64` and `arm64`.
+The public Unikraft Cloud metros run on `x86_64`, and `arm64` hosts are part of enterprise plans.
+To deploy to `arm64` hosts, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
 The architecture of the guest image must match the host architecture, so name the architectures you deploy to in the `targets` key of your `Kraftfile` or through the `--arch` flag.
 A `runtime` with no `targets` builds for `x86_64` only, and a `Kraftfile` without a `runtime` fails to build without `targets` or `--arch`.
 A single `unikraft build` invocation produces an image for every architecture you ask for.
 See [architectures](/platform/images#architectures) for more detail.
-
-{/* vale off */}
-:::caution[**Limited Access**]
-`arm64` hosts are available as part of enterprise plans.
-To deploy to them, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
-:::
-{/* vale on */}
 
 
 #### How can you track instances on Unikraft Cloud?
