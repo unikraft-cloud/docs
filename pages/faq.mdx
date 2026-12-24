@@ -103,6 +103,7 @@ The `Kraftfile` sets no `runtime`, so the image boots on the [platform kernel](/
 The `targets` parameter specifies the platform and architecture pairs to build for.
 Here it targets `kraftcloud` (Unikraft Cloud) on `x86_64`, which is the architecture the hosted platform runs on.
 Without `targets` or `runtime`, the build fails unless you pass `--arch`, so list every architecture you need, for example `kraftcloud/arm64` alongside `kraftcloud/x86_64`.
+An `arm64` image runs only on installations that have `arm64` hosts, and the public metros have none.
 See [architectures](/platform/images#architectures) for more detail.
 
 The `rootfs` parameter tells the CLI to use a `Dockerfile` in the same directory to build the root filesystem as an [EROFS image](/tutorials/rootfs-formats).
@@ -216,7 +217,7 @@ The CLI runs on macOS, Linux, and Windows.
 {/* vale on */}
 
 Both `x86_64` and `arm64`.
-The public Unikraft Cloud metros run on `x86_64`, and `arm64` hosts are part of enterprise plans.
+The public Unikraft Cloud metros run on `x86_64`, and `arm64` hosts exist only on dedicated, BYOC, and on-prem installations.
 To deploy to `arm64` hosts, reach out to the [Unikraft Cloud Discord](https://unikraft.com/discord) or send an email to [support@unikraft.com](mailto:support@unikraft.com).
 The architecture of the guest image must match the host architecture, so name the architectures you deploy to in the `targets` key of your `Kraftfile` or through the `--arch` flag.
 A `runtime` with no `targets` builds for `x86_64` only, and a `Kraftfile` without a `runtime` fails to build without `targets` or `--arch`.
@@ -227,7 +228,13 @@ See [architectures](/platform/images#architectures) for more detail.
 #### How can you track instances on Unikraft Cloud?
 
 Unikraft provides full `stdout` and `stderr` log support for all users.
-Paying customers also get access to Prometheus metrics.
+Everyone can also read the CPU, memory, and network [metrics](/platform/metrics) of their own instances:
+
+```bash
+unikraft api /v1/instances/metrics -X GET --metro fra
+```
+
+To chart them, see the [Prometheus and Grafana guide](/guides/prometheus-grafana).
 
 
 {/* vale off */}

@@ -183,7 +183,8 @@ That's why the `Kraftfile` omits the `wrapper.sh` script and the app can read th
 
 :::note
 This base image builds for `x86_64` only, and its `Dockerfile` copies libraries from architecture-specific paths such as `/lib/x86_64-linux-gnu`.
-To run the same base image on ARM hosts, add `kraftcloud/arm64` to `targets`, and copy from the matching `aarch64-linux-gnu` paths.
+To run the same base image on the `arm64` hosts of an installation, add `kraftcloud/arm64` to `targets`, and copy from the matching `aarch64-linux-gnu` paths.
+The public metros have no `arm64` hosts.
 See [architectures](/platform/images#architectures) for more detail.
 :::
 
